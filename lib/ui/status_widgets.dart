@@ -17,7 +17,8 @@ class JobProgress extends StatelessWidget {
     final preparing = status.state == PrintState.preparing;
     final parts = <String>[
       if (preparing) 'Heating and calibrating',
-      if (!preparing && job.progress != null) '${(job.progress! * 100).toStringAsFixed(0)}%',
+      if (!preparing && job.progress != null)
+        '${(job.progress! * 100).toStringAsFixed(0)}%',
       if (!preparing && job.currentLayer != null && job.totalLayers != null)
         'layer ${job.currentLayer}/${job.totalLayers}',
       if (status.hasActiveJob && job.remaining != null && !preparing)
@@ -28,10 +29,14 @@ class JobProgress extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(job.fileName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: dense ? theme.textTheme.bodyMedium : theme.textTheme.titleMedium),
+        Text(
+          job.fileName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: dense
+              ? theme.textTheme.bodyMedium
+              : theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 6),
         LinearProgressIndicator(
           value: preparing ? null : job.progress,
@@ -52,25 +57,31 @@ class TempLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-        spacing: 12,
-        runSpacing: 4,
-        children: [
-          for (final t in temps)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(
-                t.id == 'bed'
-                    ? Icons.border_bottom
-                    : t.id == 'chamber'
-                        ? Icons.sensor_door_outlined
-                        : Icons.whatshot_outlined,
-                size: 14,
-                color: t.heating ? Theme.of(context).colorScheme.error : null,
-              ),
-              const SizedBox(width: 2),
-              Text('${t.label} ${formatTemp(t)}', style: Theme.of(context).textTheme.bodySmall),
-            ]),
-        ],
-      );
+    spacing: 12,
+    runSpacing: 4,
+    children: [
+      for (final t in temps)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              t.id == 'bed'
+                  ? Icons.border_bottom
+                  : t.id == 'chamber'
+                  ? Icons.sensor_door_outlined
+                  : Icons.whatshot_outlined,
+              size: 14,
+              color: t.heating ? Theme.of(context).colorScheme.error : null,
+            ),
+            const SizedBox(width: 2),
+            Text(
+              '${t.label} ${formatTemp(t)}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+    ],
+  );
 }
 
 /// Toolheads (U1), AMS slots (Bambu) or the loaded filament, with colour swatches.
@@ -81,48 +92,71 @@ class ToolStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    // Up to five fit side by side; more (two AMS units) scroll sideways.
+    if (tools.length > 5) {
+      return SizedBox(
+        height: 132,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            for (final tool in tools)
+              SizedBox(width: 80, child: _card(context, tool)),
+          ],
+        ),
+      );
+    }
     return Row(
       children: [
-        for (final tool in tools)
-          Expanded(
-            child: Card.outlined(
-              color: tool.active ? theme.colorScheme.primaryContainer : null,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: tool.filament?.colorArgb == null
-                            ? Colors.transparent
-                            : Color(tool.filament!.colorArgb!),
-                        border: Border.all(color: theme.colorScheme.outline),
-                      ),
-                      child: tool.filament?.colorArgb != null
-                          ? null
-                          : Icon(tool.loaded == true ? Icons.circle_outlined : Icons.block, size: 16),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(tool.displayLabel, style: theme.textTheme.labelLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(tool.filament?.type ?? (tool.loaded == false ? 'empty' : '—'),
-                        style: theme.textTheme.bodySmall),
-                    Text(
-                      () {
-                        final t = temps.where((t) => tool.tempId != null && t.id == tool.tempId);
-                        return t.isEmpty ? '' : formatTemp(t.first);
-                      }(),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        for (final tool in tools) Expanded(child: _card(context, tool)),
       ],
+    );
+  }
+
+  Widget _card(BuildContext context, ToolInfo tool) {
+    final theme = Theme.of(context);
+    return Card.outlined(
+      color: tool.active ? theme.colorScheme.primaryContainer : null,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: tool.filament?.colorArgb == null
+                    ? Colors.transparent
+                    : Color(tool.filament!.colorArgb!),
+                border: Border.all(color: theme.colorScheme.outline),
+              ),
+              child: tool.filament?.colorArgb != null
+                  ? null
+                  : Icon(
+                      tool.loaded == true ? Icons.circle_outlined : Icons.block,
+                      size: 16,
+                    ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              tool.displayLabel,
+              style: theme.textTheme.labelLarge,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              tool.filament?.type ?? (tool.loaded == false ? 'empty' : '—'),
+              style: theme.textTheme.bodySmall,
+            ),
+            Text(() {
+              final t = temps.where(
+                (t) => tool.tempId != null && t.id == tool.tempId,
+              );
+              return t.isEmpty ? '' : formatTemp(t.first);
+            }(), style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -6,6 +6,9 @@ enum CameraKind {
 
   /// Bambu A1/P1: JPEG frames over TLS on port 6000.
   bambuJpeg,
+
+  /// RTSP or RTSPS (Bambu X1/H2 on port 322, IP cameras).
+  rtsp,
 }
 
 class CameraConfig {
@@ -16,6 +19,7 @@ class CameraConfig {
     required this.url,
     this.snapshotUrl,
     this.webrtcUrl,
+    this.username,
     this.rotation = 0,
     this.flipHorizontal = false,
     this.flipVertical = false,
@@ -36,6 +40,12 @@ class CameraConfig {
   /// camera-streamer WebRTC endpoint (`/webcam/webrtc`). When set, live
   /// views use WebRTC (H.264, far less data) and fall back to [url].
   final Uri? webrtcUrl;
+
+  /// Login name for user cameras that need one (RTSP). The password is a
+  /// printer secret, `camera.<id>.password`, in secure storage.
+  final String? username;
+
+  String get passwordKey => 'camera.$id.password';
   final int rotation;
   final bool flipHorizontal;
   final bool flipVertical;
@@ -52,6 +62,23 @@ class CameraConfig {
   /// SHA-256 of the camera's TLS certificate, for self-signed printers.
   final String? pinSha256;
 
+  CameraConfig withSecrets(Map<String, String> secrets) => CameraConfig(
+        id: id,
+        name: name,
+        kind: kind,
+        url: url,
+        snapshotUrl: snapshotUrl,
+        webrtcUrl: webrtcUrl,
+        username: username,
+        rotation: rotation,
+        flipHorizontal: flipHorizontal,
+        flipVertical: flipVertical,
+        startPaused: startPaused,
+        fromPrinter: fromPrinter,
+        secrets: secrets,
+        pinSha256: pinSha256,
+      );
+
   Map<String, Object?> toJson() => {
         'id': id,
         'name': name,
@@ -59,6 +86,7 @@ class CameraConfig {
         'url': url.toString(),
         'snapshotUrl': snapshotUrl?.toString(),
         if (webrtcUrl != null) 'webrtcUrl': webrtcUrl.toString(),
+        if (username != null && username!.isNotEmpty) 'username': username,
         'rotation': rotation,
         'flipHorizontal': flipHorizontal,
         'flipVertical': flipVertical,
@@ -73,6 +101,7 @@ class CameraConfig {
         snapshotUrl:
             j['snapshotUrl'] == null ? null : Uri.parse(j['snapshotUrl'] as String),
         webrtcUrl: j['webrtcUrl'] == null ? null : Uri.parse(j['webrtcUrl'] as String),
+        username: j['username'] as String?,
         rotation: (j['rotation'] as num?)?.toInt() ?? 0,
         flipHorizontal: j['flipHorizontal'] as bool? ?? false,
         flipVertical: j['flipVertical'] as bool? ?? false,

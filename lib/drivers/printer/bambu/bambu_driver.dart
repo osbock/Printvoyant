@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+
 import '../../../core/config_schema.dart';
 import '../../../core/models.dart';
 import '../../../core/printer_driver.dart';
@@ -24,25 +25,29 @@ class BambuDriver implements PrinterDriver {
 
   @override
   List<ConfigField> get configSchema => const [
-        ConfigField(
-          key: 'host',
-          label: 'Address',
-          type: ConfigFieldType.host,
-          required: true,
-          help: 'IP address, e.g. 192.168.1.60',
-        ),
-        ConfigField(
-          key: 'accessCode',
-          label: 'LAN access code',
-          type: ConfigFieldType.secret,
-          required: true,
-          help: 'On the printer: Settings → Network (LAN only mode). '
-              'Turn on LAN mode and Developer Mode.',
-        ),
-      ];
+    ConfigField(
+      key: 'host',
+      label: 'Address',
+      type: ConfigFieldType.host,
+      required: true,
+      help: 'IP address, e.g. 192.168.1.60',
+    ),
+    ConfigField(
+      key: 'accessCode',
+      label: 'LAN access code',
+      type: ConfigFieldType.secret,
+      required: true,
+      help:
+          'On the printer: Settings → Network (LAN only mode). '
+          'Turn on LAN mode and Developer Mode.',
+    ),
+  ];
 
   @override
-  Set<Capability> get capabilities => const {Capability.layerInfo, Capability.builtInCamera};
+  Set<Capability> get capabilities => const {
+    Capability.layerInfo,
+    Capability.builtInCamera,
+  };
 
   @override
   List<String> get learnedKeys => const ['serial', 'certSha256'];
@@ -70,8 +75,11 @@ class BambuSession implements PrinterSession {
 
   String get _host => config.host;
   String get _code => config.secrets['accessCode'] ?? '';
-  String? get _pin => (config.settings['certSha256'] as String?) ?? _learned['certSha256'] as String?;
-  String? get _serial => (config.settings['serial'] as String?)?.isNotEmpty == true
+  String? get _pin =>
+      (config.settings['certSha256'] as String?) ??
+      _learned['certSha256'] as String?;
+  String? get _serial =>
+      (config.settings['serial'] as String?)?.isNotEmpty == true
       ? config.settings['serial'] as String
       : _learned['serial'] as String?;
 
@@ -117,26 +125,53 @@ class BambuSession implements PrinterSession {
         }),
       );
       final serial = _serial;
-      if (serial == null) throw StateError('Could not read the printer serial number');
-      final mqtt = await MiniMqtt.connect(socket,
-          clientId: 'printvoyant-${Random().nextInt(1 << 30)}', user: 'bblp', password: _code);
+      if (serial == null) {
+        throw StateError('Could not read the printer serial number');
+      }
+      final mqtt = await MiniMqtt.connect(
+        socket,
+        clientId: 'printvoyant-${Random().nextInt(1 << 30)}',
+        user: 'bblp',
+        password: _code,
+      );
       _mqtt = mqtt;
       _attempt = 0;
       mqtt.messages.listen(_onMessage);
-      unawaited(mqtt.done.then((_) {
-        if (identical(_mqtt, mqtt)) _lost('Connection lost');
-      }));
+      unawaited(
+        mqtt.done.then((_) {
+          if (identical(_mqtt, mqtt)) _lost('Connection lost');
+        }),
+      );
       mqtt.subscribe('device/$serial/report');
-      mqtt.publish('device/$serial/request', jsonEncode({'pushing': {'command': 'pushall', 'sequence_id': '1'}}));
-      mqtt.publish('device/$serial/request', jsonEncode({'info': {'command': 'get_version', 'sequence_id': '2'}}));
+      mqtt.publish(
+        'device/$serial/request',
+        jsonEncode({
+          'pushing': {'command': 'pushall', 'sequence_id': '1'},
+        }),
+      );
+      mqtt.publish(
+        'device/$serial/request',
+        jsonEncode({
+          'info': {'command': 'get_version', 'sequence_id': '2'},
+        }),
+      );
     } on HandshakeException {
-      _fail(PrinterConnection.error, const CertificateChanged().toString(), retry: false);
+      _fail(
+        PrinterConnection.error,
+        const CertificateChanged().toString(),
+        retry: false,
+      );
     } on MqttRefused catch (e) {
-      _fail(e.badLogin ? PrinterConnection.authError : PrinterConnection.error,
-          e.badLogin ? 'Wrong access code, or LAN mode is off' : e.toString(),
-          retry: !e.badLogin);
+      _fail(
+        e.badLogin ? PrinterConnection.authError : PrinterConnection.error,
+        e.badLogin ? 'Wrong access code, or LAN mode is off' : e.toString(),
+        retry: !e.badLogin,
+      );
     } catch (e) {
-      _fail(PrinterConnection.offline, e is SocketException ? 'No answer from $_host' : '$e');
+      _fail(
+        PrinterConnection.offline,
+        e is SocketException ? 'No answer from $_host' : '$e',
+      );
     }
   }
 
@@ -186,7 +221,24 @@ class BambuSession implements PrinterSession {
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
     if (_state.model != null && !_state.usesJpegCamera) {
-      return const []; // X1/H2 RTSPS camera: later in M2
+      // X1/H2: RTSPS on port 322, same certificate as MQTT, so the same pin.
+      // Needs "LAN Mode Liveview" on in the printer's settings.
+      return [
+        CameraConfig(
+          id: 'printer:bambu-322',
+          name: 'Camera',
+          kind: CameraKind.rtsp,
+          url: Uri(
+            scheme: 'rtsps',
+            host: _host,
+            port: 322,
+            path: '/streaming/live/1',
+          ),
+          fromPrinter: true,
+          secrets: {'user': 'bblp', 'accessCode': _code},
+          pinSha256: _pin,
+        ),
+      ];
     }
     return [
       CameraConfig(

@@ -37,15 +37,24 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
   final Map<String, Object?> _learned = {};
   late List<CameraConfig> _cameras;
 
+  /// Camera passwords (`camera.<id>.password`), kept with the printer's
+  /// secrets. An empty value deletes the stored one.
+  final Map<String, String> _cameraSecrets = {};
+
   bool get _isNew => widget.existing == null;
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
-    _driver = (e == null ? null : driverById(e.driverId)) ?? printerDrivers.first;
+    _driver =
+        (e == null ? null : driverById(e.driverId)) ?? printerDrivers.first;
     _name = TextEditingController(text: e?.name ?? '');
     _cameras = [...?e?.cameras];
+    _cameraSecrets.addAll({
+      for (final s in (e?.secrets ?? const <String, String>{}).entries)
+        if (s.key.startsWith('camera.')) s.key: s.value,
+    });
     _resetFields();
   }
 
@@ -56,7 +65,9 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
     _fields.clear();
     final e = widget.existing;
     for (final f in _driver.configSchema) {
-      final value = f.isSecret ? e?.secrets[f.key] : e?.settings[f.key] ?? f.defaultValue;
+      final value = f.isSecret
+          ? e?.secrets[f.key]
+          : e?.settings[f.key] ?? f.defaultValue;
       _fields[f.key] = TextEditingController(text: value?.toString() ?? '');
       if (f.isSecret) _hidden.add(f.key);
     }
@@ -95,13 +106,15 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
         settings[f.key] = text;
       }
     }
-    final name = _name.text.trim().isEmpty ? (settings['host'] as String? ?? 'Printer') : _name.text.trim();
+    final name = _name.text.trim().isEmpty
+        ? (settings['host'] as String? ?? 'Printer')
+        : _name.text.trim();
     return PrinterConfig(
       id: e?.id ?? const Uuid().v4(),
       name: name,
       driverId: _driver.id,
       settings: settings,
-      secrets: secrets,
+      secrets: {...secrets, ..._cameraSecrets},
       cameras: List.unmodifiable(_cameras),
     );
   }
@@ -130,14 +143,16 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
         final cams = await session.discoverCameras();
         ok = true;
         _learned.addAll(session.learnedSettings);
-        result = 'Connected: ${describeState(status).label.toLowerCase()}, '
+        result =
+            'Connected: ${describeState(status).label.toLowerCase()}, '
             '${status.temps.length} temperature sensors'
             '${status.tools.length > 1 ? ', ${status.tools.length} toolheads' : ''}, '
             '${cams.isEmpty ? 'no camera found' : '${cams.length} camera${cams.length > 1 ? 's' : ''}'}.';
       } else if (status.connection == PrinterConnection.authError) {
         result = status.message ?? 'The printer did not accept the login.';
       } else {
-        result = 'Could not connect: ${status.message ?? 'no answer'}. '
+        result =
+            'Could not connect: ${status.message ?? 'no answer'}. '
             'Check the address and port, and that the phone is on the same network or VPN.';
       }
     } on TimeoutException {
@@ -167,14 +182,25 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
   }
 
   Future<void> _editCamera(CameraConfig? existing) async {
-    final result = await showDialog<CameraConfig>(
+    final result = await showDialog<(CameraConfig, String?)>(
       context: context,
-      builder: (_) => _CameraDialog(existing: existing),
+      builder: (_) => _CameraDialog(
+        existing: existing,
+        hasPassword:
+            existing != null &&
+            (_cameraSecrets[existing.passwordKey] ?? '').isNotEmpty,
+      ),
     );
     if (result == null || !mounted) return;
+    final (cam, password) = result;
     setState(() {
-      final i = _cameras.indexWhere((c) => c.id == result.id);
-      i >= 0 ? _cameras[i] = result : _cameras.add(result);
+      final i = _cameras.indexWhere((c) => c.id == cam.id);
+      i >= 0 ? _cameras[i] = cam : _cameras.add(cam);
+      if ((cam.username ?? '').isEmpty) {
+        _cameraSecrets[cam.passwordKey] = '';
+      } else if (password != null) {
+        _cameraSecrets[cam.passwordKey] = password;
+      }
     });
   }
 
@@ -197,15 +223,18 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
               ],
               onChanged: _isNew
                   ? (id) => setState(() {
-                        _driver = driverById(id!)!;
-                        _resetFields();
-                      })
+                      _driver = driverById(id!)!;
+                      _resetFields();
+                    })
                   : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Name', hintText: 'e.g. U1'),
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                hintText: 'e.g. U1',
+              ),
               textCapitalization: TextCapitalization.sentences,
             ),
             for (final f in _driver.configSchema) ...[
@@ -217,9 +246,16 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
                   helperText: f.help,
                   suffixIcon: f.isSecret
                       ? IconButton(
-                          icon: Icon(_hidden.contains(f.key) ? Icons.visibility : Icons.visibility_off),
-                          onPressed: () => setState(() =>
-                              _hidden.contains(f.key) ? _hidden.remove(f.key) : _hidden.add(f.key)),
+                          icon: Icon(
+                            _hidden.contains(f.key)
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                          ),
+                          onPressed: () => setState(
+                            () => _hidden.contains(f.key)
+                                ? _hidden.remove(f.key)
+                                : _hidden.add(f.key),
+                          ),
                         )
                       : null,
                 ),
@@ -235,15 +271,17 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
               ),
             ],
             const SizedBox(height: 24),
-            Row(children: [
-              Text('Cameras', style: theme.textTheme.titleSmall),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () => _editCamera(null),
-                icon: const Icon(Icons.add),
-                label: const Text('Add camera'),
-              ),
-            ]),
+            Row(
+              children: [
+                Text('Cameras', style: theme.textTheme.titleSmall),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () => _editCamera(null),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add camera'),
+                ),
+              ],
+            ),
             if (_cameras.isEmpty)
               Text(
                 _driver.id == 'prusalink'
@@ -256,12 +294,19 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.videocam_outlined),
                 title: Text(c.name),
-                subtitle: Text(c.url.toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(
+                  c.url.toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 onTap: () => _editCamera(c),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline),
                   tooltip: 'Remove camera',
-                  onPressed: () => setState(() => _cameras.remove(c)),
+                  onPressed: () => setState(() {
+                    _cameras.remove(c);
+                    _cameraSecrets[c.passwordKey] = '';
+                  }),
                 ),
               ),
             const SizedBox(height: 24),
@@ -270,7 +315,10 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
                 OutlinedButton.icon(
                   onPressed: _testing ? null : () => unawaited(_test()),
                   icon: _testing
-                      ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Icon(Icons.network_check),
                   label: const Text('Test connection'),
                 ),
@@ -284,14 +332,22 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
             if (_testResult != null) ...[
               const SizedBox(height: 16),
               Card.outlined(
-                color: _testOk == true ? theme.colorScheme.secondaryContainer : theme.colorScheme.errorContainer,
+                color: _testOk == true
+                    ? theme.colorScheme.secondaryContainer
+                    : theme.colorScheme.errorContainer,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Row(children: [
-                    Icon(_testOk == true ? Icons.check_circle : Icons.error_outline),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(_testResult!)),
-                  ]),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _testOk == true
+                            ? Icons.check_circle
+                            : Icons.error_outline,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(_testResult!)),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -304,8 +360,9 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
 
 /// Add or edit a user camera: an MJPEG stream or a still-image URL.
 class _CameraDialog extends StatefulWidget {
-  const _CameraDialog({this.existing});
+  const _CameraDialog({this.existing, this.hasPassword = false});
   final CameraConfig? existing;
+  final bool hasPassword;
 
   @override
   State<_CameraDialog> createState() => _CameraDialogState();
@@ -313,9 +370,20 @@ class _CameraDialog extends StatefulWidget {
 
 class _CameraDialogState extends State<_CameraDialog> {
   final _form = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.existing?.name ?? 'Camera');
-  late final _url = TextEditingController(text: widget.existing?.url.toString() ?? '');
-  late final _snapshot = TextEditingController(text: widget.existing?.snapshotUrl?.toString() ?? '');
+  late final _name = TextEditingController(
+    text: widget.existing?.name ?? 'Camera',
+  );
+  late final _url = TextEditingController(
+    text: widget.existing?.url.toString() ?? '',
+  );
+  late final _snapshot = TextEditingController(
+    text: widget.existing?.snapshotUrl?.toString() ?? '',
+  );
+  late final _user = TextEditingController(
+    text: widget.existing?.username ?? '',
+  );
+  final _password = TextEditingController();
+  bool _hidePassword = true;
   late CameraKind _kind = widget.existing?.kind ?? CameraKind.mjpeg;
   late int _rotation = widget.existing?.rotation ?? 0;
 
@@ -324,15 +392,27 @@ class _CameraDialogState extends State<_CameraDialog> {
     _name.dispose();
     _url.dispose();
     _snapshot.dispose();
+    _user.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  static String? _validUrl(String? v, {bool required = true}) {
+  static String? _validUrl(
+    String? v, {
+    bool required = true,
+    bool rtsp = false,
+  }) {
     final t = v?.trim() ?? '';
     if (t.isEmpty) return required ? 'Required' : null;
     final u = Uri.tryParse(t);
-    if (u == null || !(u.scheme == 'http' || u.scheme == 'https') || u.host.isEmpty) {
-      return 'An http:// or https:// address';
+    final schemes = rtsp ? const ['rtsp', 'rtsps'] : const ['http', 'https'];
+    if (u == null || !schemes.contains(u.scheme) || u.host.isEmpty) {
+      return rtsp
+          ? 'An rtsp:// or rtsps:// address'
+          : 'An http:// or https:// address';
+    }
+    if (u.userInfo.isNotEmpty) {
+      return 'Put the login in the fields below, not in the address';
     }
     return null;
   }
@@ -344,75 +424,136 @@ class _CameraDialogState extends State<_CameraDialog> {
       content: Form(
         key: _form,
         child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Name')),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<CameraKind>(
-              initialValue: _kind,
-              decoration: const InputDecoration(labelText: 'Type'),
-              items: const [
-                DropdownMenuItem(value: CameraKind.mjpeg, child: Text('MJPEG stream')),
-                DropdownMenuItem(value: CameraKind.snapshot, child: Text('Still image (refreshed)')),
-              ],
-              onChanged: (k) => setState(() => _kind = k!),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _url,
-              decoration: InputDecoration(
-                labelText: _kind == CameraKind.mjpeg ? 'Stream address' : 'Image address',
-                hintText: _kind == CameraKind.mjpeg
-                    ? 'http://camera.local/stream.mjpg'
-                    : 'http://camera.local/snapshot.jpg',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _name,
+                decoration: const InputDecoration(labelText: 'Name'),
               ),
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              validator: _validUrl,
-            ),
-            if (_kind == CameraKind.mjpeg) ...[
+              const SizedBox(height: 8),
+              DropdownButtonFormField<CameraKind>(
+                initialValue: _kind,
+                decoration: const InputDecoration(labelText: 'Type'),
+                items: const [
+                  DropdownMenuItem(
+                    value: CameraKind.mjpeg,
+                    child: Text('MJPEG stream'),
+                  ),
+                  DropdownMenuItem(
+                    value: CameraKind.rtsp,
+                    child: Text('RTSP stream'),
+                  ),
+                  DropdownMenuItem(
+                    value: CameraKind.snapshot,
+                    child: Text('Still image (refreshed)'),
+                  ),
+                ],
+                onChanged: (k) => setState(() => _kind = k!),
+              ),
               const SizedBox(height: 8),
               TextFormField(
-                controller: _snapshot,
-                decoration: const InputDecoration(
-                    labelText: 'Snapshot address (optional)',
-                    helperText: 'Used for dashboard tiles instead of the stream'),
+                controller: _url,
+                decoration: InputDecoration(
+                  labelText: _kind == CameraKind.snapshot
+                      ? 'Image address'
+                      : 'Stream address',
+                  hintText: _kind == CameraKind.rtsp
+                      ? 'rtsp://camera.local:554/ch0'
+                      : _kind == CameraKind.mjpeg
+                      ? 'http://camera.local/stream.mjpg'
+                      : 'http://camera.local/snapshot.jpg',
+                ),
                 keyboardType: TextInputType.url,
                 autocorrect: false,
-                validator: (v) => _validUrl(v, required: false),
+                validator: (v) => _validUrl(v, rtsp: _kind == CameraKind.rtsp),
+              ),
+              if (_kind == CameraKind.rtsp) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _user,
+                  decoration: const InputDecoration(
+                    labelText: 'User (if the camera wants one)',
+                  ),
+                  autocorrect: false,
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _password,
+                  obscureText: _hidePassword,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    hintText: widget.hasPassword ? 'Unchanged' : null,
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _hidePassword ? Icons.visibility : Icons.visibility_off,
+                      ),
+                      onPressed: () =>
+                          setState(() => _hidePassword = !_hidePassword),
+                    ),
+                  ),
+                ),
+              ],
+              if (_kind != CameraKind.snapshot) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _snapshot,
+                  decoration: const InputDecoration(
+                    labelText: 'Snapshot address (optional)',
+                    helperText:
+                        'Used for dashboard tiles instead of the stream',
+                  ),
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  validator: (v) => _validUrl(v, required: false),
+                ),
+              ],
+              const SizedBox(height: 8),
+              DropdownButtonFormField<int>(
+                initialValue: _rotation,
+                decoration: const InputDecoration(labelText: 'Rotation'),
+                items: [
+                  for (final r in [0, 90, 180, 270])
+                    DropdownMenuItem(value: r, child: Text('$r°')),
+                ],
+                onChanged: (r) => setState(() => _rotation = r!),
               ),
             ],
-            const SizedBox(height: 8),
-            DropdownButtonFormField<int>(
-              initialValue: _rotation,
-              decoration: const InputDecoration(labelText: 'Rotation'),
-              items: [
-                for (final r in [0, 90, 180, 270]) DropdownMenuItem(value: r, child: Text('$r°')),
-              ],
-              onChanged: (r) => setState(() => _rotation = r!),
-            ),
-          ]),
+          ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
           onPressed: () {
             if (!_form.currentState!.validate()) return;
             final snap = _snapshot.text.trim();
-            Navigator.pop(
-              context,
+            final password = _password.text;
+            Navigator.pop<(CameraConfig, String?)>(context, (
               CameraConfig(
                 id: widget.existing?.id ?? const Uuid().v4(),
                 name: _name.text.trim().isEmpty ? 'Camera' : _name.text.trim(),
                 kind: _kind,
                 url: Uri.parse(_url.text.trim()),
-                snapshotUrl: _kind == CameraKind.mjpeg && snap.isNotEmpty ? Uri.parse(snap) : null,
+                snapshotUrl: _kind != CameraKind.snapshot && snap.isNotEmpty
+                    ? Uri.parse(snap)
+                    : null,
+                username:
+                    _kind == CameraKind.rtsp && _user.text.trim().isNotEmpty
+                    ? _user.text.trim()
+                    : null,
                 rotation: _rotation,
                 flipHorizontal: widget.existing?.flipHorizontal ?? false,
                 flipVertical: widget.existing?.flipVertical ?? false,
                 startPaused: widget.existing?.startPaused ?? false,
               ),
-            );
+              password.isEmpty ? null : password,
+            ));
           },
           child: const Text('OK'),
         ),

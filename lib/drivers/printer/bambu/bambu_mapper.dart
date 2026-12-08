@@ -108,9 +108,22 @@ class BambuState {
               label: 'Bed',
               actual: _num(print['bed_temper'])!,
               target: _num(print['bed_target_temper'])),
-        if (hasChamberSensor && _num(print['chamber_temper']) != null)
-          TempReading(id: 'chamber', label: 'Chamber', actual: _num(print['chamber_temper'])!),
+        if (_chamber() != null) TempReading(id: 'chamber', label: 'Chamber', actual: _chamber()!),
       ];
+
+  /// Newer X1/H2 firmware reports the chamber under `device.ctc.info.temp`
+  /// and drops `chamber_temper`; A1/P1 send a dummy `chamber_temper` (5).
+  double? _chamber() {
+    final device = print['device'];
+    if (device is Map) {
+      final ctc = device['ctc'];
+      if (ctc is Map && ctc['info'] is Map) {
+        final t = _num((ctc['info'] as Map)['temp']);
+        if (t != null) return t;
+      }
+    }
+    return hasChamberSensor ? _num(print['chamber_temper']) : null;
+  }
 
   /// AMS slots (numbered from 1 as on the printer) and the external spool.
   List<ToolInfo> _tools() {

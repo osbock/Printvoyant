@@ -77,3 +77,18 @@ that Bambu Studio or OrcaSlicer running on the same machine may hold port
   layer counts, camera frame rate while printing.
 - Thumbnails via FTPS (port 990) for v1.1.
 - Test pause/resume/stop in M3 (not in M0).
+
+## X1 Carbon (M2, 2026-12-07)
+
+Checked from the app on the user's X1 Carbon (product name
+"Bambu Lab X1-Carbon", SSDP model code BL-P001):
+- Ports 322 (RTSPS), 990, 6000 and 8883 open; one certificate (CN = serial)
+  on 322 and 8883, so the MQTT pin covers the camera.
+- Camera: `rtsps://bblp:<access code>@host:322/streaming/live/1`, H.264
+  1168×720, ~0.9 Mbit/s, no audio. Needs LAN Mode Liveview on.
+- Android: libmpv's MediaCodec decoder fails without a surface ("Could not
+  open codec"), then software decoding works; that error is not fatal.
+- Current X1 firmware sends no `chamber_temper`; the chamber is
+  `device.ctc.info.temp` (also `device.bed.info.temp`,
+  `device.extruder.info[].temp`). A1/P1 send a dummy `chamber_temper: 5`.
+- Two AMS units + external spool = nine filament slots.

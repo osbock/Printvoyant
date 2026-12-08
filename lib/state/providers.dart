@@ -73,5 +73,15 @@ final camerasProvider =
   final config = ref.watch(printerConfigProvider(id));
   if (session == null || config == null) return const [];
   final found = await session.discoverCameras();
-  return [...found, ...config.cameras];
+  return [
+    ...found,
+    // User cameras get their login from the printer's secure storage.
+    for (final c in config.cameras)
+      (c.username ?? '').isEmpty
+          ? c
+          : c.withSecrets({
+              'user': c.username!,
+              if (config.secrets[c.passwordKey] != null) 'password': config.secrets[c.passwordKey]!,
+            }),
+  ];
 });

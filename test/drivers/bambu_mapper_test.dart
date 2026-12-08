@@ -71,6 +71,29 @@ void main() {
     expect(s.toStatus().job!.progress, 1.0);
   });
 
+  test('X1 chamber from device.ctc (newer firmware), dummy chamber_temper ignored', () {
+    final s = BambuState()
+      ..model = 'Bambu Lab X1-Carbon'
+      ..merge({
+        'gcode_state': 'IDLE',
+        'nozzle_temper': 25,
+        'bed_temper': 21,
+        'device': {
+          'bed': {'info': {'temp': 21}},
+          'ctc': {'info': {'temp': 25}, 'state': 0},
+        },
+      });
+    expect(s.toStatus().temps.map((t) => t.id), ['nozzle', 'bed', 'chamber']);
+    expect(s.toStatus().temps.last.actual, 25);
+    s.merge({'chamber_temper': 5}); // device.ctc wins
+    expect(s.toStatus().temps.last.actual, 25);
+    // Older X1 firmware: chamber_temper only.
+    final old = BambuState()
+      ..model = 'Bambu Lab X1-Carbon'
+      ..merge({'gcode_state': 'IDLE', 'chamber_temper': 31});
+    expect(old.toStatus().temps.single.actual, 31);
+  });
+
   test('failed with and without an error', () {
     final s = _idle()..merge({'gcode_state': 'FAILED', 'subtask_name': 'x'});
     expect(s.toStatus().state, PrintState.cancelled);
