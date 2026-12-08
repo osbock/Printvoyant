@@ -1,0 +1,7 @@
+{
+ "packets": [
+  "NOTIFY * HTTP/1.1\r\nHOST: 192.0.2.20:1900\r\nServer: UPnP/1.0\r\nLocation: 192.0.2.20\r\nNT: urn:bambulab-com:device:3dprinter:1\r\nUSN: SERIAL000000000\r\nCache-Control: max-age=1800\r\nDevModel.bambu.com: N1\r\nDevName.bambu.com: <redacted>\r\nDevSignal.bambu.com: -47\r\nDevConnect.bambu.com: lan\r\nDevBind.bambu.com: free\r\nDevseclink.bambu.com: secure\r\nDevVersion.bambu.com: 01.08.01.00\r\nDevCap.bambu.com: 1\r\n\r\n",
+  "NOTIFY * HTTP/1.1\r\nHOST: 192.0.2.20:1900\r\nServer: UPnP/1.0\r\nLocation: 192.0.2.20\r\nNT: urn:bambulab-com:device:3dprinter:1\r\nUSN: SERIAL000000000\r\nCache-Control: max-age=1800\r\nDevModel.bambu.com: N1\r\nDevName.bambu.com: <redacted>\r\nDevSignal.bambu.com: -48\r\nDevConnect.bambu.com: lan\r\nDevBind.bambu.com: free\r\nDevseclink.bambu.com: secure\r\nDevVersion.bambu.com: 01.08.01.00\r\nDevCap.bambu.com: 1\r\n\r\n"
+ ],
+ "heard": true
+}

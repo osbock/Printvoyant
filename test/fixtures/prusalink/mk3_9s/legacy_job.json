@@ -1,0 +1,10 @@
+{
+ "http_status": 200,
+ "content_type": "application/json",
+ "ms": 48,
+ "body": {
+  "state": "Operational",
+  "job": null,
+  "progress": null
+ }
+}

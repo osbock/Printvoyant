@@ -1,0 +1,16 @@
+{
+ "http_status": 200,
+ "content_type": "application/json",
+ "ms": 36,
+ "body": {
+  "storage_list": [
+   {
+    "path": "/usb/",
+    "name": "usb",
+    "type": "USB",
+    "read_only": false,
+    "available": true
+   }
+  ]
+ }
+}

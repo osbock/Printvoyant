@@ -1,0 +1,12 @@
+{
+ "http_status": 200,
+ "content_type": "application/json",
+ "ms": 27,
+ "body": {
+  "nozzle_diameter": 0.4,
+  "mmu": false,
+  "serial": "<redacted>",
+  "hostname": "<redacted>",
+  "min_extrusion_temp": 170
+ }
+}

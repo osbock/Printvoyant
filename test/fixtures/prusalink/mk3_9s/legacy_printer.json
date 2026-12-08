@@ -1,0 +1,42 @@
+{
+ "http_status": 200,
+ "content_type": "application/json",
+ "ms": 40,
+ "body": {
+  "telemetry": {
+   "temp-bed": 20.3,
+   "temp-nozzle": 22.0,
+   "print-speed": 100,
+   "z-height": 0.0,
+   "material": "PLA"
+  },
+  "temperature": {
+   "tool0": {
+    "actual": 22.0,
+    "target": 0.0,
+    "display": 0.0,
+    "offset": 0
+   },
+   "bed": {
+    "actual": 20.3,
+    "target": 0.0,
+    "offset": 0
+   }
+  },
+  "state": {
+   "text": "Operational",
+   "flags": {
+    "operational": true,
+    "paused": false,
+    "printing": false,
+    "cancelling": false,
+    "pausing": false,
+    "error": false,
+    "sdReady": false,
+    "closedOnError": false,
+    "ready": true,
+    "busy": false
+   }
+  }
+ }
+}

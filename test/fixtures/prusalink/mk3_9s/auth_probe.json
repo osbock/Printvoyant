@@ -1,0 +1,7 @@
+{
+ "without_credentials": {
+  "http_status": 401,
+  "www_authenticate": "Digest realm=\"Printer API\", nonce=\"df212e850000009d\", stale="
+ },
+ "used": "API key"
+}

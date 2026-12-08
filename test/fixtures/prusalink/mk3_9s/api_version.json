@@ -1,0 +1,15 @@
+{
+ "http_status": 200,
+ "content_type": "application/json",
+ "ms": 42,
+ "body": {
+  "api": "2.0.0",
+  "server": "2.1.2",
+  "nozzle_diameter": 0.4,
+  "text": "PrusaLink",
+  "hostname": "<redacted>",
+  "capabilities": {
+   "upload-by-put": true
+  }
+ }
+}

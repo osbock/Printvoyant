@@ -189,7 +189,9 @@ Rules for the driver:
 ### 4.2 Bambu Lab, LAN mode (A1 mini; later P1/X1/H2D)
 - **Transport**: MQTT over TLS, port 8883, user `bblp`, password = LAN access
   code. Subscribe `device/<serial>/report`; publish `{"pushing":{"command":"pushall"}}`
-  to `device/<serial>/request` for a full state dump, then deltas arrive.
+  to `device/<serial>/request` for a full state dump, then deltas arrive
+  (about every 2 s on the A1 mini). **Verified in M0**, see
+  [Bambu spike notes](spikes/m0-bambu-a1-mini.md).
 - **TLS**: self-signed / Bambu CA certificates. Pin the printer's certificate
   on first connect (trust on first use) or bundle Bambu's CA. No blind
   "accept all".
@@ -206,29 +208,43 @@ Rules for the driver:
 - **Camera**:
   - A1 / A1 mini / P1: proprietary JPEG stream over TLS on port **6000**
     (auth packet with `bblp` + access code, then length-prefixed JPEG
-    frames). Needs its own `bambu-jpeg` camera driver. **(verify)** frame
-    rate and whether "LAN liveview" must be enabled on the printer.
+    frames). Needs its own `bambu-jpeg` camera driver. **Verified on the
+    A1 mini:** 1680×1080, ~0.46 fps (a frame every ~2 s) while idle,
+    ~83 KB/s; no extra setting was needed. Show the age of the last frame
+    so a slow stream doesn't look frozen. **(verify)** fps while printing.
   - X1 / P1S-with-upgrade / H2D: RTSPS on port 322
     (`rtsps://bblp:<code>@host:322/streaming/live/1`).
 - **Thumbnail**: not in MQTT; fetch the job's `.3mf` over FTPS (port 990)
   and extract the plate image. Nice-to-have, v1.1.
-- **Discovery**: printers broadcast SSDP on UDP 2021 with serial and model.
-  **(verify)** It fills in the serial so the user only types the access code.
+- **Discovery**: **verified**, SSDP `NOTIFY` on UDP 2021 carries serial,
+  model code, user's printer name, firmware and LAN/cloud mode, so the user
+  only types the access code. The serial is also the TLS certificate's CN.
+- **Chamber temp**: A1/A1 mini report a dummy `chamber_temper` (5); hide it
+  on models without a chamber sensor.
 
 ### 4.3 Prusa / PrusaLink (MK3.9S; also MK4, Core One, XL, MINI)
 - **Transport**: HTTP REST, polled (no push): `/api/v1/status`, `/api/v1/job`,
   `/api/v1/info`. Poll every 2 to 5 s while visible, slower in background.
+  **Verified on the MK3.9S** (idle): 20 to 90 ms per request by IP; `/api/v1/job`
+  returns 204 when idle. See [Prusa spike notes](spikes/m0-prusa-mk3-9s.md).
 - **Auth**: `X-Api-Key` header, or HTTP Digest (user `maker` + password)
-  depending on firmware. Support both.
+  depending on firmware. Support both. The MK3.9S offers Digest in its 401
+  and also accepts the API key.
 - **Controls**: `PUT /api/v1/job/<id>/pause|resume`, `DELETE /api/v1/job/<id>`.
-- **Thumbnail**: job file preview from the files endpoint **(verify)**.
+- **Thumbnail**: **verified**, file `refs.thumbnail` gives a PNG; `refs.icon`
+  is often 404, so use `thumbnail`.
+- **Filament**: type only (`telemetry.material` on the legacy
+  `/api/printer`), no colour.
 - **Camera**: PrusaLink does not stream video and the MK3.9S has no
   built-in camera. **None for now (R12)**; the Prusa card shows status only.
   Planned later: a Wyze cam flashed with **Thingino** firmware, which serves
   standard RTSP and HTTP snapshots/MJPEG, so the generic `rtsp`, `mjpeg` and
   `snapshot` camera drivers cover it with no Prusa-specific code. Same for
   other users' IP cameras.
-- **Discovery**: mDNS (`markey.local` already resolves that way).
+- **Discovery**: the `.local` host name resolves, but no PrusaLink service
+  is advertised; manual entry. Lookups by `.local` name took ~5 s each on
+  macOS (vs ~30 ms by IP), so drivers resolve a name once and reuse the IP
+  (applies to all printer types).
 
 ### 4.4 Generic, not U1-specific (R14)
 Because the app is for other people's printers too, each driver targets the
@@ -511,7 +527,7 @@ these rules often, so re-check each item in the Play Console before acting.
 
 | M | Scope | Done when |
 |---|---|---|
-| M0 | **Spikes** on real printers: Moonraker on U1 (status + camera), Bambu A1 mini MQTT (Developer Mode) + port-6000 camera, PrusaLink on MK3.9S. Capture fixtures. | All **(verify)** items answered; fixtures in repo. |
+| M0 | **Spikes** on real printers: Moonraker on U1 (status + camera), Bambu A1 mini MQTT (Developer Mode) + port-6000 camera, PrusaLink on MK3.9S. Capture fixtures. | All **(verify)** items answered; fixtures in repo. **Idle captures done for all three (2026-12-07)**; still open: captures while printing/paused, Bambu Developer Mode, stock U1. |
 | M1 | App skeleton, data layer, add/edit printer form from schema, Moonraker driver, MJPEG camera with play/pause. | U1 shows live status + video on an Android phone. |
 | M2 | Bambu driver + bambu-jpeg camera; PrusaLink driver; generic RTSP/snapshot cameras; WebRTC camera (camera-streamer). **First build.** | All three printers on the dashboard, monitor-only. |
 | M3 | Controls (pause/resume/cancel), loaded filament + colours, in-app alerts. | Can pause and cancel each printer from the phone. |

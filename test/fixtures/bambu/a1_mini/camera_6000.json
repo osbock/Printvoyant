@@ -1,0 +1,14 @@
+{
+ "header_sample": "6d920300000000000100000000000000",
+ "starts_with_jpeg": true,
+ "frame_size": [
+  1680,
+  1080
+ ],
+ "frames": 7,
+ "seconds": 15.1,
+ "fps": 0.46,
+ "kbytes_per_s": 83,
+ "avg_kbytes_per_frame": 178.1,
+ "first_frame_after_s": 2.31
+}

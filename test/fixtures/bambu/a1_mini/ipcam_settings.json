@@ -1,0 +1,8 @@
+{
+ "ipcam_dev": "1",
+ "ipcam_record": "disable",
+ "timelapse": "disable",
+ "resolution": "1080p",
+ "tutk_server": "disable",
+ "mode_bits": 3
+}
