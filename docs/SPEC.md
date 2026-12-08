@@ -1,0 +1,492 @@
+# Printvoyant — Product & Technical Spec
+
+Status: **Draft v0.1** (2026-12-07): requirements gathering, nothing built yet.
+Owner: Kevin
+
+Printvoyant is a mobile app for watching 3D printers and their print jobs, live
+camera video included. It is built with Flutter: **Android first**, iOS later
+from the same codebase.
+
+---
+
+## 1. Goals and non-goals
+
+### Goals
+- See every printer at a glance: state, job, progress, ETA, temperatures.
+- Watch live camera video from each printer, full screen when wanted.
+- Get told when something needs attention (finished, failed, paused, error,
+  filament runout) while the app is open. With the app closed: later (R9).
+- Add, edit and remove printers in the app: name, address, credentials,
+  cameras. No rebuild needed for a new printer *of a supported type*.
+- Basic job control (pause / resume / cancel, light on/off) behind
+  confirmation, which can be switched off per printer for monitor-only use.
+  Wanted, but not in the first build (R7).
+
+### Non-goals (for now)
+- Slicing, or uploading and starting new prints. (The `print3d` CLI already
+  does that; it may come later.)
+- Full printer control (jogging axes, editing macros, config files).
+  Mainsail, Fluidd, Bambu Handy and Prusa Connect already do this.
+- Our own cloud service or user accounts.
+- Supporting a new printer *type* without an app release (see §3).
+
+---
+
+## 2. Requirements notes (running log)
+
+Notes from conversations, newest last. Each later section points back here.
+
+| # | Date | Note |
+|---|------|------|
+| R1 | 2026-12-07 | Flutter app; Android first, iOS later. |
+| R2 | 2026-12-07 | Main purpose: monitor print jobs and printers, including streaming video from their cameras. |
+| R3 | 2026-12-07 | Users add printers in the app, with per-printer specifics: network address, authentication, etc. |
+| R4 | 2026-12-07 | Printer *classes* (Klipper/Moonraker, Bambu, Prusa…) are compiled into the app. A new class may need a new release. That is acceptable. |
+| R5 | 2026-12-07 | Fleet to support first (owner's printers): **Snapmaker U1** (Klipper/Moonraker), **Bambu Lab A1 mini** (LAN mode), **Original Prusa MK3.9S** (PrusaLink). |
+| R6 | 2026-12-07 | Remote access for v1: Tailscale (user's VPN) is fine. No cloud or relay. |
+| R7 | 2026-12-07 | Pause, resume and cancel ("quit") are wanted, but not in the first build. |
+| R8 | 2026-12-07 | Showing loaded filament and colours, when the printer reports them, is a nice enhancement (not required for the first build). |
+| R9 | 2026-12-07 | Skip monitoring and notifications with the app closed for now. |
+| R10 | 2026-12-07 | Video needs a play/pause control to turn streaming on and off. |
+| R11 | 2026-12-07 | Bambu: requiring Developer Mode on the printer is acceptable. |
+| R12 | 2026-12-07 | No camera for the Prusa for now. Possibly later: a Wyze cam running **Thingino** firmware. |
+| R13 | 2026-12-07 | The project is **open source**. |
+| R14 | 2026-12-07 | It should work for other people's printers, not only the owner's fleet. |
+| R15 | 2026-12-07 | License: **GPL-3.0** (`LICENSE` in repo root). |
+| R16 | 2026-12-07 | Release on Google Play, with a checklist in the spec. Planned order: GitHub Releases first, then the Play closed test around M4, then Play production; F-Droid alongside. |
+
+---
+
+## 3. Core concept: drivers vs. printer instances
+
+This is the key architectural decision, and it follows R3 and R4.
+
+```
+ compiled into the app                    configured by the user at runtime
+ ─────────────────────                    ─────────────────────────────────
+ PrinterDriver (a "class")    1 ──── *    PrinterInstance
+   id: "moonraker"                          id, name, driverId
+   displayName, icon                        connection: host, port, TLS…
+   configSchema  ───── drives ────────►     credentials (secure storage)
+   capabilities                             cameras: [CameraSource…]
+   connect(instance) → PrinterSession       options (read-only, notify…)
+
+ CameraDriver (a "class")     1 ──── *    CameraSource
+   id: "mjpeg" | "rtsp" | "webrtc"         driverId, url / params
+       | "bambu-jpeg" | "snapshot"          credentials, rotation, flip
+```
+
+### 3.1 PrinterDriver (built in)
+Each driver declares:
+- **configSchema**: the fields the "Add printer" form shows (host, port, API
+  key, serial number, access code…) with types, defaults, validation and
+  which ones are secret. The form is generated from it, so a new driver gets
+  its setup screen for free.
+- **capabilities**: what the type can do, which the UI reads to show or hide
+  things: `pause`, `resume`, `cancel`, `light`, `multiTool`, `amsSlots`,
+  `thumbnails`, `history`, `layerInfo`, `chamberTemp`, `builtInCamera`.
+- **connect()**: returns a `PrinterSession`, which emits a stream of
+  normalised `PrinterStatus` and runs commands.
+- **discover()** (optional): find printers on the LAN.
+- **builtInCameras(instance)** (optional): cameras the printer itself
+  reports, so the user does not type URLs by hand.
+
+### 3.2 Camera sources are separate from printers
+A camera is its own pluggable thing, not part of the printer driver, because:
+- One printer can have several cameras (built-in plus a webcam on a stand).
+- A generic camera type (MJPEG URL, RTSP URL) lets the user add *any*
+  network camera **without a release**, even to a printer type whose own
+  camera we do not support yet.
+- Some cameras are proprietary (Bambu's) and need their own camera driver.
+
+So: printer types need a release, but most cameras don't.
+
+### 3.3 Normalised status model
+All drivers map to one model so the UI never special-cases a brand:
+
+```
+PrinterStatus
+  connection: connecting | online | offline | authError | error(msg)
+  state: idle | printing | paused | finishing | finished | cancelled
+         | error | busy | unknown
+  job?: { fileName, thumbnail?, progress 0..1, elapsed, remaining?, eta?,
+          currentLayer?, totalLayers?, startedAt }
+  temps: [ { id: nozzle0|nozzle1|bed|chamber…, actual, target? } ]
+  tools?: [ { index, active, filament: { type, colorHex, name? } } ]
+  fans?, speedFactor?, lightOn?
+  message?: printer's own status / error text
+  raw: driver-specific map (for a "details" page and debugging)
+```
+
+---
+
+## 4. Printer drivers for v1
+
+Facts below are from prior knowledge of these APIs. Those marked **(verify)**
+must be confirmed by a spike against the real printer before coding on them.
+
+### 4.1 Klipper / Moonraker (Snapmaker U1, and any Klipper printer)
+- **Transport**: Moonraker HTTP API plus JSON-RPC over WebSocket
+  (`ws://host:7125/websocket`). Subscribe with `printer.objects.subscribe`
+  to `print_stats`, `virtual_sdcard`, `display_status`, `extruder*`,
+  `heater_bed`, `toolhead`, `fan`, `webhooks`; updates are pushed.
+- **Auth**: none (trusted network), API key (`X-Api-Key`), or user login
+  (JWT via `access.login`). Support all three.
+- **Job info**: file metadata and thumbnails from `server/files/metadata`;
+  history from `server/history/list`.
+- **Controls**: `printer.print.pause / resume / cancel`; lights via a
+  user-chosen G-code macro or Moonraker power device (config field).
+- **Cameras**: `server/webcams/list` returns configured webcams with
+  `stream_url`, `snapshot_url`, `service` (mjpegstreamer, webrtc-camerastreamer,
+  hls…), rotation and flip. Pre-fill CameraSources from this.
+- **Multi-tool**: the U1 has 4 toolheads; show per-tool temps and filament.
+  **(verify)** which objects/macros the U1's stock firmware exposes for tool
+  and filament colour; `print3d status u1` already reads it, so reuse that
+  logic.
+- **(verify)** how the U1's built-in camera is exposed (Moonraker webcam
+  entry or something Snapmaker-specific).
+- Discovery: Moonraker zeroconf (`_moonraker._tcp`) if enabled **(verify)**.
+
+### 4.2 Bambu Lab, LAN mode (A1 mini; later P1/X1/H2D)
+- **Transport**: MQTT over TLS, port 8883, user `bblp`, password = LAN access
+  code. Subscribe `device/<serial>/report`; publish `{"pushing":{"command":"pushall"}}`
+  to `device/<serial>/request` for a full state dump, then deltas arrive.
+- **TLS**: self-signed / Bambu CA certificates. Pin the printer's certificate
+  on first connect (trust on first use) or bundle Bambu's CA. No blind
+  "accept all".
+- **Status**: `gcode_state`, `mc_percent`, `mc_remaining_time`, `layer_num`,
+  `total_layer_num`, `nozzle_temper`, `bed_temper`, AMS / AMS lite trays,
+  `print_error`, HMS error codes (map codes to text; a table ships in app).
+- **Developer Mode is required** (R11). Recent Bambu firmware
+  ("authorization control") limits third-party access in LAN mode unless
+  Developer Mode is on, so the app simply requires it. The add-printer screen
+  says so, and Test connection reports clearly when it looks off (e.g.
+  status arrives but commands are rejected).
+- **Controls**: pause / resume / stop and light via `print` / `system`
+  commands.
+- **Camera**:
+  - A1 / A1 mini / P1: proprietary JPEG stream over TLS on port **6000**
+    (auth packet with `bblp` + access code, then length-prefixed JPEG
+    frames). Needs its own `bambu-jpeg` camera driver. **(verify)** frame
+    rate and whether "LAN liveview" must be enabled on the printer.
+  - X1 / P1S-with-upgrade / H2D: RTSPS on port 322
+    (`rtsps://bblp:<code>@host:322/streaming/live/1`).
+- **Thumbnail**: not in MQTT; fetch the job's `.3mf` over FTPS (port 990)
+  and extract the plate image. Nice-to-have, v1.1.
+- **Discovery**: printers broadcast SSDP on UDP 2021 with serial and model.
+  **(verify)** It fills in the serial so the user only types the access code.
+
+### 4.3 Prusa / PrusaLink (MK3.9S; also MK4, Core One, XL, MINI)
+- **Transport**: HTTP REST, polled (no push): `/api/v1/status`, `/api/v1/job`,
+  `/api/v1/info`. Poll every 2 to 5 s while visible, slower in background.
+- **Auth**: `X-Api-Key` header, or HTTP Digest (user `maker` + password)
+  depending on firmware. Support both.
+- **Controls**: `PUT /api/v1/job/<id>/pause|resume`, `DELETE /api/v1/job/<id>`.
+- **Thumbnail**: job file preview from the files endpoint **(verify)**.
+- **Camera**: PrusaLink does not stream video and the MK3.9S has no
+  built-in camera. **None for now (R12)**; the Prusa card shows status only.
+  Planned later: a Wyze cam flashed with **Thingino** firmware, which serves
+  standard RTSP and HTTP snapshots/MJPEG, so the generic `rtsp`, `mjpeg` and
+  `snapshot` camera drivers cover it with no Prusa-specific code. Same for
+  other users' IP cameras.
+- **Discovery**: mDNS (`markey.local` already resolves that way).
+
+### 4.4 Generic, not U1-specific (R14)
+Because the app is for other people's printers too, each driver targets the
+protocol, not the owner's model:
+- `moonraker` works for any Klipper printer (Voron, Creality K1 with
+  Moonraker, Sovol, RatRig…). U1 multi-tool and filament support is an
+  optional layer that switches on when the printer reports those objects.
+- `bambu` covers all LAN-mode models; the camera driver is picked by model
+  (port-6000 JPEG vs RTSPS).
+- `prusalink` covers MK4/MK3.9/Core One/XL/MINI.
+- Unknown values (an unrecognised state, a missing temp) must degrade
+  gracefully, never crash or hide the printer.
+
+### 4.5 Later candidates (each a release)
+OctoPrint (high priority for other users: very common), Prusa Connect
+(cloud), Bambu Cloud, Elegoo/Creality (SDCP), Obico. Not in v1.
+
+---
+
+## 5. Camera drivers for v1
+
+| Driver | Used by | How in Flutter |
+|---|---|---|
+| `mjpeg` | Klipper webcams (crowsnest/ustreamer), many IP cams | Own widget: HTTP multipart parser → `Image.memory` frames. Lowest latency, no native code. |
+| `snapshot` | Any camera with a still URL; also the low-bandwidth mode | Poll the URL every N s. |
+| `rtsp` / `rtsps` | Bambu X1/H2D, IP cams, Buddy3D (?) | `media_kit` (libmpv/ffmpeg). Needs TLS-verify off or pinned for Bambu's self-signed cert **(verify)**. |
+| `webrtc` | Klipper `camera-streamer`, go2rtc | `flutter_webrtc` with WHEP/camera-streamer signalling. v1.1 unless the U1 needs it. |
+| `hls` | Some Klipper setups | `media_kit`. |
+| `bambu-jpeg` | Bambu A1/P1 | Own: `SecureSocket` to :6000, auth packet, frame reader → same widget as MJPEG. |
+
+Camera UI requirements:
+- **Play / pause button on every video view** (tile and full screen) that
+  starts and stops the stream (R10). Paused = the connection is closed, not
+  just hidden, and the last frame stays on screen, dimmed, with a play icon.
+  A setting picks the default per camera: start playing, or start paused
+  (useful on mobile data).
+- Tile in dashboard (small, low frame rate or snapshot to save battery/data).
+- Full-screen view: pinch-zoom, rotate/flip per camera, landscape.
+- Only stream cameras that are on screen; stop when backgrounded.
+- Save a snapshot to the gallery and share it.
+- Show stream status (connecting, live, fps, error and reason).
+
+---
+
+## 6. Features and screens
+
+### 6.1 v1 (Android MVP)
+1. **Dashboard**: grid/list of printers. Each card: name, state chip,
+   camera snapshot or live tile, job name, progress bar, time left / ETA,
+   nozzle & bed temp. Offline printers greyed with "last seen".
+2. **Printer detail**: big live video, job panel (thumbnail, file, layer
+   x/y, elapsed, remaining, ETA clock time), temps with targets, printer
+   message/errors. Then, after the first build:
+   - controls (pause/resume/cancel/light) with confirm dialog (R7);
+   - loaded filament per tool / AMS slot with type and colour swatch, only
+     where the printer reports it (U1 toolheads, Bambu AMS lite) (R8).
+3. **Add / edit printer**: pick type → form generated from the driver's
+   configSchema → **Test connection** (reports reachable / auth OK /
+   camera OK separately) → save. Optional LAN discovery to pre-fill.
+4. **Cameras**: per printer, list of CameraSources: auto-detected ones plus
+   user-added (pick type, URL, credentials, rotation).
+5. **In-app alerts** (app open only, R9): per printer on/off for: finished,
+   failed/cancelled, paused (runout, user, error), error, printer went
+   offline mid-print.
+6. **Settings**: theme (light/dark/system), units (°C/°F), data-saver (snapshots on mobile data), export/import
+   config (without secrets, or encrypted).
+
+### 6.2 v1.1+
+- Android home-screen widget (progress of active prints).
+- Android "Live Update" / ongoing progress notification during a print.
+- Print history and stats per printer.
+- Bambu thumbnails via FTPS; WebRTC cameras.
+- Timelapse viewing/download (Moonraker timelapse, Bambu SD card).
+- iOS build (Live Activities for progress).
+- Tablet / landscape multi-camera wall.
+
+---
+
+## 7. Background monitoring and notifications — DEFERRED (R9)
+
+Not in v1. In v1 the app only watches printers while it is open, and
+sessions close when it goes to the background. Notes kept below for later.
+
+- Printers live on the LAN and do not push to phones. The app must hold a
+  connection or poll.
+- **Android plan**: while any watched printer is printing, run a
+  **foreground service** with an ongoing notification ("2 printers
+  printing: 45%, 80%") that keeps the WebSocket/MQTT/polling sessions
+  alive. Stop it when nothing is printing.
+  - **(verify)** foreground service type: `dataSync` is capped (about 6 h per
+    day on Android 15+), too short for long prints. `connectedDevice` (with
+    the `CHANGE_NETWORK_STATE` permission) looks like the right fit for
+    "talking to a networked device". Check Play policy wording before relying
+    on it.
+  - When idle: `WorkManager` periodic check (min 15 min) to notice a print
+    that started from elsewhere, then start the service.
+- **iOS**: none of that is allowed. iOS needs a push source (see §8). Plan
+  for this before the iOS phase starts.
+- Notification events are derived in the app by comparing consecutive
+  `PrinterStatus` values (state transitions), the same for every driver.
+
+---
+
+## 8. Remote access (away from home)
+
+Printers are only reachable on the home LAN. Options:
+
+| Option | Effort | Notes |
+|---|---|---|
+| **A. User's VPN (Tailscale/WireGuard)**: app uses LAN/Tailnet addresses | None in app | Recommended for v1. Works for all printer types and cameras. Each printer can have a second "remote address". |
+| B. Vendor clouds (Bambu Cloud, Prusa Connect) | Medium; new drivers | Gives real push notifications; ties us to vendor APIs. |
+| C. Own small relay/companion (e.g. on a Pi at home) | High | Would also solve iOS push and battery use; a separate project. |
+
+**Decided: v1 = A, Tailscale (R6).** Per printer: `localAddress` + optional `remoteAddress`; the app tries
+local first, then remote.
+
+---
+
+## 9. Security and privacy
+- Secrets (API keys, access codes, passwords) in `flutter_secure_storage`
+  (Android Keystore / iOS Keychain), never in the plain database or exports.
+- TLS: trust-on-first-use certificate pinning per printer for self-signed
+  certs; show a warning if the certificate changes.
+- No analytics or third-party network calls by default. Everything stays on
+  the device.
+- Controls are opt-in per printer and always confirm; "monitor-only" mode
+  hides them entirely.
+- Android: allow cleartext HTTP only for LAN addresses (network security
+  config), as most printers serve plain HTTP.
+
+---
+
+## 10. Technical architecture
+
+- **Flutter** (latest stable), Dart 3, Material 3.
+- **State**: Riverpod. One provider per `PrinterSession`; UI watches
+  `PrinterStatus` streams.
+- **Persistence**: `drift` (SQLite) for printers, cameras, settings, history
+  cache. Secrets separate (above).
+- **Networking**: `dio`/`http` (REST), `web_socket_channel` (Moonraker),
+  `mqtt_client` (Bambu), `dart:io SecureSocket` (Bambu camera),
+  `multicast_dns` / raw UDP (discovery).
+- **Video**: `media_kit` (RTSP/HLS), `flutter_webrtc` (later), own MJPEG
+  and Bambu-JPEG widgets.
+- **Background**: native Android foreground service via a plugin
+  (`flutter_foreground_task` or own Kotlin) running the Dart sessions in an
+  isolate; `flutter_local_notifications`; `workmanager`.
+- **Layout** (proposed):
+  ```
+  lib/
+    core/          status model, capability enums, errors
+    drivers/
+      printer/     moonraker/  bambu/  prusalink/   (one folder per driver)
+      camera/      mjpeg/  snapshot/  rtsp/  bambu_jpeg/  webrtc/
+      registry.dart   ← the list of built-in drivers
+    data/          drift db, repositories, secure storage
+    features/      dashboard/  printer_detail/  printer_edit/  cameras/
+                   notifications/  settings/
+    background/    foreground service, event detection
+  test/
+    fixtures/      recorded API/MQTT payloads per driver
+  ```
+- **Adding a printer type** = new folder under `drivers/printer/`, one
+  line in `registry.dart`, fixture tests. No UI changes needed beyond
+  optional type-specific detail widgets.
+- **Testing**: each driver tested against recorded real payloads
+  (fixtures captured during the spikes); a fake driver for UI work and
+  screenshots without printers.
+
+---
+
+## 10a. Open source and other users (R13, R14)
+
+- **Public repo from the start.** Never commit real addresses, serials,
+  access codes or keys. Test fixtures captured from real printers are
+  scrubbed (serials, IPs, file names) by a script before committing.
+- **License: GPL-3.0** (R15). Forks and redistributed builds must stay
+  open. Consequences:
+  - Every dependency must be GPL-3.0-compatible (MIT, BSD, Apache-2.0,
+    LGPL, MPL-2.0 are fine). Check licences before adding a package.
+  - `media_kit` bundles libmpv/ffmpeg builds; confirm their licence
+    (LGPL vs GPL builds) fits **(verify)**.
+  - Contributions come in under GPL-3.0 (state it in `CONTRIBUTING.md`;
+    no CLA planned).
+  - Google Play is allowed for GPL apps; F-Droid is a natural fit.
+- **Contributing a printer type** is the main way others will help:
+  `CONTRIBUTING.md` with a "how to add a driver" guide, a driver template
+  folder, and the rule that every driver ships with recorded fixtures and
+  tests, so maintainers can review it without owning that printer.
+- **Onboarding for strangers**: first-run screen explaining "printers must
+  be reachable from the phone (same Wi-Fi or a VPN like Tailscale)"; per-type
+  setup help in the add form (where to find the Bambu access code and turn
+  on Developer Mode, where to find the PrusaLink API key, Moonraker auth
+  modes); LAN discovery moves up in priority since it saves typing.
+- **Fake driver / demo mode** so people can try the app and so screenshots
+  for the store and README need no printer.
+- **Distribution**: GitHub Releases, F-Droid and Google Play (R16); see
+  §10b for the order and the Play checklist.
+- CI: GitHub Actions running `flutter analyze` and tests on every PR.
+
+## 10b. Releases and Google Play (R16)
+
+Written 2026-12-07 from general knowledge of Play policy; Google changes
+these rules often, so re-check each item in the Play Console before acting.
+
+### Order
+1. **GitHub Releases** from the first usable build (M2): signed APKs built
+   by CI on a version tag.
+2. **Play internal testing** (instant, up to 100 testers) once the Play
+   account exists.
+3. **Play closed test, 14 days, at least 12 testers** starting around M4.
+   This is the slowest step, so recruit testers early (3D-printing
+   communities, Klipper/Bambu/Prusa forums and Discords).
+4. **Play production** after the closed test and Google's production-access
+   review.
+5. **F-Droid** alongside, any time after the first public release: it builds
+   from source, so the build must be reproducible with no proprietary
+   dependencies (no Firebase, Play Services or closed-source analytics).
+
+### Play account
+- [ ] Developer account: $25 one-time, identity verification (ID, address,
+      phone). Personal account assumed; an organization account would skip
+      the closed-test requirement but needs a D-U-N-S number.
+- [ ] Check the status of Google's **developer verification for sideloaded
+      apps** (announced for 2026 onwards). If it applies, GitHub/F-Droid
+      APKs also need the verified identity, so register the app's package
+      name under it.
+- [ ] Pick the application ID now and never change it (e.g.
+      `io.github.<owner>.printvoyant`).
+
+### Build and signing
+- [ ] Release builds as **Android App Bundle** (`flutter build appbundle`);
+      APK too for GitHub/F-Droid.
+- [ ] **Play App Signing** enabled; Google holds the app signing key, we keep
+      an **upload key**. Upload key and keystore passwords live only in CI
+      secrets and a private backup, never in the public repo.
+- [ ] GitHub APKs are signed with our own key; keep that key consistent
+      forever (users can't update across a key change). **(verify)** whether
+      to use the same key as Play or a separate one.
+- [ ] `versionCode` increases on every release; `versionName` follows
+      semver. Derived from the git tag in CI.
+- [ ] Target SDK meets Play's current minimum (about one year behind the
+      newest Android).
+- [ ] Test early on the newest Android with the newest target SDK:
+      **(verify)** the new local-network-access permission, which this app
+      depends on completely.
+- [ ] Cleartext HTTP allowed only for LAN/Tailscale addresses (§9).
+
+### Store listing
+- [ ] Title, short description (80 chars), full description.
+- [ ] Icon 512×512, feature graphic 1024×500, phone screenshots (taken in
+      demo mode, §10a), tablet screenshots later.
+- [ ] **Privacy policy** page (GitHub Pages or a file in the repo): states
+      the app collects nothing and talks only to the user's own printers.
+- [ ] Brand names used only to describe compatibility ("works with Bambu
+      Lab, Prusa and Klipper printers"); no vendor logos, nothing that looks
+      official.
+- [ ] Link to source code and the GPL-3.0 licence.
+
+### Play Console forms
+- [ ] **Data safety**: "no data collected or shared". Keep it true: no
+      analytics or crash-reporting SDKs that phone home.
+- [ ] Content rating questionnaire (IARC).
+- [ ] Target audience (not aimed at children), ads declaration (no ads).
+- [ ] **App access**: reviewers have no printer. Explain demo mode and how
+      to switch it on.
+- [ ] Permissions declarations as needed. Later, when background
+      monitoring (§7) lands: foreground service justification plus a short
+      video of the feature.
+
+### Every release
+- [ ] CI green; tag `vX.Y.Z`; CI builds AAB and APK.
+- [ ] Release notes (Play "What's new" plus GitHub release text and F-Droid
+      `fastlane/metadata` changelog, kept in the repo).
+- [ ] Staged rollout on Play for production releases.
+
+## 11. Milestones
+
+| M | Scope | Done when |
+|---|---|---|
+| M0 | **Spikes** on real printers: Moonraker on U1 (status + camera), Bambu A1 mini MQTT (Developer Mode) + port-6000 camera, PrusaLink on MK3.9S. Capture fixtures. | All **(verify)** items answered; fixtures in repo. |
+| M1 | App skeleton, data layer, add/edit printer form from schema, Moonraker driver, MJPEG camera with play/pause. | U1 shows live status + video on an Android phone. |
+| M2 | Bambu driver + bambu-jpeg camera; PrusaLink driver; generic RTSP/snapshot cameras. **First build.** | All three printers on the dashboard, monitor-only. |
+| M3 | Controls (pause/resume/cancel), loaded filament + colours, in-app alerts. | Can pause and cancel each printer from the phone. |
+| M4 | Polish: discovery, settings, export/import, error states, icon, demo mode, privacy policy, store listing. Start the 14-day Play closed test (§10b). | Used daily for a week without issues; 12+ testers opted in. |
+| M5+ | v1.1 list (§6.2), background monitoring (§7), then iOS. | |
+
+---
+
+## 12. Open questions
+
+1. ~~Remote access~~: answered, Tailscale (R6).
+2. ~~Controls~~: answered, yes but after the first build (R7).
+3. ~~Background~~: answered, deferred (R9).
+4. ~~Prusa camera~~: answered, none for now; maybe Thingino Wyze later (R12).
+5. ~~Distribution~~: answered, GitHub Releases + Play + F-Droid (R16, §10b).
+6. ~~Other users~~: answered, yes (R14).
+7. ~~License~~: answered, GPL-3.0 (R15).
+8. **iOS timing**: soon after Android, or much later? (iOS push needs the
+   §8 option B or C.)
