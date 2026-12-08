@@ -1,0 +1,7 @@
+# Copy to android/key.properties (git-ignored) and fill in. Keep the
+# keystore and these passwords backed up privately: every future release
+# must be signed with the same key.
+storeFile=/Users/you/keys/printvoyant-release.jks
+storePassword=CHANGE_ME
+keyAlias=printvoyant
+keyPassword=CHANGE_ME
