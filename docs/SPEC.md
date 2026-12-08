@@ -54,6 +54,7 @@ Notes from conversations, newest last. Each later section points back here.
 | R14 | 2026-12-07 | It should work for other people's printers, not only the owner's fleet. |
 | R15 | 2026-12-07 | License: **GPL-3.0** (`LICENSE` in repo root). |
 | R16 | 2026-12-07 | Release on Google Play, with a checklist in the spec. Planned order: GitHub Releases first, then the Play closed test around M4, then Play production; F-Droid alongside. |
+| R17 | 2026-12-07 | Owner's U1 runs community **paxx12** firmware, not stock. Support both with one driver that detects features; mark paxx12-only findings (§4.1.1). |
 
 ---
 
@@ -138,14 +139,47 @@ must be confirmed by a spike against the real printer before coding on them.
   user-chosen G-code macro or Moonraker power device (config field).
 - **Cameras**: `server/webcams/list` returns configured webcams with
   `stream_url`, `snapshot_url`, `service` (mjpegstreamer, webrtc-camerastreamer,
-  hls…), rotation and flip. Pre-fill CameraSources from this.
+  hls…), rotation and flip. Pre-fill CameraSources from this. The URLs are
+  relative and served by the web server (port 80), not Moonraker's port, so
+  the driver has a separate "web port" setting (default 80).
 - **Multi-tool**: the U1 has 4 toolheads; show per-tool temps and filament.
-  **(verify)** which objects/macros the U1's stock firmware exposes for tool
-  and filament colour; `print3d status u1` already reads it, so reuse that
-  logic.
-- **(verify)** how the U1's built-in camera is exposed (Moonraker webcam
-  entry or something Snapmaker-specific).
-- Discovery: Moonraker zeroconf (`_moonraker._tcp`) if enabled **(verify)**.
+  **Verified on the U1 (M0, paxx12 firmware):** temps in `extruder`,
+  `extruder1..3`; active tool in `toolhead.extruder`; filament type and
+  colour per tool in `print_task_config`; chamber temp in
+  `temperature_sensor cavity`; layers in `print_stats.info`. Details:
+  [spike notes](spikes/m0-u1-moonraker.md). **(verify)** stock firmware.
+- **U1 camera verified:** camera-streamer exposes snapshot, MJPEG (with
+  `?fps=`), raw H.264 and WebRTC; plus a mirror of the touchscreen. See the
+  spike notes for measured bandwidth.
+- Discovery: zeroconf is loaded but `_moonraker._tcp` was not seen on the
+  U1. Manual entry for v1.
+
+#### 4.1.1 U1 firmware variants: stock vs. paxx12 (R17)
+All M0 results came from community **paxx12** firmware
+(`software_version` `2.0.0-paxx12-24`). Stock Snapmaker firmware has not
+been tested.
+
+| Feature | Source (best guess) | On stock? |
+|---|---|---|
+| Moonraker API + WebSocket | Snapmaker (`snapmakercloud` component present) | Likely **(verify)** |
+| `print_task_config`, `filament_feed`, `filament_detect`, `machine_state_manager` | Snapmaker Klipper code | Likely **(verify)** |
+| Chamber temp (`temperature_sensor cavity`), `led cavity_led` | Snapmaker config | Likely **(verify)** |
+| camera-streamer on port 80 (snapshot, MJPEG, H.264, WebRTC) | Probably paxx12 | Unknown: may be absent, different, or Snapmaker-app only **(verify)** |
+| "gui" webcam (touchscreen mirror at `/screen/`) | paxx12 | Probably not |
+| Moonraker trusted with no login (`trusted: true`) | Configuration | May need login or API key **(verify)** |
+
+Rules for the driver:
+- **Detect features, never match firmware names.** Use whatever the
+  printer reports (webcam list, presence of `print_task_config`, auth
+  info from `access/info`). Stock and paxx12 then share one `moonraker`
+  driver.
+- **No camera found is normal**, not an error: the card says so and offers
+  "Add a camera" (generic MJPEG/RTSP/snapshot).
+- Webcam entries whose `service` is `iframe` (like the screen mirror) are
+  shown as an optional "screen" view, not a camera, or skipped in v1.
+- Fixtures are labelled with firmware (`u1-paxx12-…`). Add `u1-stock-…`
+  fixtures when a stock-firmware owner can run the read-only capture script
+  (good first contribution, §10a).
 
 ### 4.2 Bambu Lab, LAN mode (A1 mini; later P1/X1/H2D)
 - **Transport**: MQTT over TLS, port 8883, user `bblp`, password = LAN access
@@ -216,7 +250,7 @@ OctoPrint (high priority for other users: very common), Prusa Connect
 | `mjpeg` | Klipper webcams (crowsnest/ustreamer), many IP cams | Own widget: HTTP multipart parser → `Image.memory` frames. Lowest latency, no native code. |
 | `snapshot` | Any camera with a still URL; also the low-bandwidth mode | Poll the URL every N s. |
 | `rtsp` / `rtsps` | Bambu X1/H2D, IP cams, Buddy3D (?) | `media_kit` (libmpv/ffmpeg). Needs TLS-verify off or pinned for Bambu's self-signed cert **(verify)**. |
-| `webrtc` | Klipper `camera-streamer`, go2rtc | `flutter_webrtc` with WHEP/camera-streamer signalling. v1.1 unless the U1 needs it. |
+| `webrtc` | Klipper `camera-streamer` (U1), go2rtc | `flutter_webrtc` with camera-streamer's own JSON signalling (not WHEP); WHEP for go2rtc later. **Moved into M2**: the U1's full-rate MJPEG is ~18 Mbit/s, too heavy off Wi-Fi. |
 | `hls` | Some Klipper setups | `media_kit`. |
 | `bambu-jpeg` | Bambu A1/P1 | Own: `SecureSocket` to :6000, auth packet, frame reader → same widget as MJPEG. |
 
@@ -227,6 +261,8 @@ Camera UI requirements:
   A setting picks the default per camera: start playing, or start paused
   (useful on mobile data).
 - Tile in dashboard (small, low frame rate or snapshot to save battery/data).
+- Optional **max fps** per camera (passed as `?fps=` to camera-streamer;
+  frames dropped client-side otherwise).
 - Full-screen view: pinch-zoom, rotate/flip per camera, landscape.
 - Only stream cameras that are on screen; stop when backgrounded.
 - Save a snapshot to the gallery and share it.
@@ -472,7 +508,7 @@ these rules often, so re-check each item in the Play Console before acting.
 |---|---|---|
 | M0 | **Spikes** on real printers: Moonraker on U1 (status + camera), Bambu A1 mini MQTT (Developer Mode) + port-6000 camera, PrusaLink on MK3.9S. Capture fixtures. | All **(verify)** items answered; fixtures in repo. |
 | M1 | App skeleton, data layer, add/edit printer form from schema, Moonraker driver, MJPEG camera with play/pause. | U1 shows live status + video on an Android phone. |
-| M2 | Bambu driver + bambu-jpeg camera; PrusaLink driver; generic RTSP/snapshot cameras. **First build.** | All three printers on the dashboard, monitor-only. |
+| M2 | Bambu driver + bambu-jpeg camera; PrusaLink driver; generic RTSP/snapshot cameras; WebRTC camera (camera-streamer). **First build.** | All three printers on the dashboard, monitor-only. |
 | M3 | Controls (pause/resume/cancel), loaded filament + colours, in-app alerts. | Can pause and cancel each printer from the phone. |
 | M4 | Polish: discovery, settings, export/import, error states, icon, demo mode, privacy policy, store listing. Start the 14-day Play closed test (§10b). | Used daily for a week without issues; 12+ testers opted in. |
 | M5+ | v1.1 list (§6.2), background monitoring (§7), then iOS. | |

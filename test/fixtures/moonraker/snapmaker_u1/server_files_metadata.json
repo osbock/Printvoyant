@@ -1,0 +1,115 @@
+{
+ "result": {
+  "size": 2709327,
+  "modified": 1796498026.5815237,
+  "uuid": "00000000-0000-4000-8000-000000000000",
+  "slicer": "OrcaSlicer",
+  "slicer_version": "2.5.2",
+  "gcode_start_byte": 70616,
+  "gcode_end_byte": 2673822,
+  "layer_count": 25,
+  "object_height": 5.05,
+  "estimated_time": 1903,
+  "nozzle_diameter": 0.4,
+  "layer_height": 0.2,
+  "first_layer_height": 0.25,
+  "first_layer_extr_temp": 220.0,
+  "first_layer_bed_temp": 55.0,
+  "chamber_temp": 0.0,
+  "filament_name": "Bambu PLA Basic @System\";\"Bambu PLA Basic @System\";\"Bambu PLA Basic @System",
+  "filament_type": "PLA;PLA;PLA",
+  "filament_colors": [
+   "#080A0D",
+   "#E2DEDB",
+   "#E72F1D"
+  ],
+  "filament_weight": [
+   0.0,
+   5.8,
+   3.9
+  ],
+  "filament_colour": "#080A0D;#E2DEDB;#E72F1D",
+  "filament_total": 3198.9700000000003,
+  "filament_weight_total": 9.69,
+  "filament_weights": [
+   0.0,
+   5.8,
+   3.9
+  ],
+  "line_width": 0.42,
+  "outer_wall_speed": 200.0,
+  "outer_wall_acceleration": 5000.0,
+  "outer_wall_speed_list": [
+   200.0,
+   200.0,
+   200.0,
+   200.0
+  ],
+  "outer_wall_acceleration_list": [
+   5000.0,
+   5000.0,
+   5000.0,
+   5000.0
+  ],
+  "filament_diameter": [
+   1.75,
+   1.75,
+   1.75
+  ],
+  "filament_used_mm": [
+   0.0,
+   1912.69,
+   1286.28
+  ],
+  "filament_max_volumetric_speed": [
+   12.0,
+   12.0,
+   12.0
+  ],
+  "filament_flow_ratio": [
+   0.98,
+   0.98,
+   0.98
+  ],
+  "nozzle_temp": [
+   220.0,
+   220.0,
+   220.0
+  ],
+  "nozzle_diameter_list": [
+   0.4,
+   0.4,
+   0.4,
+   0.4
+  ],
+  "filament_volume_type": [
+   "standard",
+   "standard",
+   "standard"
+  ],
+  "print_sequence": "by layer",
+  "thumbnails": [
+   {
+    "width": 96,
+    "height": 96,
+    "size": 8054,
+    "relative_path": ".thumbs/example_part-96x96.png"
+   },
+   {
+    "width": 48,
+    "height": 48,
+    "size": 4315,
+    "relative_path": ".thumbs/example_part-48x48.png"
+   },
+   {
+    "width": 300,
+    "height": 300,
+    "size": 40481,
+    "relative_path": ".thumbs/example_part-300x300.png"
+   }
+  ],
+  "print_start_time": 1796665679.2778046,
+  "job_id": "00002B",
+  "filename": "example_part.gcode"
+ }
+}

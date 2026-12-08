@@ -1,0 +1,42 @@
+{
+ "result": {
+  "webcams": [
+   {
+    "name": "case",
+    "enabled": true,
+    "icon": "mdiWebcam",
+    "aspect_ratio": "16:9",
+    "target_fps": 15,
+    "target_fps_idle": 5,
+    "location": "printer",
+    "service": "webrtc-camerastreamer",
+    "stream_url": "/webcam/webrtc",
+    "snapshot_url": "/webcam/snapshot.jpg",
+    "flip_horizontal": false,
+    "flip_vertical": false,
+    "rotation": 0,
+    "source": "config",
+    "extra_data": {},
+    "uid": "00000000-0000-4000-8000-000000000000"
+   },
+   {
+    "name": "gui",
+    "enabled": true,
+    "icon": "mdiWebcam",
+    "aspect_ratio": "480:320",
+    "target_fps": 15,
+    "target_fps_idle": 5,
+    "location": "printer",
+    "service": "iframe",
+    "stream_url": "/screen/",
+    "snapshot_url": "/screen/snapshot",
+    "flip_horizontal": false,
+    "flip_vertical": false,
+    "rotation": 0,
+    "source": "config",
+    "extra_data": {},
+    "uid": "00000000-0000-4000-8000-000000000000"
+   }
+  ]
+ }
+}

@@ -1,0 +1,1312 @@
+[
+ {
+  "jsonrpc": "2.0",
+  "result": {
+   "connection_id": 547774981328
+  },
+  "id": 1,
+  "cli_time": -1,
+  "dev_time": 1796692323
+ },
+ {
+  "jsonrpc": "2.0",
+  "result": {
+   "eventtime": 27156.793131116,
+   "status": {
+    "print_stats": {
+     "filename": "example_part.gcode",
+     "total_duration": 2557.897239386,
+     "print_duration": 2411.65474315,
+     "filament_used": 3524.4696400001953,
+     "state": "complete",
+     "exception": {},
+     "message": "",
+     "info": {
+      "total_layer": 25,
+      "current_layer": 25
+     }
+    },
+    "virtual_sdcard": {
+     "progress": 1,
+     "is_active": false
+    },
+    "display_status": {
+     "progress": 1,
+     "message": null
+    },
+    "extruder": {
+     "temperature": 24,
+     "target": 0,
+     "state": "PARKED"
+    },
+    "extruder1": {
+     "temperature": 24,
+     "target": 0,
+     "state": "PARKED"
+    },
+    "extruder2": {
+     "temperature": 24,
+     "target": 0,
+     "state": "PARKED"
+    },
+    "extruder3": {
+     "temperature": 24,
+     "target": 0,
+     "state": "PARKED"
+    },
+    "heater_bed": {
+     "temperature": 22,
+     "target": 0,
+     "power": 0
+    },
+    "temperature_sensor cavity": {
+     "temperature": 27
+    },
+    "toolhead": {
+     "extruder": "extruder1"
+    },
+    "webhooks": {
+     "state": "ready",
+     "state_message": "Printer is ready"
+    },
+    "print_task_config": {
+     "filament_type": [
+      "PLA",
+      "PLA",
+      "PLA",
+      "PLA"
+     ],
+     "filament_color_rgba": [
+      "000000FF",
+      "FFFFFFFF",
+      "D81B60FF",
+      "F8F81CFF"
+     ],
+     "filament_exist": [
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    "led cavity_led": {
+     "color_data": [
+      [
+       0,
+       0,
+       0,
+       1
+      ]
+     ]
+    }
+   }
+  },
+  "id": 2,
+  "cli_time": -1,
+  "dev_time": 1796692324
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 26
+    }
+   },
+   27157.295324241
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692324.9197733,
+     "cpu_usage": 2.41,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661286,
+      "tx_bytes": 56661286,
+      "rx_packets": 51591,
+      "tx_packets": 51591,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32734613,
+      "tx_bytes": 44465235,
+      "rx_packets": 158792,
+      "tx_packets": 41975,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 3882.14
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 4.35,
+     "cpu0": 2.08,
+     "cpu1": 3.06,
+     "cpu2": 3.12,
+     "cpu3": 7.07
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654400,
+     "used": 330340
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692325.9209797,
+     "cpu_usage": 0.81,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661286,
+      "tx_bytes": 56661286,
+      "rx_packets": 51591,
+      "tx_packets": 51591,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32734996,
+      "tx_bytes": 44466348,
+      "rx_packets": 158796,
+      "tx_packets": 41976,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 1493.66
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 3.58,
+     "cpu0": 3.12,
+     "cpu1": 1.03,
+     "cpu2": 6,
+     "cpu3": 6
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654648,
+     "used": 330092
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692326.9221885,
+     "cpu_usage": 0.85,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661286,
+      "tx_bytes": 56661286,
+      "rx_packets": 51591,
+      "tx_packets": 51591,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32735622,
+      "tx_bytes": 44467459,
+      "rx_packets": 158799,
+      "tx_packets": 41977,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 1735.44
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 3.85,
+     "cpu0": 2.11,
+     "cpu1": 1.03,
+     "cpu2": 5.05,
+     "cpu3": 6.12
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654672,
+     "used": 330068
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 27
+    }
+   },
+   27160.303006367
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 26
+    }
+   },
+   27160.554059034
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692327.9231958,
+     "cpu_usage": 1.41,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661286,
+      "tx_bytes": 56661286,
+      "rx_packets": 51591,
+      "tx_packets": 51591,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32737252,
+      "tx_bytes": 44469024,
+      "rx_packets": 158808,
+      "tx_packets": 41981,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 3191.71
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 2.84,
+     "cpu0": 2.11,
+     "cpu1": 3.06,
+     "cpu2": 3.09,
+     "cpu3": 4.08
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654168,
+     "used": 330572
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 27
+    }
+   },
+   27160.804845117
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 26
+    }
+   },
+   27161.055298409
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692328.9245384,
+     "cpu_usage": 1.66,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661286,
+      "tx_bytes": 56661286,
+      "rx_packets": 51591,
+      "tx_packets": 51591,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32738372,
+      "tx_bytes": 44470547,
+      "rx_packets": 158815,
+      "tx_packets": 41984,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 2639.07
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 4.82,
+     "cpu0": 4.12,
+     "cpu1": 3.06,
+     "cpu2": 6.12,
+     "cpu3": 6
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654672,
+     "used": 330068
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 27
+    }
+   },
+   27161.807214493
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 26
+    }
+   },
+   27162.058346493
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 27
+    }
+   },
+   27162.308627993
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692329.9263942,
+     "cpu_usage": 1.29,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661286,
+      "tx_bytes": 56661286,
+      "rx_packets": 51591,
+      "tx_packets": 51591,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32738626,
+      "tx_bytes": 44472274,
+      "rx_packets": 158820,
+      "tx_packets": 41988,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 1977.31
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 4.08,
+     "cpu0": 3.12,
+     "cpu1": 2.04,
+     "cpu2": 6,
+     "cpu3": 4.08
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654116,
+     "used": 330624
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 26
+    }
+   },
+   27162.809268285
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692330.9275305,
+     "cpu_usage": 0.97,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661286,
+      "tx_bytes": 56661286,
+      "rx_packets": 51591,
+      "tx_packets": 51591,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32738989,
+      "tx_bytes": 44473591,
+      "rx_packets": 158824,
+      "tx_packets": 41990,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 1678.69
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 3.1,
+     "cpu0": 1.08,
+     "cpu1": 2.06,
+     "cpu2": 5.1,
+     "cpu3": 4.04
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654672,
+     "used": 330068
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 25
+    }
+   },
+   27164.313450744
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692331.9293256,
+     "cpu_usage": 1.38,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661446,
+      "tx_bytes": 56661446,
+      "rx_packets": 51594,
+      "tx_packets": 51594,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 319.36
+     },
+     "wlan0": {
+      "rx_bytes": 32741253,
+      "tx_bytes": 44474907,
+      "rx_packets": 158835,
+      "tx_packets": 41992,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 3572.85
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 3.34,
+     "cpu0": 4.08,
+     "cpu1": 0,
+     "cpu2": 5.05,
+     "cpu3": 4.17
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654672,
+     "used": 330068
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 27
+    }
+   },
+   27165.064931078
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 26
+    }
+   },
+   27165.315639578
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692332.9308212,
+     "cpu_usage": 1.5,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661446,
+      "tx_bytes": 56661446,
+      "rx_packets": 51594,
+      "tx_packets": 51594,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32742083,
+      "tx_bytes": 44476432,
+      "rx_packets": 158841,
+      "tx_packets": 41995,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 2351.46
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 4.82,
+     "cpu0": 4.17,
+     "cpu1": 2.04,
+     "cpu2": 6.06,
+     "cpu3": 6
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654672,
+     "used": 330068
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 27
+    }
+   },
+   27166.569151453
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692333.9316027,
+     "cpu_usage": 0.91,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661446,
+      "tx_bytes": 56661446,
+      "rx_packets": 51594,
+      "tx_packets": 51594,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32742651,
+      "tx_bytes": 44477748,
+      "rx_packets": 158846,
+      "tx_packets": 41997,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 1882.39
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 2.84,
+     "cpu0": 2.11,
+     "cpu1": 3.06,
+     "cpu2": 4.12,
+     "cpu3": 3.06
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654616,
+     "used": 330124
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_status_update",
+  "params": [
+   {
+    "temperature_sensor cavity": {
+     "temperature": 26
+    }
+   },
+   27166.819467079
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692334.93295,
+     "cpu_usage": 1.16,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661446,
+      "tx_bytes": 56661446,
+      "rx_packets": 51594,
+      "tx_packets": 51594,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32743113,
+      "tx_bytes": 44479200,
+      "rx_packets": 158852,
+      "tx_packets": 42001,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 1911.79
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 2.84,
+     "cpu0": 2.11,
+     "cpu1": 0,
+     "cpu2": 5.15,
+     "cpu3": 4.08
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654420,
+     "used": 330320
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692335.9349437,
+     "cpu_usage": 1.13,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661446,
+      "tx_bytes": 56661446,
+      "rx_packets": 51594,
+      "tx_packets": 51594,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32744478,
+      "tx_bytes": 44480310,
+      "rx_packets": 158858,
+      "tx_packets": 42002,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 2469.59
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 2.84,
+     "cpu0": 5.1,
+     "cpu1": 0,
+     "cpu2": 5.05,
+     "cpu3": 3.06
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654680,
+     "used": 330060
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692336.9362123,
+     "cpu_usage": 0.93,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661446,
+      "tx_bytes": 56661446,
+      "rx_packets": 51594,
+      "tx_packets": 51594,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32745730,
+      "tx_bytes": 44481421,
+      "rx_packets": 158863,
+      "tx_packets": 42003,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 2359.81
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 4.35,
+     "cpu0": 4.12,
+     "cpu1": 2.06,
+     "cpu2": 6.12,
+     "cpu3": 3.12
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654716,
+     "used": 330024
+    },
+    "websocket_connections": 2
+   }
+  ]
+ },
+ {
+  "jsonrpc": "2.0",
+  "method": "notify_proc_stat_update",
+  "params": [
+   {
+    "moonraker_stats": {
+     "time": 1796692337.9382014,
+     "cpu_usage": 0.75,
+     "memory": 59916,
+     "mem_units": "kB"
+    },
+    "cpu_temp": 43.051,
+    "network": {
+     "lo": {
+      "rx_bytes": 56661446,
+      "tx_bytes": 56661446,
+      "rx_packets": 51594,
+      "tx_packets": 51594,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "wlan0": {
+      "rx_bytes": 32746076,
+      "tx_bytes": 44482534,
+      "rx_packets": 158867,
+      "tx_packets": 42004,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 1,
+      "tx_drop": 0,
+      "bandwidth": 1456.64
+     },
+     "wlan1": {
+      "rx_bytes": 0,
+      "tx_bytes": 1636,
+      "rx_packets": 0,
+      "tx_packets": 22,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     },
+     "can0": {
+      "rx_bytes": 0,
+      "tx_bytes": 0,
+      "rx_packets": 0,
+      "tx_packets": 0,
+      "rx_errs": 0,
+      "tx_errs": 0,
+      "rx_drop": 0,
+      "tx_drop": 0,
+      "bandwidth": 0
+     }
+    },
+    "system_cpu_usage": {
+     "cpu": 3.58,
+     "cpu0": 2.08,
+     "cpu1": 3.06,
+     "cpu2": 5,
+     "cpu3": 5.05
+    },
+    "system_memory": {
+     "total": 984740,
+     "available": 654716,
+     "used": 330024
+    },
+    "websocket_connections": 2
+   }
+  ]
+ }
+]
