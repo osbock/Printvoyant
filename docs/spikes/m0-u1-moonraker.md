@@ -5,7 +5,7 @@ subscription); nothing was sent that changes printer state.
 Printer was **idle** after a finished print; no printing / paused / error
 states captured yet (see "Still to do").
 
-Fixtures: [`test/fixtures/moonraker/snapmaker_u1/`](../../test/fixtures/moonraker/snapmaker_u1/),
+Fixtures: [`test/fixtures/moonraker/snapmaker_u1_paxx12/`](../../test/fixtures/moonraker/snapmaker_u1_paxx12/),
 scrubbed with [`tools/scrub_fixture.py`](../../tools/scrub_fixture.py).
 
 ## Firmware: not stock

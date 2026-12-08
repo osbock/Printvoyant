@@ -177,8 +177,9 @@ Rules for the driver:
   "Add a camera" (generic MJPEG/RTSP/snapshot).
 - Webcam entries whose `service` is `iframe` (like the screen mirror) are
   shown as an optional "screen" view, not a camera, or skipped in v1.
-- Fixtures are labelled with firmware (`u1-paxx12-…`). Add `u1-stock-…`
-  fixtures when a stock-firmware owner can run the read-only capture script
+- Fixture folders are named by firmware
+  (`test/fixtures/moonraker/snapmaker_u1_paxx12/`). Add a
+  `snapmaker_u1_stock/` folder when a stock-firmware owner can run the read-only capture script
   (good first contribution, §10a).
 
 ### 4.2 Bambu Lab, LAN mode (A1 mini; later P1/X1/H2D)
