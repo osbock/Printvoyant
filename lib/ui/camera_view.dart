@@ -2,13 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/models.dart';
+import '../drivers/camera/camera_streamer_webrtc.dart';
 import '../drivers/camera/frame_source.dart';
 
 enum CameraMode {
-  /// Full video (MJPEG), for the detail and full-screen views.
+  /// Full video (WebRTC when the camera has it, else MJPEG), for the
+  /// detail and full-screen views.
   live,
 
   /// Snapshot every few seconds, for dashboard cards: cheap on data.
@@ -47,7 +50,17 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
   String? _error;
   Uint8List? _frame;
   DateTime? _frameAt;
-  final List<DateTime> _recent = [];
+  /// Recent MJPEG frames (time, bytes), for the fps and data-rate label.
+  final List<(DateTime, int)> _recent = [];
+
+  // WebRTC (camera-streamer). Falls back to MJPEG if it can't connect.
+  RTCVideoRenderer? _renderer;
+  CameraStreamerWebRtc? _rtc;
+  bool _usingRtc = false;
+  bool _rtcFailed = false;
+  Timer? _statsTimer;
+  (DateTime, int)? _lastStats;
+  double? _rtcMbps;
 
   http.Client? _client;
   StreamSubscription<Uint8List>? _sub;
@@ -56,6 +69,9 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
   int _generation = 0;
 
   bool get _shouldRun => _playing && _routeCurrent && _appResumed;
+
+  bool get _wantRtc =>
+      widget.mode == CameraMode.live && widget.camera.webrtcUrl != null && !_rtcFailed;
 
   bool get _snapshotMode =>
       widget.mode == CameraMode.tile && widget.camera.snapshotUrl != null ||
@@ -80,8 +96,11 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(CameraView old) {
     super.didUpdateWidget(old);
-    if (old.camera.url != widget.camera.url || old.mode != widget.mode) {
+    if (old.camera.url != widget.camera.url ||
+        old.camera.webrtcUrl != widget.camera.webrtcUrl ||
+        old.mode != widget.mode) {
       _stop();
+      _rtcFailed = false;
       _sync();
     }
   }
@@ -97,11 +116,12 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _ageTicker?.cancel();
     _stop();
+    _renderer?.dispose();
     super.dispose();
   }
 
   void _sync() {
-    final running = _sub != null || _timer != null || _phase == _Phase.connecting;
+    final running = _sub != null || _timer != null || _rtc != null || _phase == _Phase.connecting;
     if (_shouldRun && !running) _start();
     if (!_shouldRun && running) _stop();
     if (!_shouldRun && _phase != _Phase.paused && mounted) {
@@ -118,6 +138,8 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
     if (_snapshotMode) {
       _pollSnapshot(gen);
       _timer = Timer.periodic(widget.tileInterval, (_) => _pollSnapshot(gen));
+    } else if (_wantRtc) {
+      _openRtc(gen);
     } else {
       _openStream(gen);
     }
@@ -132,6 +154,79 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
     _client?.close();
     _client = null;
     _recent.clear();
+    _statsTimer?.cancel();
+    _statsTimer = null;
+    _lastStats = null;
+    _rtcMbps = null;
+    final rtc = _rtc;
+    _rtc = null;
+    if (rtc != null) unawaited(rtc.close());
+    if (_usingRtc) {
+      _usingRtc = false;
+      _renderer?.srcObject = null;
+      // WebRTC leaves no frame behind: show a still while paused.
+      if (mounted) unawaited(_grabStill());
+    }
+  }
+
+  Future<void> _grabStill() async {
+    final url = widget.camera.snapshotUrl;
+    if (url == null) return;
+    final gen = _generation;
+    try {
+      final r = await http.get(url).timeout(const Duration(seconds: 8));
+      if (r.statusCode == 200 && mounted && gen == _generation && !_usingRtc) {
+        setState(() {
+          _frame = r.bodyBytes;
+          _frameAt = DateTime.now();
+        });
+      }
+    } catch (_) {
+      // Just a placeholder image.
+    }
+  }
+
+  Future<void> _openRtc(int gen) async {
+    final rtc = _rtc = CameraStreamerWebRtc(widget.camera.webrtcUrl!);
+    try {
+      var renderer = _renderer;
+      if (renderer == null) {
+        renderer = _renderer = RTCVideoRenderer();
+        await renderer.initialize();
+      }
+      final stream = await rtc.connect();
+      if (gen != _generation || !mounted) {
+        unawaited(rtc.close());
+        return;
+      }
+      renderer.srcObject = stream;
+      setState(() {
+        _usingRtc = true;
+        _phase = _Phase.live;
+        _frameAt = DateTime.now();
+      });
+      _statsTimer = Timer.periodic(const Duration(seconds: 2), (_) => _sampleRtc(gen));
+      unawaited(rtc.failed.then((e) => _streamFailed(gen, e)));
+    } catch (e) {
+      if (gen != _generation || !mounted) return;
+      // No WebRTC here (blocked, old camera-streamer…): use MJPEG from now on.
+      _rtc = null;
+      unawaited(rtc.close());
+      _rtcFailed = true;
+      _openStream(gen);
+    }
+  }
+
+  Future<void> _sampleRtc(int gen) async {
+    final bytes = await _rtc?.bytesReceived();
+    if (bytes == null || gen != _generation || !mounted) return;
+    final now = DateTime.now();
+    final last = _lastStats;
+    _lastStats = (now, bytes);
+    if (last == null) return;
+    final secs = now.difference(last.$1).inMilliseconds / 1000;
+    if (secs <= 0) return;
+    setState(() => _rtcMbps = (bytes - last.$2) * 8 / secs / 1e6);
   }
 
   Future<void> _pollSnapshot(int gen) async {
@@ -163,8 +258,8 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
         if (!mounted || gen != _generation) return;
         final now = DateTime.now();
         _recent
-          ..add(now)
-          ..removeWhere((t) => now.difference(t) > const Duration(seconds: 2));
+          ..add((now, frame.length))
+          ..removeWhere((t) => now.difference(t.$1) > const Duration(seconds: 2));
         setState(() {
           _frame = frame;
           _frameAt = now;
@@ -213,10 +308,19 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
         return _error ?? 'No signal';
       case _Phase.live:
         if (_snapshotMode) return _age();
+        if (_usingRtc) {
+          return _rtcMbps == null ? 'WebRTC' : 'WebRTC · ${_rate(_rtcMbps!)}';
+        }
         final fps = _recent.length / 2;
-        return fps >= 1 ? 'Live · ${fps.toStringAsFixed(0)} fps' : 'Live · ${_age()}';
+        final mbps = _recent.fold<int>(0, (a, f) => a + f.$2) * 8 / 2 / 1e6;
+        return fps >= 1
+            ? 'Live · ${fps.toStringAsFixed(0)} fps · ${_rate(mbps)}'
+            : 'Live · ${_age()}';
     }
   }
+
+  static String _rate(double mbps) =>
+      mbps >= 1 ? '${mbps.toStringAsFixed(1)} Mbit/s' : '${(mbps * 1000).toStringAsFixed(0)} kbit/s';
 
   String _age() {
     if (_frameAt == null) return '';
@@ -228,9 +332,11 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final cam = widget.camera;
     final frame = _frame;
-    Widget image = frame == null
-        ? const SizedBox.expand()
-        : Image.memory(frame, gaplessPlayback: true, fit: BoxFit.contain);
+    Widget image = _usingRtc && _renderer != null
+        ? RTCVideoView(_renderer!, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitContain)
+        : frame == null
+            ? const SizedBox.expand()
+            : Image.memory(frame, gaplessPlayback: true, fit: BoxFit.contain);
     if (cam.flipHorizontal || cam.flipVertical) {
       image = Transform.flip(flipX: cam.flipHorizontal, flipY: cam.flipVertical, child: image);
     }
@@ -250,7 +356,7 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
             duration: const Duration(milliseconds: 200),
             child: image,
           ),
-          if (frame == null && _phase != _Phase.connecting)
+          if (frame == null && !_usingRtc && _phase != _Phase.connecting)
             Center(
               child: Icon(
                 _phase == _Phase.error ? Icons.videocam_off_outlined : Icons.videocam_outlined,
@@ -282,8 +388,12 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
                   small: small,
                 ),
                 const SizedBox(width: 6),
-                Flexible(child: _OverlayLabel(_label(), small: small)),
-                const Spacer(),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _OverlayLabel(_label(), small: small),
+                  ),
+                ),
                 if (widget.onFullscreen != null)
                   _OverlayButton(
                     icon: Icons.fullscreen_rounded,

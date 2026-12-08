@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Printers are reached over the local network or the user's VPN. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- WebRTC watches network changes; it aborts without this. No prompt. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application
         android:label="Printvoyant"
         android:networkSecurityConfig="@xml/network_security_config"

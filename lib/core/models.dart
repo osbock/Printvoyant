@@ -15,6 +15,7 @@ class CameraConfig {
     required this.kind,
     required this.url,
     this.snapshotUrl,
+    this.webrtcUrl,
     this.rotation = 0,
     this.flipHorizontal = false,
     this.flipVertical = false,
@@ -31,6 +32,10 @@ class CameraConfig {
 
   /// Still image for dashboard tiles, if the camera has one.
   final Uri? snapshotUrl;
+
+  /// camera-streamer WebRTC endpoint (`/webcam/webrtc`). When set, live
+  /// views use WebRTC (H.264, far less data) and fall back to [url].
+  final Uri? webrtcUrl;
   final int rotation;
   final bool flipHorizontal;
   final bool flipVertical;
@@ -53,6 +58,7 @@ class CameraConfig {
         'kind': kind.name,
         'url': url.toString(),
         'snapshotUrl': snapshotUrl?.toString(),
+        if (webrtcUrl != null) 'webrtcUrl': webrtcUrl.toString(),
         'rotation': rotation,
         'flipHorizontal': flipHorizontal,
         'flipVertical': flipVertical,
@@ -66,6 +72,7 @@ class CameraConfig {
         url: Uri.parse(j['url'] as String),
         snapshotUrl:
             j['snapshotUrl'] == null ? null : Uri.parse(j['snapshotUrl'] as String),
+        webrtcUrl: j['webrtcUrl'] == null ? null : Uri.parse(j['webrtcUrl'] as String),
         rotation: (j['rotation'] as num?)?.toInt() ?? 0,
         flipHorizontal: j['flipHorizontal'] as bool? ?? false,
         flipVertical: j['flipVertical'] as bool? ?? false,

@@ -113,13 +113,14 @@ void main() {
     expect(url?.path, endsWith('-300x300.png'));
   });
 
-  test('webcams: camera-streamer becomes MJPEG on the web port, iframe is skipped', () {
+  test('webcams: camera-streamer becomes WebRTC with MJPEG fallback on the web port, iframe is skipped', () {
     final cams = camerasFromWebcams(
         ((_json('server_webcams_list.json')['result'] as Map)['webcams'] as List), _web);
     expect(cams, hasLength(1));
     expect(cams.single.kind, CameraKind.mjpeg);
     expect(cams.single.url.toString(), 'http://printer.example/webcam/stream.mjpg');
     expect(cams.single.snapshotUrl.toString(), 'http://printer.example/webcam/snapshot.jpg');
+    expect(cams.single.webrtcUrl.toString(), 'http://printer.example/webcam/webrtc');
     expect(cams.single.fromPrinter, isTrue);
   });
 

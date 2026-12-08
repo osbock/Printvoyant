@@ -266,7 +266,13 @@ List<CameraConfig> camerasFromWebcams(List<Object?> webcams, Uri webBase) {
     final stream = w['stream_url'] as String? ?? '';
     final snapshot = w['snapshot_url'] as String? ?? '';
     Uri? mjpeg;
+    Uri? webrtc;
     if (service.contains('camerastreamer') || service == 'camera-streamer') {
+      if (stream.contains('webrtc')) {
+        webrtc = webBase.resolve(stream);
+      } else if (snapshot.endsWith('snapshot.jpg')) {
+        webrtc = webBase.resolve(snapshot.replaceFirst(RegExp(r'snapshot\.jpg$'), 'webrtc'));
+      }
       // camera-streamer serves MJPEG next to its snapshot (spike notes).
       if (snapshot.endsWith('snapshot.jpg')) {
         mjpeg = webBase.resolve(snapshot.replaceFirst(RegExp(r'snapshot\.jpg$'), 'stream.mjpg'));
@@ -284,6 +290,7 @@ List<CameraConfig> camerasFromWebcams(List<Object?> webcams, Uri webBase) {
       kind: mjpeg != null ? CameraKind.mjpeg : CameraKind.snapshot,
       url: mjpeg ?? snap!,
       snapshotUrl: snap,
+      webrtcUrl: mjpeg != null ? webrtc : null,
       rotation: _int(w['rotation']) ?? 0,
       flipHorizontal: w['flip_horizontal'] == true,
       flipVertical: w['flip_vertical'] == true,

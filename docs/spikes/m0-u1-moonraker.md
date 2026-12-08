@@ -98,7 +98,11 @@ Not WHEP. The browser player POSTs JSON to the same URL:
 3. `{"type":"remote_candidate","id":…,"candidates":[…]}` for ICE.
 
 The page uses Google's public STUN server; on the LAN or Tailscale an empty
-ICE server list should work and avoids an outside request **(verify in M1)**.
+ICE server list should work and avoids an outside request. **Verified in M2**:
+an empty list connects on the LAN; the stream is H.264 at ~2.1–2.2 Mbit/s
+(MJPEG: ~18 Mbit/s). The server opens a `keepalive` data channel and
+expects `pong` replies. Android needs `ACCESS_NETWORK_STATE`, or
+libwebrtc aborts on its network thread.
 
 ### Camera recommendation
 MJPEG at full rate is ~18 Mbit/s, too heavy for mobile data over Tailscale
