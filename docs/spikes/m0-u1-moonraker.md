@@ -118,5 +118,11 @@ and for several tiles at once. Plan:
   macro) during M3; not tested, since it changes printer state.
 - Check whether pause/resume/cancel go through the firmware's own
   `PAUSE` / `RESUME` / `CANCEL_PRINT` macros (they exist) when M3 starts.
-- Stock firmware: what changes without paxx12 (ideally ask a stock U1 user
-  for `printer/objects/list` and `server/webcams/list`).
+- Stock firmware: what changes without paxx12. Ask a stock U1 owner to run
+  the capture in [docs/testing/capture-snapmaker-u1-stock.md](../testing/capture-snapmaker-u1-stock.md).
+- Port **8883** (MQTT over TLS) is open on the U1, found by the capture
+  script's port check. Probably Snapmaker's own app/cloud channel; not
+  needed for Moonraker, but note it if stock firmware has no Moonraker
+  camera.
+- Next prints: run `tools/capture_moonraker.py --label printing` (and
+  `paused` if a print gets paused anyway) to fill the missing states.

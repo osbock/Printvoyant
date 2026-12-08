@@ -179,8 +179,12 @@ Rules for the driver:
   shown as an optional "screen" view, not a camera, or skipped in v1.
 - Fixture folders are named by firmware
   (`test/fixtures/moonraker/snapmaker_u1_paxx12/`). Add a
-  `snapmaker_u1_stock/` folder when a stock-firmware owner can run the read-only capture script
-  (good first contribution, §10a).
+  `snapmaker_u1_stock/` folder when a stock-firmware owner runs the
+  read-only capture script, [`tools/capture_moonraker.py`](../tools/capture_moonraker.py).
+  Tester guide, with a ready-made prompt for testers who use Claude:
+  [docs/testing/capture-snapmaker-u1-stock.md](testing/capture-snapmaker-u1-stock.md)
+  (good first contribution, §10a). The same script works for any
+  Moonraker printer.
 
 ### 4.2 Bambu Lab, LAN mode (A1 mini; later P1/X1/H2D)
 - **Transport**: MQTT over TLS, port 8883, user `bblp`, password = LAN access
