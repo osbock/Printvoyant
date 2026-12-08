@@ -49,10 +49,20 @@ class ToolInfo {
     required this.active,
     this.filament,
     this.loaded,
+    this.label,
+    this.tempId,
   });
 
   /// 0-based; shown to users as index + 1, like on the printers.
   final int index;
+
+  /// Shown instead of "T1" when set ("Slot 1", "Ext", "Nozzle").
+  final String? label;
+
+  /// The TempReading.id of this tool's nozzle, if it has its own.
+  final String? tempId;
+
+  String get displayLabel => label ?? 'T${index + 1}';
   final bool active;
   final FilamentInfo? filament;
 

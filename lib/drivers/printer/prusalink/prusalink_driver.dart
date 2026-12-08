@@ -1,0 +1,180 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+
+import '../../../core/config_schema.dart';
+import '../../../core/digest_auth.dart';
+import '../../../core/host_resolver.dart';
+import '../../../core/models.dart';
+import '../../../core/printer_driver.dart';
+import '../../../core/printer_status.dart';
+import 'prusalink_mapper.dart';
+
+/// Prusa printers through PrusaLink (MK4, MK3.9, Core One, XL, MINI).
+/// PrusaLink has no push, so this polls.
+class PrusaLinkDriver implements PrinterDriver {
+  const PrusaLinkDriver();
+
+  @override
+  String get id => 'prusalink';
+
+  @override
+  String get displayName => 'Prusa (PrusaLink)';
+
+  @override
+  List<ConfigField> get configSchema => const [
+        ConfigField(
+          key: 'host',
+          label: 'Address',
+          type: ConfigFieldType.host,
+          required: true,
+          help: 'IP address or name, e.g. prusa.local',
+        ),
+        ConfigField(
+          key: 'apiKey',
+          label: 'API key',
+          type: ConfigFieldType.secret,
+          help: 'On the printer: Settings → Network → PrusaLink. '
+              'Or leave empty and use the user and password below.',
+        ),
+        ConfigField(key: 'username', label: 'User (if no API key)', type: ConfigFieldType.text),
+        ConfigField(key: 'password', label: 'Password (if no API key)', type: ConfigFieldType.secret),
+      ];
+
+  @override
+  Set<Capability> get capabilities => const {Capability.thumbnails};
+
+  @override
+  List<String> get learnedKeys => const [];
+
+  @override
+  PrinterSession connect(PrinterConfig config) => PrusaLinkSession(config);
+}
+
+class PrusaLinkSession implements PrinterSession {
+  PrusaLinkSession(this.config, {http.Client? client})
+      : _http = client ?? http.Client(),
+        _resolver = HostResolver(config.host) {
+    final user = (config.settings['username'] as String?)?.trim() ?? '';
+    if (_apiKey.isEmpty && user.isNotEmpty) {
+      _digest = DigestAuth(user, config.secrets['password'] ?? '');
+    }
+    unawaited(_poll());
+  }
+
+  final PrinterConfig config;
+  final http.Client _http;
+  final HostResolver _resolver;
+  DigestAuth? _digest;
+
+  final _controller = StreamController<PrinterStatus>.broadcast();
+  final _state = PrusaLinkState();
+  PrinterStatus _current = const PrinterStatus.connecting();
+  Uri _base = Uri();
+  Timer? _timer;
+  DateTime _materialAt = DateTime.fromMillisecondsSinceEpoch(0);
+  int _failures = 0;
+  bool _disposed = false;
+
+  static const _interval = Duration(seconds: 3);
+
+  String get _apiKey => config.secrets['apiKey'] ?? '';
+
+  @override
+  Stream<PrinterStatus> get status => _controller.stream;
+
+  @override
+  PrinterStatus get current => _current;
+
+  @override
+  Set<Capability> get capabilities => const PrusaLinkDriver().capabilities;
+
+  @override
+  Map<String, Object?> get learnedSettings => const {};
+
+  @override
+  Map<String, String> get imageHeaders => {if (_apiKey.isNotEmpty) 'X-Api-Key': _apiKey};
+
+  void _publish(PrinterStatus s) {
+    _current = s;
+    if (!_controller.isClosed) _controller.add(s);
+  }
+
+  Future<void> _poll() async {
+    if (_disposed) return;
+    try {
+      _base = Uri(scheme: 'http', host: await _resolver.address());
+      final st = await _get('/api/v1/status');
+      _state.status = (jsonDecode(st.body) as Map).cast<String, Object?>();
+      final printerState = ((_state.status['printer'] as Map?)?['state'] as String? ?? '').toUpperCase();
+      if (_state.status['job'] != null || printerState != 'IDLE') {
+        final job = await _get('/api/v1/job', allow204: true);
+        _state.job = job.statusCode == 204 ? null : (jsonDecode(job.body) as Map).cast<String, Object?>();
+      } else {
+        _state.job = null;
+      }
+      if (DateTime.now().difference(_materialAt) > const Duration(seconds: 30)) {
+        _materialAt = DateTime.now();
+        try {
+          final p = await _get('/api/printer');
+          final t = (jsonDecode(p.body) as Map)['telemetry'];
+          _state.material = t is Map ? t['material'] as String? : null;
+        } catch (_) {
+          // Legacy endpoint; filament type is optional.
+        }
+      }
+      _failures = 0;
+      _publish(_state.toStatus(base: _base));
+    } on _AuthFailed catch (e) {
+      _publish(_current.copyWith(connection: PrinterConnection.authError, message: e.message));
+      _failures++;
+    } catch (e) {
+      _failures++;
+      if (_failures >= 2) _resolver.forget();
+      _publish(_current.copyWith(
+          connection: PrinterConnection.offline,
+          message: e is TimeoutException ? 'No answer from ${config.host}' : '$e'));
+    }
+    if (_disposed) return;
+    final delay = _failures == 0 ? _interval : Duration(seconds: min(30, 3 * _failures));
+    _timer = Timer(delay, _poll);
+  }
+
+  Future<http.Response> _get(String path, {bool allow204 = false}) async {
+    final uri = _base.replace(path: path);
+    Map<String, String> headers() => {
+          if (_apiKey.isNotEmpty) 'X-Api-Key': _apiKey,
+          if (_digest?.hasChallenge ?? false) 'Authorization': _digest!.header('GET', path),
+        };
+    var r = await _http.get(uri, headers: headers()).timeout(const Duration(seconds: 8));
+    if (r.statusCode == 401 && _digest != null && _digest!.readChallenge(r.headers['www-authenticate'])) {
+      r = await _http.get(uri, headers: headers()).timeout(const Duration(seconds: 8));
+    }
+    if (r.statusCode == 401 || r.statusCode == 403) {
+      throw _AuthFailed(_apiKey.isEmpty && _digest == null
+          ? 'PrusaLink needs an API key, or a user and password'
+          : 'PrusaLink did not accept the login');
+    }
+    if (r.statusCode == 204 && allow204) return r;
+    if (r.statusCode != 200) throw StateError('HTTP ${r.statusCode} for $path');
+    return r;
+  }
+
+  @override
+  Future<List<CameraConfig>> discoverCameras() async => const [];
+
+  @override
+  Future<void> dispose() async {
+    _disposed = true;
+    _timer?.cancel();
+    _http.close();
+    await _controller.close();
+  }
+}
+
+class _AuthFailed implements Exception {
+  const _AuthFailed(this.message);
+  final String message;
+}

@@ -32,6 +32,11 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
   bool? _testOk;
   bool _saving = false;
 
+  /// Settings the printer taught us during Test connection (Bambu serial
+  /// and certificate pin).
+  final Map<String, Object?> _learned = {};
+  late List<CameraConfig> _cameras;
+
   bool get _isNew => widget.existing == null;
 
   @override
@@ -40,6 +45,7 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
     final e = widget.existing;
     _driver = (e == null ? null : driverById(e.driverId)) ?? printerDrivers.first;
     _name = TextEditingController(text: e?.name ?? '');
+    _cameras = [...?e?.cameras];
     _resetFields();
   }
 
@@ -66,7 +72,18 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
   }
 
   PrinterConfig _build() {
-    final settings = <String, Object?>{};
+    final e = widget.existing;
+    // Keep keys the form doesn't show (learned ones), unless the address
+    // changed: then it may be another printer, so learn them again.
+    final settings = <String, Object?>{
+      if (e != null && e.driverId == _driver.id) ...e.settings,
+    };
+    if (e != null && e.host != _fields['host']?.text.trim()) {
+      for (final k in _driver.learnedKeys) {
+        settings.remove(k);
+      }
+    }
+    settings.addAll(_learned);
     final secrets = <String, String>{};
     for (final f in _driver.configSchema) {
       final text = _fields[f.key]!.text.trim();
@@ -79,19 +96,24 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
       }
     }
     final name = _name.text.trim().isEmpty ? (settings['host'] as String? ?? 'Printer') : _name.text.trim();
-    final e = widget.existing;
     return PrinterConfig(
       id: e?.id ?? const Uuid().v4(),
       name: name,
       driverId: _driver.id,
       settings: settings,
       secrets: secrets,
-      cameras: e?.cameras ?? const [],
+      cameras: List.unmodifiable(_cameras),
     );
   }
 
-  Future<void> _test() async {
-    if (!_form.currentState!.validate()) return;
+  bool get _missingLearned {
+    final c = _build();
+    return _driver.learnedKeys.any((k) => c.settings[k] == null);
+  }
+
+  Future<bool> _test() async {
+    if (!_form.currentState!.validate()) return false;
+    _learned.clear();
     setState(() {
       _testing = true;
       _testResult = null;
@@ -107,12 +129,13 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
       if (status.isOnline) {
         final cams = await session.discoverCameras();
         ok = true;
+        _learned.addAll(session.learnedSettings);
         result = 'Connected: ${describeState(status).label.toLowerCase()}, '
             '${status.temps.length} temperature sensors'
             '${status.tools.length > 1 ? ', ${status.tools.length} toolheads' : ''}, '
             '${cams.isEmpty ? 'no camera found' : '${cams.length} camera${cams.length > 1 ? 's' : ''}'}.';
       } else if (status.connection == PrinterConnection.authError) {
-        result = 'The printer wants a login: check the API key.';
+        result = status.message ?? 'The printer did not accept the login.';
       } else {
         result = 'Could not connect: ${status.message ?? 'no answer'}. '
             'Check the address and port, and that the phone is on the same network or VPN.';
@@ -122,19 +145,37 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
     } finally {
       await session.dispose();
     }
-    if (!mounted) return;
+    if (!mounted) return ok;
     setState(() {
       _testing = false;
       _testResult = result;
       _testOk = ok;
     });
+    return ok;
   }
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
+    // A Bambu must be reached once to learn its serial and certificate.
+    if (_missingLearned && !await _test()) {
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
     await ref.read(printersProvider.notifier).upsert(_build());
     if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _editCamera(CameraConfig? existing) async {
+    final result = await showDialog<CameraConfig>(
+      context: context,
+      builder: (_) => _CameraDialog(existing: existing),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      final i = _cameras.indexWhere((c) => c.id == result.id);
+      i >= 0 ? _cameras[i] = result : _cameras.add(result);
+    });
   }
 
   @override
@@ -194,10 +235,40 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
               ),
             ],
             const SizedBox(height: 24),
+            Row(children: [
+              Text('Cameras', style: theme.textTheme.titleSmall),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => _editCamera(null),
+                icon: const Icon(Icons.add),
+                label: const Text('Add camera'),
+              ),
+            ]),
+            if (_cameras.isEmpty)
+              Text(
+                _driver.id == 'prusalink'
+                    ? 'PrusaLink has no camera. Add a webcam by its MJPEG or snapshot address.'
+                    : 'Cameras the printer reports appear on their own. Add others here.',
+                style: theme.textTheme.bodySmall,
+              ),
+            for (final c in _cameras)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.videocam_outlined),
+                title: Text(c.name),
+                subtitle: Text(c.url.toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                onTap: () => _editCamera(c),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'Remove camera',
+                  onPressed: () => setState(() => _cameras.remove(c)),
+                ),
+              ),
+            const SizedBox(height: 24),
             Row(
               children: [
                 OutlinedButton.icon(
-                  onPressed: _testing ? null : _test,
+                  onPressed: _testing ? null : () => unawaited(_test()),
                   icon: _testing
                       ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.network_check),
@@ -227,6 +298,125 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Add or edit a user camera: an MJPEG stream or a still-image URL.
+class _CameraDialog extends StatefulWidget {
+  const _CameraDialog({this.existing});
+  final CameraConfig? existing;
+
+  @override
+  State<_CameraDialog> createState() => _CameraDialogState();
+}
+
+class _CameraDialogState extends State<_CameraDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.existing?.name ?? 'Camera');
+  late final _url = TextEditingController(text: widget.existing?.url.toString() ?? '');
+  late final _snapshot = TextEditingController(text: widget.existing?.snapshotUrl?.toString() ?? '');
+  late CameraKind _kind = widget.existing?.kind ?? CameraKind.mjpeg;
+  late int _rotation = widget.existing?.rotation ?? 0;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _url.dispose();
+    _snapshot.dispose();
+    super.dispose();
+  }
+
+  static String? _validUrl(String? v, {bool required = true}) {
+    final t = v?.trim() ?? '';
+    if (t.isEmpty) return required ? 'Required' : null;
+    final u = Uri.tryParse(t);
+    if (u == null || !(u.scheme == 'http' || u.scheme == 'https') || u.host.isEmpty) {
+      return 'An http:// or https:// address';
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.existing == null ? 'Add camera' : 'Edit camera'),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Name')),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<CameraKind>(
+              initialValue: _kind,
+              decoration: const InputDecoration(labelText: 'Type'),
+              items: const [
+                DropdownMenuItem(value: CameraKind.mjpeg, child: Text('MJPEG stream')),
+                DropdownMenuItem(value: CameraKind.snapshot, child: Text('Still image (refreshed)')),
+              ],
+              onChanged: (k) => setState(() => _kind = k!),
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _url,
+              decoration: InputDecoration(
+                labelText: _kind == CameraKind.mjpeg ? 'Stream address' : 'Image address',
+                hintText: _kind == CameraKind.mjpeg
+                    ? 'http://camera.local/stream.mjpg'
+                    : 'http://camera.local/snapshot.jpg',
+              ),
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              validator: _validUrl,
+            ),
+            if (_kind == CameraKind.mjpeg) ...[
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _snapshot,
+                decoration: const InputDecoration(
+                    labelText: 'Snapshot address (optional)',
+                    helperText: 'Used for dashboard tiles instead of the stream'),
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                validator: (v) => _validUrl(v, required: false),
+              ),
+            ],
+            const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              initialValue: _rotation,
+              decoration: const InputDecoration(labelText: 'Rotation'),
+              items: [
+                for (final r in [0, 90, 180, 270]) DropdownMenuItem(value: r, child: Text('$r°')),
+              ],
+              onChanged: (r) => setState(() => _rotation = r!),
+            ),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            final snap = _snapshot.text.trim();
+            Navigator.pop(
+              context,
+              CameraConfig(
+                id: widget.existing?.id ?? const Uuid().v4(),
+                name: _name.text.trim().isEmpty ? 'Camera' : _name.text.trim(),
+                kind: _kind,
+                url: Uri.parse(_url.text.trim()),
+                snapshotUrl: _kind == CameraKind.mjpeg && snap.isNotEmpty ? Uri.parse(snap) : null,
+                rotation: _rotation,
+                flipHorizontal: widget.existing?.flipHorizontal ?? false,
+                flipVertical: widget.existing?.flipVertical ?? false,
+                startPaused: widget.existing?.startPaused ?? false,
+              ),
+            );
+          },
+          child: const Text('OK'),
+        ),
+      ],
     );
   }
 }

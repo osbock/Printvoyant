@@ -32,16 +32,29 @@ class DashboardPage extends ConsumerWidget {
             : LayoutBuilder(
                 builder: (context, c) {
                   final columns = (c.maxWidth / 420).floor().clamp(1, 4);
-                  return GridView.builder(
+                  // Rows of cards sized to their content: a printer without a
+                  // camera gets a short card instead of an empty video box.
+                  final rows = [
+                    for (var i = 0; i < list.length; i += columns)
+                      list.sublist(i, (i + columns).clamp(0, list.length)),
+                  ];
+                  return ListView.separated(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      mainAxisExtent: 390,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
+                    itemCount: rows.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (_, r) => Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var j = 0; j < columns; j++) ...[
+                          if (j > 0) const SizedBox(width: 12),
+                          Expanded(
+                            child: j < rows[r].length
+                                ? PrinterCard(printer: rows[r][j])
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ],
                     ),
-                    itemCount: list.length,
-                    itemBuilder: (_, i) => PrinterCard(printer: list[i]),
                   );
                 },
               ),
@@ -93,20 +106,11 @@ class PrinterCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AspectRatio(
-              aspectRatio: 16 / 9,
-              child: cameras.isEmpty
-                  ? ColoredBox(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      child: Center(
-                        child: Text(
-                          status.isOnline ? 'No camera' : '',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                    )
-                  : CameraView(camera: cameras.first, mode: CameraMode.tile),
-            ),
+            if (cameras.isNotEmpty)
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: CameraView(camera: cameras.first, mode: CameraMode.tile),
+              ),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(

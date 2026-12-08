@@ -2,7 +2,10 @@
 // so it is tested against recorded fixtures. Field meanings and the U1
 // quirks are in docs/spikes/m0-u1-moonraker.md.
 
+import '../../../core/colors.dart';
 import '../../../core/models.dart';
+
+export '../../../core/colors.dart' show rgbaToArgb;
 import '../../../core/printer_status.dart';
 
 /// Objects to subscribe to, filtered against what the printer has.
@@ -244,21 +247,11 @@ class MoonrakerState {
                   : null,
             );
           }
-          return ToolInfo(index: i, active: e == active, filament: filament, loaded: loaded);
+          return ToolInfo(
+              index: i, active: e == active, filament: filament, loaded: loaded, tempId: e);
         }(),
     ];
   }
-}
-
-/// `D81B60FF` (RRGGBBAA) -> 0xFFD81B60.
-int? rgbaToArgb(String? rgba) {
-  if (rgba == null) return null;
-  final s = rgba.replaceAll('#', '');
-  if (s.length != 8 && s.length != 6) return null;
-  final v = int.tryParse(s, radix: 16);
-  if (v == null) return null;
-  if (s.length == 6) return 0xFF000000 | v;
-  return ((v & 0xFF) << 24) | (v >> 8);
 }
 
 /// Moonraker's `server/webcams/list` entries -> cameras we can show.

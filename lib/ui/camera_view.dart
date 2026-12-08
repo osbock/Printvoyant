@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/models.dart';
-import '../drivers/camera/mjpeg_parser.dart';
+import '../drivers/camera/frame_source.dart';
 
 enum CameraMode {
   /// Full video (MJPEG), for the detail and full-screen views.
@@ -50,7 +50,7 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
   final List<DateTime> _recent = [];
 
   http.Client? _client;
-  StreamSubscription<List<int>>? _sub;
+  StreamSubscription<Uint8List>? _sub;
   Timer? _timer;
   Timer? _ageTicker;
   int _generation = 0;
@@ -142,7 +142,7 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
           .get(url, headers: const {'Cache-Control': 'no-cache'})
           .timeout(const Duration(seconds: 8));
       if (gen != _generation || !mounted) return;
-      if (r.statusCode != 200) throw HttpException('HTTP ${r.statusCode}');
+      if (r.statusCode != 200) throw CameraHttpError('HTTP ${r.statusCode}');
       setState(() {
         _frame = r.bodyBytes;
         _frameAt = DateTime.now();
@@ -157,36 +157,24 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _openStream(int gen) async {
-    final client = _client = http.Client();
-    try {
-      final resp = await client
-          .send(http.Request('GET', widget.camera.url))
-          .timeout(const Duration(seconds: 8));
-      if (gen != _generation) return;
-      if (resp.statusCode != 200) throw HttpException('HTTP ${resp.statusCode}');
-      final parser = MjpegFrameParser();
-      _sub = resp.stream.listen(
-        (chunk) {
-          final frames = parser.add(chunk);
-          if (frames.isEmpty || !mounted || gen != _generation) return;
-          final now = DateTime.now();
-          _recent
-            ..add(now)
-            ..removeWhere((t) => now.difference(t) > const Duration(seconds: 2));
-          setState(() {
-            _frame = frames.last;
-            _frameAt = now;
-            _phase = _Phase.live;
-          });
-        },
-        onError: (Object e) => _streamFailed(gen, e),
-        onDone: () => _streamFailed(gen, 'Stream ended'),
-        cancelOnError: true,
-      );
-    } catch (e) {
-      _streamFailed(gen, e);
-    }
+  void _openStream(int gen) {
+    _sub = openFrames(widget.camera).listen(
+      (frame) {
+        if (!mounted || gen != _generation) return;
+        final now = DateTime.now();
+        _recent
+          ..add(now)
+          ..removeWhere((t) => now.difference(t) > const Duration(seconds: 2));
+        setState(() {
+          _frame = frame;
+          _frameAt = now;
+          _phase = _Phase.live;
+        });
+      },
+      onError: (Object e) => _streamFailed(gen, e),
+      onDone: () => _streamFailed(gen, 'Stream ended'),
+      cancelOnError: true,
+    );
   }
 
   void _streamFailed(int gen, Object e) {
@@ -206,7 +194,7 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
 
   String _describe(Object e) => switch (e) {
         TimeoutException() => 'No answer from camera',
-        HttpException(:final message) => message,
+        CameraHttpError(:final message) => message,
         _ => e.toString().split('\n').first,
       };
 
@@ -406,11 +394,4 @@ class _CameraFullscreenPageState extends State<CameraFullscreenPage> {
           ],
         ),
       );
-}
-
-class HttpException implements Exception {
-  const HttpException(this.message);
-  final String message;
-  @override
-  String toString() => message;
 }

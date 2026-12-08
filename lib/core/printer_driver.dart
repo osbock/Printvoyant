@@ -28,6 +28,11 @@ abstract class PrinterDriver {
   /// (e.g. multi-tool only on some Klipper printers).
   Set<Capability> get capabilities;
 
+  /// Settings the driver fills in itself on first connect (a serial number,
+  /// a certificate pin). The add form runs a connection test before saving
+  /// when any of these are missing.
+  List<String> get learnedKeys => const [];
+
   PrinterSession connect(PrinterConfig config);
 }
 
@@ -44,6 +49,12 @@ abstract class PrinterSession {
 
   /// Capabilities found on this particular printer.
   Set<Capability> get capabilities;
+
+  /// Settings learned while connecting (see PrinterDriver.learnedKeys).
+  Map<String, Object?> get learnedSettings => const {};
+
+  /// Headers needed to load the printer's images (thumbnails).
+  Map<String, String> get imageHeaders => const {};
 
   Future<void> dispose();
 }

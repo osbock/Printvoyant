@@ -61,6 +61,9 @@ class MoonrakerDriver implements PrinterDriver {
       };
 
   @override
+  List<String> get learnedKeys => const [];
+
+  @override
   PrinterSession connect(PrinterConfig config) => MoonrakerSession(config);
 }
 
@@ -114,6 +117,12 @@ class MoonrakerSession implements PrinterSession {
 
   @override
   Set<Capability> get capabilities => _caps;
+
+  @override
+  Map<String, Object?> get learnedSettings => const {};
+
+  @override
+  Map<String, String> get imageHeaders => _headers;
 
   void _publish(PrinterStatus s) {
     _current = s;

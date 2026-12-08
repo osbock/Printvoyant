@@ -1,6 +1,12 @@
 // User-configured things: printers and their cameras (spec §3).
 
-enum CameraKind { mjpeg, snapshot }
+enum CameraKind {
+  mjpeg,
+  snapshot,
+
+  /// Bambu A1/P1: JPEG frames over TLS on port 6000.
+  bambuJpeg,
+}
 
 class CameraConfig {
   const CameraConfig({
@@ -14,6 +20,8 @@ class CameraConfig {
     this.flipVertical = false,
     this.startPaused = false,
     this.fromPrinter = false,
+    this.secrets = const {},
+    this.pinSha256,
   });
 
   final String id;
@@ -31,6 +39,13 @@ class CameraConfig {
   /// Reported by the printer (e.g. Moonraker's webcam list) rather than
   /// added by the user.
   final bool fromPrinter;
+
+  /// Login for cameras that need one (the Bambu access code). Only set on
+  /// cameras a printer reports at runtime; never written to the file.
+  final Map<String, String> secrets;
+
+  /// SHA-256 of the camera's TLS certificate, for self-signed printers.
+  final String? pinSha256;
 
   Map<String, Object?> toJson() => {
         'id': id,

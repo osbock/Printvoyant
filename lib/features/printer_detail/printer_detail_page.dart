@@ -114,6 +114,7 @@ class _PrinterDetailPageState extends ConsumerState<PrinterDetailPage> {
                         borderRadius: BorderRadius.circular(8),
                         child: Image.network(
                           status.job!.thumbnailUrl.toString(),
+                          headers: ref.watch(sessionProvider(id))?.imageHeaders,
                           width: 72,
                           height: 72,
                           fit: BoxFit.cover,
@@ -134,14 +135,14 @@ class _PrinterDetailPageState extends ConsumerState<PrinterDetailPage> {
           if (status.message != null && status.isOnline)
             ListTile(leading: const Icon(Icons.message_outlined), title: Text(status.message!)),
           if (status.tools.isNotEmpty) ...[
-            _Section('Toolheads'),
+            _Section(status.tools.where((t) => t.tempId != null).length > 1 ? 'Toolheads' : 'Filament'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: ToolStrip(status.tools, status.temps),
             ),
           ],
           _Section('Temperatures'),
-          for (final t in status.temps.where((t) => status.tools.isEmpty || !t.id.startsWith('extruder')))
+          for (final t in status.temps.where((t) => !status.tools.any((tool) => tool.tempId == t.id)))
             ListTile(
               dense: true,
               leading: Icon(t.heating ? Icons.whatshot : Icons.thermostat_outlined,

@@ -73,7 +73,7 @@ class TempLine extends StatelessWidget {
       );
 }
 
-/// Toolheads with filament colour swatches (U1).
+/// Toolheads (U1), AMS slots (Bambu) or the loaded filament, with colour swatches.
 class ToolStrip extends StatelessWidget {
   const ToolStrip(this.tools, this.temps, {super.key});
   final List<ToolInfo> tools;
@@ -102,17 +102,17 @@ class ToolStrip extends StatelessWidget {
                             : Color(tool.filament!.colorArgb!),
                         border: Border.all(color: theme.colorScheme.outline),
                       ),
-                      child: tool.filament?.colorArgb == null
-                          ? const Icon(Icons.block, size: 16)
-                          : null,
+                      child: tool.filament?.colorArgb != null
+                          ? null
+                          : Icon(tool.loaded == true ? Icons.circle_outlined : Icons.block, size: 16),
                     ),
                     const SizedBox(height: 4),
-                    Text('T${tool.index + 1}', style: theme.textTheme.labelLarge),
+                    Text(tool.displayLabel, style: theme.textTheme.labelLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
                     Text(tool.filament?.type ?? (tool.loaded == false ? 'empty' : '—'),
                         style: theme.textTheme.bodySmall),
                     Text(
                       () {
-                        final t = temps.where((t) => t.id == (tool.index == 0 ? 'extruder' : 'extruder${tool.index}'));
+                        final t = temps.where((t) => tool.tempId != null && t.id == tool.tempId);
                         return t.isEmpty ? '' : formatTemp(t.first);
                       }(),
                       style: theme.textTheme.bodySmall,
