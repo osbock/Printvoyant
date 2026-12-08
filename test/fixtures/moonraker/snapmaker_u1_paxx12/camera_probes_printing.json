@@ -1,0 +1,317 @@
+{
+ "80 /": {
+  "url_path": "/",
+  "status": 200,
+  "content_type": "text/html",
+  "bytes": 2958,
+  "title": "fluidd",
+  "relative_links": [
+   "./assets/VModel-B2C7riuY.js",
+   "./assets/Watch-lltdFJx3.js",
+   "./assets/_plugin-vue2_normalizer-Bf_8GlX-.js",
+   "./assets/browser-CD6speBm.js",
+   "./assets/dynamicImports-DVuQwDjs.js",
+   "./assets/en-DXcf21Oy.js",
+   "./assets/index-CLA8QMe-.css",
+   "./assets/index-KkJYnUSX.js",
+   "./assets/lodash-DqA6VNt8.js",
+   "./assets/preload-helper-CRzLMJPS.js",
+   "./assets/rolldown-runtime-B0Z9INg1.js",
+   "./assets/socketActions-C75GMH8d.js",
+   "./assets/v4-DDdyfk2q.js",
+   "./assets/vue-vendor-Cm_fBn2c.js",
+   "./assets/vuetify-Cm30cL1j.css",
+   "./assets/vuetify-DpDCUfaV.js",
+   "./img/icons/apple-touch-icon-180x180.png",
+   "./img/icons/favicon-16x16.png",
+   "./img/icons/favicon-32x32.png",
+   "./img/icons/safari-pinned-tab.svg",
+   "./manifest.webmanifest"
+  ],
+  "mentions": [
+   "fluidd"
+  ]
+ },
+ "80 /webcam/": {
+  "url_path": "/webcam/",
+  "status": 200,
+  "content_type": "text/html",
+  "bytes": 638,
+  "title": "Camera Stream",
+  "relative_links": [
+   "control",
+   "player",
+   "snapshot.jpg",
+   "stream.h264",
+   "stream.mjpg",
+   "stream.mjpg?fps=1",
+   "stream.mjpg?fps=5",
+   "webrtc"
+  ],
+  "mentions": [
+   "H264",
+   "MJPEG",
+   "WebRTC",
+   "h264",
+   "mjpg",
+   "paxx12",
+   "webrtc"
+  ]
+ },
+ "80 /webcam/snapshot.jpg": {
+  "url_path": "/webcam/snapshot.jpg",
+  "status": 200,
+  "content_type": "image/jpeg",
+  "bytes": 194209,
+  "image_size": [
+   1920,
+   1080
+  ]
+ },
+ "80 /webcam/stream.mjpg": {
+  "url_path": "/webcam/stream.mjpg",
+  "status": 200,
+  "content_type": "multipart/x-mixed-replace; boundary=frame",
+  "bytes": 6881280,
+  "seconds": 3.0,
+  "kbytes_per_s": 2229,
+  "jpeg_frames": 36,
+  "fps": 11.9,
+  "frame_size": [
+   1920,
+   1080
+  ]
+ },
+ "80 /webcam/?action=snapshot": {
+  "url_path": "/webcam/?action=snapshot",
+  "status": 502,
+  "content_type": "text/html"
+ },
+ "80 /webcam/?action=stream": {
+  "url_path": "/webcam/?action=stream",
+  "status": 502,
+  "content_type": "text/html"
+ },
+ "80 /webcam/webrtc": {
+  "url_path": "/webcam/webrtc",
+  "status": 200,
+  "content_type": "text/html",
+  "bytes": 5525,
+  "title": "WebRTC Stream",
+  "relative_links": [],
+  "mentions": [
+   "WebRTC",
+   "paxx12"
+  ]
+ },
+ "80 /webcam/stream.h264": {
+  "url_path": "/webcam/stream.h264",
+  "status": 200,
+  "content_type": "video/h264",
+  "bytes": 983040,
+  "seconds": 3.3,
+  "kbytes_per_s": 292,
+  "jpeg_frames": 0,
+  "fps": 0.0
+ },
+ "80 /webcam2/": {
+  "url_path": "/webcam2/",
+  "status": 502,
+  "content_type": "text/html"
+ },
+ "80 /screen/": {
+  "url_path": "/screen/",
+  "status": 200,
+  "content_type": "text/html",
+  "bytes": 6174,
+  "title": "Snapmaker U1 Screen",
+  "relative_links": [
+   "auth.js",
+   "icon.svg",
+   "manifest.json",
+   "snapshot"
+  ],
+  "mentions": [
+   "Snapmaker",
+   "paxx12"
+  ]
+ },
+ "80 /screen/snapshot": {
+  "url_path": "/screen/snapshot",
+  "status": 200,
+  "content_type": "image/png",
+  "bytes": 22995,
+  "image_size": [
+   480,
+   320
+  ]
+ },
+ "80 /snapshot.jpg": {
+  "url_path": "/snapshot.jpg",
+  "status": 200,
+  "content_type": "text/html",
+  "bytes": 2958,
+  "title": "fluidd",
+  "relative_links": [
+   "./assets/VModel-B2C7riuY.js",
+   "./assets/Watch-lltdFJx3.js",
+   "./assets/_plugin-vue2_normalizer-Bf_8GlX-.js",
+   "./assets/browser-CD6speBm.js",
+   "./assets/dynamicImports-DVuQwDjs.js",
+   "./assets/en-DXcf21Oy.js",
+   "./assets/index-CLA8QMe-.css",
+   "./assets/index-KkJYnUSX.js",
+   "./assets/lodash-DqA6VNt8.js",
+   "./assets/preload-helper-CRzLMJPS.js",
+   "./assets/rolldown-runtime-B0Z9INg1.js",
+   "./assets/socketActions-C75GMH8d.js",
+   "./assets/v4-DDdyfk2q.js",
+   "./assets/vue-vendor-Cm_fBn2c.js",
+   "./assets/vuetify-Cm30cL1j.css",
+   "./assets/vuetify-DpDCUfaV.js",
+   "./img/icons/apple-touch-icon-180x180.png",
+   "./img/icons/favicon-16x16.png",
+   "./img/icons/favicon-32x32.png",
+   "./img/icons/safari-pinned-tab.svg",
+   "./manifest.webmanifest"
+  ],
+  "mentions": [
+   "fluidd"
+  ]
+ },
+ "80 /stream": {
+  "url_path": "/stream",
+  "status": 200,
+  "content_type": "text/html",
+  "bytes": 2958,
+  "title": "fluidd",
+  "relative_links": [
+   "./assets/VModel-B2C7riuY.js",
+   "./assets/Watch-lltdFJx3.js",
+   "./assets/_plugin-vue2_normalizer-Bf_8GlX-.js",
+   "./assets/browser-CD6speBm.js",
+   "./assets/dynamicImports-DVuQwDjs.js",
+   "./assets/en-DXcf21Oy.js",
+   "./assets/index-CLA8QMe-.css",
+   "./assets/index-KkJYnUSX.js",
+   "./assets/lodash-DqA6VNt8.js",
+   "./assets/preload-helper-CRzLMJPS.js",
+   "./assets/rolldown-runtime-B0Z9INg1.js",
+   "./assets/socketActions-C75GMH8d.js",
+   "./assets/v4-DDdyfk2q.js",
+   "./assets/vue-vendor-Cm_fBn2c.js",
+   "./assets/vuetify-Cm30cL1j.css",
+   "./assets/vuetify-DpDCUfaV.js",
+   "./img/icons/apple-touch-icon-180x180.png",
+   "./img/icons/favicon-16x16.png",
+   "./img/icons/favicon-32x32.png",
+   "./img/icons/safari-pinned-tab.svg",
+   "./manifest.webmanifest"
+  ],
+  "mentions": [
+   "fluidd"
+  ]
+ },
+ "80 /stream.mjpg": {
+  "url_path": "/stream.mjpg",
+  "status": 200,
+  "content_type": "text/html",
+  "bytes": 2958,
+  "title": "fluidd",
+  "relative_links": [
+   "./assets/VModel-B2C7riuY.js",
+   "./assets/Watch-lltdFJx3.js",
+   "./assets/_plugin-vue2_normalizer-Bf_8GlX-.js",
+   "./assets/browser-CD6speBm.js",
+   "./assets/dynamicImports-DVuQwDjs.js",
+   "./assets/en-DXcf21Oy.js",
+   "./assets/index-CLA8QMe-.css",
+   "./assets/index-KkJYnUSX.js",
+   "./assets/lodash-DqA6VNt8.js",
+   "./assets/preload-helper-CRzLMJPS.js",
+   "./assets/rolldown-runtime-B0Z9INg1.js",
+   "./assets/socketActions-C75GMH8d.js",
+   "./assets/v4-DDdyfk2q.js",
+   "./assets/vue-vendor-Cm_fBn2c.js",
+   "./assets/vuetify-Cm30cL1j.css",
+   "./assets/vuetify-DpDCUfaV.js",
+   "./img/icons/apple-touch-icon-180x180.png",
+   "./img/icons/favicon-16x16.png",
+   "./img/icons/favicon-32x32.png",
+   "./img/icons/safari-pinned-tab.svg",
+   "./manifest.webmanifest"
+  ],
+  "mentions": [
+   "fluidd"
+  ]
+ },
+ "webcam case stream_url http://printer.example:80/webcam/webrtc": {
+  "url_path": "/webcam/webrtc",
+  "status": 200,
+  "content_type": "text/html",
+  "bytes": 5525,
+  "title": "WebRTC Stream",
+  "relative_links": [],
+  "mentions": [
+   "WebRTC",
+   "paxx12"
+  ]
+ },
+ "webcam case stream_url http://printer.example:7125/webcam/webrtc": {
+  "url_path": "/webcam/webrtc",
+  "status": 404,
+  "content_type": "application/json; charset=UTF-8"
+ },
+ "webcam case snapshot_url http://printer.example:80/webcam/snapshot.jpg": {
+  "url_path": "/webcam/snapshot.jpg",
+  "status": 200,
+  "content_type": "image/jpeg",
+  "bytes": 192852,
+  "image_size": [
+   1920,
+   1080
+  ]
+ },
+ "webcam case snapshot_url http://printer.example:7125/webcam/snapshot.jpg": {
+  "url_path": "/webcam/snapshot.jpg",
+  "status": 404,
+  "content_type": "application/json; charset=UTF-8"
+ },
+ "webcam gui stream_url http://printer.example:80/screen/": {
+  "url_path": "/screen/",
+  "status": 200,
+  "content_type": "text/html",
+  "bytes": 6174,
+  "title": "Snapmaker U1 Screen",
+  "relative_links": [
+   "auth.js",
+   "icon.svg",
+   "manifest.json",
+   "snapshot"
+  ],
+  "mentions": [
+   "Snapmaker",
+   "paxx12"
+  ]
+ },
+ "webcam gui stream_url http://printer.example:7125/screen/": {
+  "url_path": "/screen/",
+  "status": 404,
+  "content_type": "application/json; charset=UTF-8"
+ },
+ "webcam gui snapshot_url http://printer.example:80/screen/snapshot": {
+  "url_path": "/screen/snapshot",
+  "status": 200,
+  "content_type": "image/png",
+  "bytes": 23005,
+  "image_size": [
+   480,
+   320
+  ]
+ },
+ "webcam gui snapshot_url http://printer.example:7125/screen/snapshot": {
+  "url_path": "/screen/snapshot",
+  "status": 404,
+  "content_type": "application/json; charset=UTF-8"
+ }
+}

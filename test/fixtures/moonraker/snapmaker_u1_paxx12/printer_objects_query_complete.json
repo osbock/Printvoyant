@@ -1,0 +1,1580 @@
+{
+ "result": {
+  "status": {
+   "webhooks": {
+    "state": "ready",
+    "state_message": "Printer is ready"
+   },
+   "exception_manager": {
+    "exceptions": []
+   },
+   "mcu": {
+    "mcu_version": "lava_2.0.0_20260903-2-g3ebf909a",
+    "mcu_build_versions": "gcc: (GNU Arm Embedded Toolchain 10.3-2021.10) 10.3.1 20210824 (release) binutils: (GNU Arm Embedded Toolchain 10.3-2021.10) 2.36.1.20210621",
+    "mcu_constants": {
+     "ADC_MAX": 4095,
+     "BUS_PINS_i2c1": "PB6,PB7",
+     "BUS_PINS_i2c1a": "PB8,PB9",
+     "BUS_PINS_i2c2": "PB10,PB11",
+     "BUS_PINS_spi1": "PA6,PA7,PA5",
+     "BUS_PINS_spi1a": "PB4,PB5,PB3",
+     "BUS_PINS_spi2": "PB14,PB15,PB13",
+     "BUS_PINS_spi3": "PB4,PB5,PB3",
+     "BUS_PINS_spi3a": "PC11,PC12,PC10",
+     "BUS_PINS_spi4": "PE13,PE14,PE11",
+     "CANBUS_BRIDGE": 1,
+     "CLOCK_FREQ": 240000000,
+     "INITIAL_PINS": "!PE9,PB2,PC8,PC9,!PA10,!PA15,!PD4,!PD5,!PD6,!PD7,!PE15",
+     "MCU": "stm32f103xe",
+     "PWM_MAX": 255,
+     "RECEIVE_WINDOW": 192,
+     "RESERVE_PINS_CAN": "PB5,PB6",
+     "RESERVE_PINS_USB": "PA11,PA12",
+     "RESERVE_PINS_serial": "<redacted>",
+     "SERIAL_BAUD": "<redacted>",
+     "STATS_SUMSQ_BASE": 256,
+     "STEPPER_BOTH_EDGE": 1
+    },
+    "last_stats": {
+     "mcu_awake": 0.007,
+     "mcu_task_avg": 8e-06,
+     "mcu_task_stddev": 3e-06,
+     "err_len": 2,
+     "err_dest": 0,
+     "err_sync": 0,
+     "err_crc": 0,
+     "bytes_write": 14297018,
+     "bytes_read": 86469028,
+     "bytes_retransmit": 9,
+     "bytes_invalid": 0,
+     "send_seq": 307068,
+     "receive_seq": 307068,
+     "retransmit_seq": 2,
+     "srtt": 0.0,
+     "rttvar": 0.0,
+     "rto": 0.025,
+     "ready_bytes": 0,
+     "upcoming_bytes": 0,
+     "freq": 240001794
+    }
+   },
+   "mcu e0": {
+    "mcu_version": "lava_2.0.0_20260903-2-g3ebf909a",
+    "mcu_build_versions": "gcc: (GNU Arm Embedded Toolchain 10.3-2021.10) 10.3.1 20210824 (release) binutils: (GNU Arm Embedded Toolchain 10.3-2021.10) 2.36.1.20210621",
+    "mcu_constants": {
+     "ADC_MAX": 4095,
+     "BUS_PINS_i2c1": "PB6,PB7",
+     "BUS_PINS_i2c1a": "PB8,PB9",
+     "BUS_PINS_i2c2": "PB10,PB11",
+     "BUS_PINS_spi1": "PA6,PA7,PA5",
+     "BUS_PINS_spi1a": "PB4,PB5,PB3",
+     "BUS_PINS_spi2": "PB14,PB15,PB13",
+     "BUS_PINS_spi3": "PB4,PB5,PB3",
+     "CLOCK_FREQ": 144000000,
+     "INITIAL_PINS": "PB2,!PB5,PB0,!PB3",
+     "MCU": "stm32f105xc",
+     "PWM_MAX": 255,
+     "RESERVE_PINS_USB": "PA11,PA12",
+     "STATS_SUMSQ_BASE": 256,
+     "STEPPER_BOTH_EDGE": 1
+    },
+    "last_stats": {
+     "mcu_awake": 0.003,
+     "mcu_task_avg": 7e-06,
+     "mcu_task_stddev": 4e-06,
+     "err_len": 2,
+     "err_dest": 0,
+     "err_sync": 0,
+     "err_crc": 0,
+     "bytes_write": 182553,
+     "bytes_read": 16129461,
+     "bytes_retransmit": 9,
+     "bytes_invalid": 0,
+     "send_seq": 30305,
+     "receive_seq": 30305,
+     "retransmit_seq": 2,
+     "srtt": 0.0,
+     "rttvar": 0.0,
+     "rto": 0.025,
+     "ready_bytes": 0,
+     "upcoming_bytes": 0,
+     "freq": 143999986,
+     "adj": 143999144
+    }
+   },
+   "mcu e1": {
+    "mcu_version": "lava_2.0.0_20260903-2-g3ebf909a",
+    "mcu_build_versions": "gcc: (GNU Arm Embedded Toolchain 10.3-2021.10) 10.3.1 20210824 (release) binutils: (GNU Arm Embedded Toolchain 10.3-2021.10) 2.36.1.20210621",
+    "mcu_constants": {
+     "ADC_MAX": 4095,
+     "BUS_PINS_i2c1": "PB6,PB7",
+     "BUS_PINS_i2c1a": "PB8,PB9",
+     "BUS_PINS_i2c2": "PB10,PB11",
+     "BUS_PINS_spi1": "PA6,PA7,PA5",
+     "BUS_PINS_spi1a": "PB4,PB5,PB3",
+     "BUS_PINS_spi2": "PB14,PB15,PB13",
+     "BUS_PINS_spi3": "PB4,PB5,PB3",
+     "CLOCK_FREQ": 144000000,
+     "INITIAL_PINS": "PB2,!PB5,PB0,!PB3",
+     "MCU": "stm32f105xc",
+     "PWM_MAX": 255,
+     "RESERVE_PINS_USB": "PA11,PA12",
+     "STATS_SUMSQ_BASE": 256,
+     "STEPPER_BOTH_EDGE": 1
+    },
+    "last_stats": {
+     "mcu_awake": 0.003,
+     "mcu_task_avg": 7e-06,
+     "mcu_task_stddev": 4e-06,
+     "err_len": 3,
+     "err_dest": 1,
+     "err_sync": 0,
+     "err_crc": 0,
+     "bytes_write": 2540365,
+     "bytes_read": 16514333,
+     "bytes_retransmit": 9,
+     "bytes_invalid": 0,
+     "send_seq": 74358,
+     "receive_seq": 74358,
+     "retransmit_seq": 2,
+     "srtt": 0.0,
+     "rttvar": 0.0,
+     "rto": 0.025,
+     "ready_bytes": 0,
+     "upcoming_bytes": 0,
+     "freq": 143999801,
+     "adj": 143998639
+    }
+   },
+   "mcu e2": {
+    "mcu_version": "lava_2.0.0_20260903-2-g3ebf909a",
+    "mcu_build_versions": "gcc: (GNU Arm Embedded Toolchain 10.3-2021.10) 10.3.1 20210824 (release) binutils: (GNU Arm Embedded Toolchain 10.3-2021.10) 2.36.1.20210621",
+    "mcu_constants": {
+     "ADC_MAX": 4095,
+     "BUS_PINS_i2c1": "PB6,PB7",
+     "BUS_PINS_i2c1a": "PB8,PB9",
+     "BUS_PINS_i2c2": "PB10,PB11",
+     "BUS_PINS_spi1": "PA6,PA7,PA5",
+     "BUS_PINS_spi1a": "PB4,PB5,PB3",
+     "BUS_PINS_spi2": "PB14,PB15,PB13",
+     "BUS_PINS_spi3": "PB4,PB5,PB3",
+     "CLOCK_FREQ": 144000000,
+     "INITIAL_PINS": "PB2,!PB5,PB0,!PB3",
+     "MCU": "stm32f105xc",
+     "PWM_MAX": 255,
+     "RESERVE_PINS_USB": "PA11,PA12",
+     "STATS_SUMSQ_BASE": 256,
+     "STEPPER_BOTH_EDGE": 1
+    },
+    "last_stats": {
+     "mcu_awake": 0.003,
+     "mcu_task_avg": 7e-06,
+     "mcu_task_stddev": 4e-06,
+     "err_len": 2,
+     "err_dest": 1,
+     "err_sync": 0,
+     "err_crc": 0,
+     "bytes_write": 2180894,
+     "bytes_read": 16695504,
+     "bytes_retransmit": 9,
+     "bytes_invalid": 0,
+     "send_seq": 77388,
+     "receive_seq": 77388,
+     "retransmit_seq": 2,
+     "srtt": 0.0,
+     "rttvar": 0.0,
+     "rto": 0.025,
+     "ready_bytes": 0,
+     "upcoming_bytes": 0,
+     "freq": 144000433,
+     "adj": 143999683
+    }
+   },
+   "mcu e3": {
+    "mcu_version": "lava_2.0.0_20260903-2-g3ebf909a",
+    "mcu_build_versions": "gcc: (GNU Arm Embedded Toolchain 10.3-2021.10) 10.3.1 20210824 (release) binutils: (GNU Arm Embedded Toolchain 10.3-2021.10) 2.36.1.20210621",
+    "mcu_constants": {
+     "ADC_MAX": 4095,
+     "BUS_PINS_i2c1": "PB6,PB7",
+     "BUS_PINS_i2c1a": "PB8,PB9",
+     "BUS_PINS_i2c2": "PB10,PB11",
+     "BUS_PINS_spi1": "PA6,PA7,PA5",
+     "BUS_PINS_spi1a": "PB4,PB5,PB3",
+     "BUS_PINS_spi2": "PB14,PB15,PB13",
+     "BUS_PINS_spi3": "PB4,PB5,PB3",
+     "CLOCK_FREQ": 144000000,
+     "INITIAL_PINS": "PB2,!PB5,PB0,!PB3",
+     "MCU": "stm32f105xc",
+     "PWM_MAX": 255,
+     "RESERVE_PINS_USB": "PA11,PA12",
+     "STATS_SUMSQ_BASE": 256,
+     "STEPPER_BOTH_EDGE": 1
+    },
+    "last_stats": {
+     "mcu_awake": 0.003,
+     "mcu_task_avg": 7e-06,
+     "mcu_task_stddev": 4e-06,
+     "err_len": 2,
+     "err_dest": 0,
+     "err_sync": 0,
+     "err_crc": 0,
+     "bytes_write": 187779,
+     "bytes_read": 16218561,
+     "bytes_retransmit": 9,
+     "bytes_invalid": 0,
+     "send_seq": 30595,
+     "receive_seq": 30595,
+     "retransmit_seq": 2,
+     "srtt": 0.0,
+     "rttvar": 0.0,
+     "rto": 0.025,
+     "ready_bytes": 0,
+     "upcoming_bytes": 0,
+     "freq": 143999818,
+     "adj": 143998923
+    }
+   },
+   "gcode_move": {
+    "speed_factor": 1.0,
+    "speed": 3000.0,
+    "extrude_factor": 1.0,
+    "absolute_coordinates": true,
+    "absolute_extrude": false,
+    "homing_origin": [
+     0.10787699795271877,
+     0.1223898016309306,
+     0.02216666666938405,
+     0.0
+    ],
+    "position": [
+     5.107876997952719,
+     5.122389801630931,
+     199.77024694702723,
+     2137.351720000089
+    ],
+    "gcode_position": [
+     5.0,
+     5.0,
+     199.74808028035784,
+     -3.4947299999998904
+    ]
+   },
+   "print_stats": {
+    "filename": "file_1.gcode",
+    "total_duration": 568.4030006460016,
+    "print_duration": 294.5910191820003,
+    "filament_used": 478.5445400001804,
+    "state": "complete",
+    "exception": {},
+    "message": "",
+    "info": {
+     "total_layer": 25,
+     "current_layer": 25
+    }
+   },
+   "virtual_sdcard": {
+    "file_path": null,
+    "progress": 1.0,
+    "is_active": false,
+    "file_position": 577523,
+    "file_size": 577523,
+    "pl_env_valid": false
+   },
+   "pause_resume": {
+    "is_paused": false
+   },
+   "display_status": {
+    "progress": 1.0,
+    "message": null
+   },
+   "exclude_object": {
+    "objects": [
+     {
+      "name": "object_2",
+      "center": [
+       135.499,
+       135.997
+      ],
+      "polygon": [
+       [
+        123.499,
+        128.131
+       ],
+       [
+        124.911,
+        126.72
+       ],
+       [
+        143.264,
+        126.72
+       ],
+       [
+        144.675,
+        128.131
+       ],
+       [
+        147.499,
+        137.812
+       ],
+       [
+        146.863,
+        139.768
+       ],
+       [
+        145.2,
+        140.977
+       ],
+       [
+        140.138,
+        143.661
+       ],
+       [
+        134.894,
+        145.274
+       ],
+       [
+        129.852,
+        143.257
+       ],
+       [
+        123.499,
+        130.955
+       ],
+       [
+        123.499,
+        128.131
+       ]
+      ]
+     }
+    ],
+    "excluded_objects": [],
+    "current_object": null,
+    "in_excluded_region": false
+   },
+   "print_task_config": {
+    "filament_vendor": [
+     "Snapmaker",
+     "Snapmaker",
+     "Snapmaker",
+     "Snapmaker"
+    ],
+    "filament_type": [
+     "PLA",
+     "PLA",
+     "PLA",
+     "PLA"
+    ],
+    "filament_sub_type": [
+     "SnapSpeed",
+     "SnapSpeed",
+     "SnapSpeed",
+     "SnapSpeed"
+    ],
+    "filament_color": [
+     4278190080,
+     4294967295,
+     4292352864,
+     4294506524
+    ],
+    "filament_color_rgba": [
+     "000000FF",
+     "FFFFFFFF",
+     "D81B60FF",
+     "F8F81CFF"
+    ],
+    "filament_color_multi": [
+     {
+      "nums": 1,
+      "alpha": 255,
+      "mode": 0,
+      "colors": [
+       "000000"
+      ]
+     },
+     {
+      "nums": 1,
+      "alpha": 255,
+      "mode": 0,
+      "colors": [
+       "FFFFFF"
+      ]
+     },
+     {
+      "nums": 1,
+      "alpha": 255,
+      "mode": 0,
+      "colors": [
+       "D81B60"
+      ]
+     },
+     {
+      "nums": 1,
+      "alpha": 255,
+      "mode": 0,
+      "colors": [
+       "F8F81C"
+      ]
+     }
+    ],
+    "filament_official": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "filament_sku": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "filament_edit": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "filament_exist": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "filament_soft": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "extruder_map_table": [
+     0,
+     1,
+     2,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "extruders_used": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "extruders_replenished": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "time_lapse_camera": false,
+    "auto_bed_leveling": false,
+    "flow_calibrate": false,
+    "flow_calib_extruders": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "shaper_calibrate": false,
+    "auto_replenish_filament": true,
+    "replenish_ignore_color": false,
+    "filament_entangle_detect": false,
+    "filament_entangle_sen": "medium",
+    "end_led_turn_off": false,
+    "end_unload_filament": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "reprint_info": {
+     "auto_bed_leveling": false,
+     "flow_calibrate": false,
+     "flow_calib_extruders": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "time_lapse_camera": false,
+     "extruder_map_table": [
+      0,
+      1,
+      2,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "extruders_used": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "end_unload_filament": [
+      false,
+      false,
+      false,
+      false
+     ]
+    },
+    "filament_spool_id": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "mqtt": {
+    "connected": true
+   },
+   "timelapse": {
+    "is_active": false
+   },
+   "filament_detect": {
+    "info": [
+     {
+      "VERSION": 0,
+      "VENDOR": "NONE",
+      "MANUFACTURER": "NONE",
+      "MAIN_TYPE": "NONE",
+      "SUB_TYPE": "NONE",
+      "TRAY": 0,
+      "ALPHA": 255,
+      "MULTI_MODE": 0,
+      "COLOR_NUMS": 1,
+      "ARGB_COLOR": 4294967295,
+      "RGB_1": 16777215,
+      "RGB_2": 16777215,
+      "RGB_3": 16777215,
+      "RGB_4": 16777215,
+      "RGB_5": 16777215,
+      "DIAMETER": 0,
+      "WEIGHT": 0,
+      "LENGTH": 0,
+      "DRYING_TEMP": 0,
+      "DRYING_TIME": 0,
+      "HOTEND_MAX_TEMP": 0,
+      "HOTEND_MIN_TEMP": 0,
+      "BED_TYPE": 0,
+      "BED_TEMP": 0,
+      "FIRST_LAYER_TEMP": 0,
+      "OTHER_LAYER_TEMP": 0,
+      "SKU": 0,
+      "MF_DATE": "19700101",
+      "RSA_KEY_VERSION": 0,
+      "OFFICIAL": false,
+      "CARD_UID": "<redacted>",
+      "CARD_TYPE": "",
+      "CARD_EVENT_TIME": 251.862920745
+     },
+     {
+      "VERSION": 0,
+      "VENDOR": "NONE",
+      "MANUFACTURER": "NONE",
+      "MAIN_TYPE": "NONE",
+      "SUB_TYPE": "NONE",
+      "TRAY": 0,
+      "ALPHA": 255,
+      "MULTI_MODE": 0,
+      "COLOR_NUMS": 1,
+      "ARGB_COLOR": 4294967295,
+      "RGB_1": 16777215,
+      "RGB_2": 16777215,
+      "RGB_3": 16777215,
+      "RGB_4": 16777215,
+      "RGB_5": 16777215,
+      "DIAMETER": 0,
+      "WEIGHT": 0,
+      "LENGTH": 0,
+      "DRYING_TEMP": 0,
+      "DRYING_TIME": 0,
+      "HOTEND_MAX_TEMP": 0,
+      "HOTEND_MIN_TEMP": 0,
+      "BED_TYPE": 0,
+      "BED_TEMP": 0,
+      "FIRST_LAYER_TEMP": 0,
+      "OTHER_LAYER_TEMP": 0,
+      "SKU": 0,
+      "MF_DATE": "19700101",
+      "RSA_KEY_VERSION": 0,
+      "OFFICIAL": false,
+      "CARD_UID": "<redacted>",
+      "CARD_TYPE": "",
+      "CARD_EVENT_TIME": 285.788033136
+     },
+     {
+      "VERSION": 0,
+      "VENDOR": "NONE",
+      "MANUFACTURER": "NONE",
+      "MAIN_TYPE": "NONE",
+      "SUB_TYPE": "NONE",
+      "TRAY": 0,
+      "ALPHA": 255,
+      "MULTI_MODE": 0,
+      "COLOR_NUMS": 1,
+      "ARGB_COLOR": 4294967295,
+      "RGB_1": 16777215,
+      "RGB_2": 16777215,
+      "RGB_3": 16777215,
+      "RGB_4": 16777215,
+      "RGB_5": 16777215,
+      "DIAMETER": 0,
+      "WEIGHT": 0,
+      "LENGTH": 0,
+      "DRYING_TEMP": 0,
+      "DRYING_TIME": 0,
+      "HOTEND_MAX_TEMP": 0,
+      "HOTEND_MIN_TEMP": 0,
+      "BED_TYPE": 0,
+      "BED_TEMP": 0,
+      "FIRST_LAYER_TEMP": 0,
+      "OTHER_LAYER_TEMP": 0,
+      "SKU": 0,
+      "MF_DATE": "19700101",
+      "RSA_KEY_VERSION": 0,
+      "OFFICIAL": false,
+      "CARD_UID": "<redacted>",
+      "CARD_TYPE": "",
+      "CARD_EVENT_TIME": 315.914280233
+     },
+     {
+      "VERSION": 0,
+      "VENDOR": "NONE",
+      "MANUFACTURER": "NONE",
+      "MAIN_TYPE": "NONE",
+      "SUB_TYPE": "NONE",
+      "TRAY": 0,
+      "ALPHA": 255,
+      "MULTI_MODE": 0,
+      "COLOR_NUMS": 1,
+      "ARGB_COLOR": 4294967295,
+      "RGB_1": 16777215,
+      "RGB_2": 16777215,
+      "RGB_3": 16777215,
+      "RGB_4": 16777215,
+      "RGB_5": 16777215,
+      "DIAMETER": 0,
+      "WEIGHT": 0,
+      "LENGTH": 0,
+      "DRYING_TEMP": 0,
+      "DRYING_TIME": 0,
+      "HOTEND_MAX_TEMP": 0,
+      "HOTEND_MIN_TEMP": 0,
+      "BED_TYPE": 0,
+      "BED_TEMP": 0,
+      "FIRST_LAYER_TEMP": 0,
+      "OTHER_LAYER_TEMP": 0,
+      "SKU": 0,
+      "MF_DATE": "19700101",
+      "RSA_KEY_VERSION": 0,
+      "OFFICIAL": false,
+      "CARD_UID": "<redacted>",
+      "CARD_TYPE": "",
+      "CARD_EVENT_TIME": 445.32627367
+     }
+    ],
+    "state": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "config": {
+     "startup_stay": false
+    }
+   },
+   "resonance_tester": {
+    "state": "idle"
+   },
+   "heaters": {
+    "available_heaters": [
+     "heater_bed",
+     "extruder",
+     "extruder1",
+     "extruder2",
+     "extruder3"
+    ],
+    "available_sensors": [
+     "heater_bed",
+     "temperature_sensor cavity",
+     "extruder",
+     "extruder1",
+     "extruder2",
+     "extruder3"
+    ],
+    "available_monitors": [
+     "tmc2240 stepper_x",
+     "tmc2240 stepper_y"
+    ]
+   },
+   "stepper_enable": {
+    "steppers": {
+     "stepper_x": false,
+     "stepper_y": false,
+     "stepper_z": false,
+     "extruder": false,
+     "extruder1": false,
+     "extruder2": false,
+     "extruder3": false
+    }
+   },
+   "tmc2240 stepper_x": {
+    "mcu_phase_offset": 1,
+    "phase_offset_position": 166.40632500000004,
+    "run_current": 1.1987669649803188,
+    "hold_current": 1.1987669649803188,
+    "drv_status": null,
+    "temperature": null
+   },
+   "tmc2240 stepper_y": {
+    "mcu_phase_offset": 3,
+    "phase_offset_position": 152.8201250000001,
+    "run_current": 1.1987669649803188,
+    "hold_current": 1.1987669649803188,
+    "drv_status": null,
+    "temperature": null
+   },
+   "tmc2209 stepper_z": {
+    "mcu_phase_offset": 57,
+    "phase_offset_position": 204.51708333336705,
+    "run_current": 0.8566870618221633,
+    "hold_current": 0.8566870618221633,
+    "drv_status": null,
+    "temperature": null
+   },
+   "heater_bed": {
+    "temperature": 55.0,
+    "target": 0.0,
+    "power": 0.0
+   },
+   "temperature_sensor cavity": {
+    "temperature": 31.0,
+    "measured_min_temp": 20.0,
+    "measured_max_temp": 40.0
+   },
+   "fan_generic cavity_fan": {
+    "speed": 0.0,
+    "rpm": 0.0
+   },
+   "led cavity_led": {
+    "color_data": [
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "fan_generic exhaust_fan": {
+    "speed": 0.0,
+    "rpm": null
+   },
+   "fan_generic circulation_fan": {
+    "speed": 0.0,
+    "rpm": 0.0
+   },
+   "purifier": {
+    "power_detected": false,
+    "power_det_value": 3.3,
+    "mode": 0,
+    "desired_chamber_temp": 0,
+    "critical_chamber_temp": 0,
+    "inner_fan_work_time": 0.0,
+    "inner_fan_rpm": 0.0,
+    "exhaust_fan": {
+     "speed": 0.0,
+     "delay": 0,
+     "speed_threshold": 0
+    },
+    "inner_fan": {
+     "speed": 0.0,
+     "delay": 0,
+     "speed_threshold": 0
+    }
+   },
+   "bed_mesh": {
+    "profile_name": "default",
+    "mesh_min": [
+     86.4376,
+     97.8681
+    ],
+    "mesh_max": [
+     197.01760000000002,
+     251.06810000000002
+    ],
+    "probed_matrix": [
+     [
+      -0.040083,
+      -0.076333,
+      -0.077999,
+      -0.042999
+     ],
+     [
+      0.002834,
+      0.013251,
+      0.020751,
+      0.006584
+     ],
+     [
+      0.090334,
+      0.106167,
+      0.084084,
+      0.060751
+     ],
+     [
+      0.183667,
+      0.185751,
+      0.193251,
+      0.151584
+     ],
+     [
+      0.262834,
+      0.292001,
+      0.287417,
+      0.283251
+     ]
+    ],
+    "mesh_matrix": [
+     [
+      -0.040083,
+      -0.049994,
+      -0.066349,
+      -0.076333,
+      -0.078383,
+      -0.079117,
+      -0.077999,
+      -0.068456,
+      -0.052617,
+      -0.042999
+     ],
+     [
+      -0.029617,
+      -0.036088,
+      -0.046744,
+      -0.053157,
+      -0.053824,
+      -0.053215,
+      -0.051873,
+      -0.045898,
+      -0.03613,
+      -0.030212
+     ],
+     [
+      -0.011521,
+      -0.012303,
+      -0.013534,
+      -0.014055,
+      -0.012517,
+      -0.009823,
+      -0.008191,
+      -0.008132,
+      -0.008409,
+      -0.008611
+     ],
+     [
+      0.002834,
+      0.005578,
+      0.010173,
+      0.013251,
+      0.015825,
+      0.019269,
+      0.020751,
+      0.01709,
+      0.010578,
+      0.006584
+     ],
+     [
+      0.026704,
+      0.030412,
+      0.036518,
+      0.040192,
+      0.040644,
+      0.040359,
+      0.039417,
+      0.034498,
+      0.026438,
+      0.021553
+     ],
+     [
+      0.064223,
+      0.068674,
+      0.075872,
+      0.07967,
+      0.076406,
+      0.069839,
+      0.064954,
+      0.058761,
+      0.049487,
+      0.043948
+     ],
+     [
+      0.090334,
+      0.095,
+      0.102482,
+      0.106167,
+      0.100929,
+      0.091062,
+      0.084084,
+      0.077034,
+      0.066818,
+      0.060751
+     ],
+     [
+      0.117334,
+      0.120792,
+      0.126352,
+      0.129158,
+      0.125919,
+      0.119546,
+      0.114485,
+      0.106051,
+      0.093081,
+      0.0853
+     ],
+     [
+      0.157037,
+      0.158453,
+      0.160782,
+      0.162167,
+      0.162692,
+      0.162866,
+      0.161479,
+      0.151074,
+      0.133964,
+      0.12359
+     ],
+     [
+      0.183667,
+      0.184127,
+      0.184957,
+      0.185751,
+      0.188485,
+      0.192461,
+      0.193251,
+      0.182053,
+      0.163115,
+      0.151584
+     ],
+     [
+      0.20813,
+      0.210549,
+      0.214585,
+      0.217229,
+      0.21936,
+      0.221987,
+      0.222294,
+      0.213692,
+      0.199188,
+      0.190362
+     ],
+     [
+      0.242519,
+      0.248435,
+      0.25818,
+      0.264059,
+      0.264687,
+      0.264209,
+      0.263225,
+      0.259168,
+      0.252531,
+      0.24851
+     ],
+     [
+      0.262834,
+      0.270895,
+      0.284143,
+      0.292001,
+      0.29167,
+      0.289229,
+      0.287417,
+      0.286139,
+      0.284325,
+      0.283251
+     ]
+    ],
+    "profiles": {
+     "default": {
+      "points": [
+       [
+        -0.040083,
+        -0.076333,
+        -0.077999,
+        -0.042999
+       ],
+       [
+        0.002834,
+        0.013251,
+        0.020751,
+        0.006584
+       ],
+       [
+        0.090334,
+        0.106167,
+        0.084084,
+        0.060751
+       ],
+       [
+        0.183667,
+        0.185751,
+        0.193251,
+        0.151584
+       ],
+       [
+        0.262834,
+        0.292001,
+        0.287417,
+        0.283251
+       ]
+      ],
+      "mesh_params": {
+       "x_count": 4,
+       "y_count": 5,
+       "mesh_x_pps": 2,
+       "mesh_y_pps": 2,
+       "algo": "bicubic",
+       "tension": 0.2,
+       "min_x": 86.4376,
+       "max_x": 197.01760000000002,
+       "min_y": 97.8681,
+       "max_y": 251.06810000000002
+      }
+     }
+    },
+    "progress": {
+     "current_point": 20,
+     "total_points": 20,
+     "probe_state": "completed",
+     "preheat_total_duration": 60,
+     "preheat_remaining_time": 0
+    }
+   },
+   "homing_precise_corexy": {
+    "c_a_full_phase": 12.875,
+    "c_b_full_phase": 0.625,
+    "use_calibration_origin": true,
+    "calibrated_origin": [
+     12.0,
+     0.75
+    ]
+   },
+   "heater_fan power_fan": {
+    "speed": 0.0,
+    "rpm": null
+   },
+   "adc_current_sensor I_AD": {
+    "current": 0.434,
+    "sense_resistor": 0.01,
+    "adc_reference": 3.3,
+    "voltage_offset": 0.0498,
+    "scale": 33.333
+   },
+   "power_loss_check": {
+    "initialized": 1,
+    "high_level_tick": 48,
+    "low_level_tick": 35,
+    "voltage_type": 0,
+    "power_loss_flag": 0,
+    "duty_percent": 0.5783132530120482
+   },
+   "auto_screws_tilt_adjust": {
+    "probe_step": "adjust_idle",
+    "screw_order": [
+     2,
+     3,
+     4,
+     1
+    ],
+    "probe_after_delay": 0,
+    "min_z": null,
+    "max_z": null,
+    "target_z": null,
+    "base_point1": null,
+    "base_point2": null,
+    "base_point3": null,
+    "base_point4": null,
+    "current_point": 0,
+    "need_adjusted_z": null,
+    "adjust_tolerance": 0.025,
+    "screw_adjust_threshold": 0.05
+   },
+   "tmc2209 extruder": {
+    "mcu_phase_offset": 62,
+    "phase_offset_position": 0.09590625,
+    "run_current": 0.7902958142673179,
+    "hold_current": 0.20797258270192576,
+    "drv_status": null,
+    "temperature": null
+   },
+   "fan": {
+    "speed": 0.0,
+    "rpm": 0.0
+   },
+   "heater_fan e0_nozzle_fan": {
+    "speed": 0.0,
+    "rpm": 0.0
+   },
+   "output_pin e0_heat_sw": {
+    "value": 1.0
+   },
+   "filament_motion_sensor e0_filament": {
+    "filament_detected": true,
+    "enabled": true
+   },
+   "filament_entangle_detect e0_filament": {
+    "detect_factor": 1.0
+   },
+   "extruder_offset_calibration": {
+    "calibration_step": "idle",
+    "bed_plate_check": false,
+    "is_prehoming": false,
+    "extruder_last_xyz_result": null,
+    "extruder1_last_xyz_result": null,
+    "extruder2_last_xyz_result": null,
+    "extruder3_last_xyz_result": null,
+    "extruder_nozzle_clean": false,
+    "extruder1_nozzle_clean": false,
+    "extruder2_nozzle_clean": false,
+    "extruder3_nozzle_clean": false
+   },
+   "probe": {
+    "name": "inductance_coil extruder",
+    "last_query": false,
+    "last_z_result": 299.07958333356913,
+    "status": "idle"
+   },
+   "sensor_accelerometer_identify e0_accelerometer": {
+    "sensor": "lis2dw e0_lis2dw"
+   },
+   "power_loss_check e0": {
+    "initialized": 0,
+    "high_level_tick": 4294967295,
+    "low_level_tick": 4294967295,
+    "voltage_type": 255,
+    "power_loss_flag": 0,
+    "duty_percent": 0.0
+   },
+   "tmc2209 extruder1": {
+    "mcu_phase_offset": 62,
+    "phase_offset_position": 0.09590625,
+    "run_current": 0.7902958142673179,
+    "hold_current": 0.20797258270192576,
+    "drv_status": null,
+    "temperature": null
+   },
+   "fan_generic e1_fan": {
+    "speed": 0.0,
+    "rpm": 0.0
+   },
+   "heater_fan e1_nozzle_fan": {
+    "speed": 0.7,
+    "rpm": 14227.75188296917
+   },
+   "output_pin e1_heat_sw": {
+    "value": 1.0
+   },
+   "filament_motion_sensor e1_filament": {
+    "filament_detected": true,
+    "enabled": true
+   },
+   "filament_entangle_detect e1_filament": {
+    "detect_factor": 1.0
+   },
+   "power_loss_check e1": {
+    "initialized": 0,
+    "high_level_tick": 4294967295,
+    "low_level_tick": 4294967295,
+    "voltage_type": 255,
+    "power_loss_flag": 0,
+    "duty_percent": 0.0
+   },
+   "tmc2209 extruder2": {
+    "mcu_phase_offset": 62,
+    "phase_offset_position": 0.09590625,
+    "run_current": 0.7902958142673179,
+    "hold_current": 0.20797258270192576,
+    "drv_status": null,
+    "temperature": null
+   },
+   "fan_generic e2_fan": {
+    "speed": 0.0,
+    "rpm": 0.0
+   },
+   "heater_fan e2_nozzle_fan": {
+    "speed": 0.45,
+    "rpm": 9140.841565902705
+   },
+   "output_pin e2_heat_sw": {
+    "value": 1.0
+   },
+   "filament_motion_sensor e2_filament": {
+    "filament_detected": true,
+    "enabled": true
+   },
+   "filament_entangle_detect e2_filament": {
+    "detect_factor": 1.0
+   },
+   "power_loss_check e2": {
+    "initialized": 0,
+    "high_level_tick": 4294967295,
+    "low_level_tick": 4294967295,
+    "voltage_type": 255,
+    "power_loss_flag": 0,
+    "duty_percent": 0.0
+   },
+   "tmc2209 extruder3": {
+    "mcu_phase_offset": 62,
+    "phase_offset_position": 0.09590625,
+    "run_current": 0.7902958142673179,
+    "hold_current": 0.20797258270192576,
+    "drv_status": null,
+    "temperature": null
+   },
+   "fan_generic e3_fan": {
+    "speed": 0.0,
+    "rpm": 0.0
+   },
+   "heater_fan e3_nozzle_fan": {
+    "speed": 0.0,
+    "rpm": 0.0
+   },
+   "output_pin e3_heat_sw": {
+    "value": 1.0
+   },
+   "filament_motion_sensor e3_filament": {
+    "filament_detected": true,
+    "enabled": true
+   },
+   "filament_entangle_detect e3_filament": {
+    "detect_factor": 1.0
+   },
+   "power_loss_check e3": {
+    "initialized": 0,
+    "high_level_tick": 4294967295,
+    "low_level_tick": 4294967295,
+    "voltage_type": 255,
+    "power_loss_flag": 0,
+    "duty_percent": 0.0
+   },
+   "filament_feed left": {
+    "extruder1": {
+     "module_exist": true,
+     "filament_detected": true,
+     "disable_auto": false,
+     "channel_state": "load_finish",
+     "channel_error": "ok",
+     "channel_error_state": "none",
+     "channel_action_state": "load_finish"
+    },
+    "extruder0": {
+     "module_exist": true,
+     "filament_detected": true,
+     "disable_auto": false,
+     "channel_state": "preload_finish",
+     "channel_error": "ok",
+     "channel_error_state": "none",
+     "channel_action_state": "none"
+    }
+   },
+   "filament_feed right": {
+    "extruder2": {
+     "module_exist": true,
+     "filament_detected": true,
+     "disable_auto": false,
+     "channel_state": "load_finish",
+     "channel_error": "ok",
+     "channel_error_state": "none",
+     "channel_action_state": "load_finish"
+    },
+    "extruder3": {
+     "module_exist": true,
+     "filament_detected": true,
+     "disable_auto": false,
+     "channel_state": "load_finish",
+     "channel_error": "ok",
+     "channel_error_state": "none",
+     "channel_action_state": "load_finish"
+    }
+   },
+   "idle_timeout": {
+    "state": "Ready",
+    "printing_time": 0.0
+   },
+   "filament_parameters": {},
+   "defect_detection": {
+    "main_enable": true,
+    "sen_high_factor": 0.2,
+    "sen_low_factor": 0.5,
+    "clean_bed": {
+     "enable": true,
+     "check_window": 3,
+     "sensitivity": "low"
+    },
+    "noodle": {
+     "enable": true,
+     "check_window": 10,
+     "sensitivity": "low"
+    },
+    "residue": {
+     "enable": false,
+     "check_window": 10,
+     "sensitivity": "low"
+    },
+    "nozzle": {
+     "enable": false,
+     "sensitivity": "low"
+    }
+   },
+   "motion_report": {
+    "live_position": [
+     5.107876997952719,
+     5.122389801630925,
+     199.73016361368929,
+     2137.351720000089
+    ],
+    "live_velocity": 0.0,
+    "live_extruder_velocity": 7.105427357601002e-15,
+    "steppers": [
+     "extruder",
+     "extruder1",
+     "extruder2",
+     "extruder3",
+     "stepper_x",
+     "stepper_y",
+     "stepper_z"
+    ],
+    "trapq": [
+     "extruder",
+     "extruder1",
+     "extruder2",
+     "extruder3",
+     "toolhead"
+    ]
+   },
+   "query_endstops": {
+    "last_query": {}
+   },
+   "system_stats": {
+    "sysload": 0.2236328125,
+    "cputime": 3386.735270793,
+    "memavail": 654480
+   },
+   "manual_probe": {
+    "is_active": false,
+    "z_position": null,
+    "z_position_lower": null,
+    "z_position_upper": null
+   },
+   "machine_state_manager": {
+    "main_state": 0,
+    "action_code": 0
+   },
+   "toolhead": {
+    "homed_axes": "",
+    "axis_minimum": [
+     0.0,
+     0.0,
+     -6.0,
+     0.0
+    ],
+    "axis_maximum": [
+     271.0,
+     335.0,
+     275.0,
+     0.0
+    ],
+    "print_time": 29660.001739976622,
+    "stalls": 4,
+    "estimated_print_time": 29667.421600229165,
+    "extruder": "extruder1",
+    "position": [
+     5.107876997952719,
+     5.122389801630931,
+     199.73016361368929,
+     2137.351720000089
+    ],
+    "max_velocity": 500.0,
+    "max_accel": 5000.0,
+    "minimum_cruise_ratio": 0.5,
+    "square_corner_velocity": 8.0
+   },
+   "extruder": {
+    "temperature": 25.0,
+    "target": 0.0,
+    "power": 0.0,
+    "can_extrude": false,
+    "extruder_index": 0,
+    "nozzle_diameter": 0.4,
+    "nozzle_volume_type": "standard",
+    "printing_e_pos": 0.0,
+    "activating_move": false,
+    "state": "PARKED",
+    "park_pin": true,
+    "active_pin": false,
+    "grab_valid_pin": false,
+    "real_extruder_stats": [
+     "extruder1",
+     1
+    ],
+    "extruder_offset": [
+     -0.11848203354619002,
+     0.09606202697676736,
+     0.0
+    ],
+    "switch_count": 326,
+    "retry_count": 0,
+    "error_count": 0,
+    "last_maintenance_count": 0,
+    "pressure_advance": 0.02,
+    "smooth_time": 0.04,
+    "motion_queue": null
+   },
+   "extruder1": {
+    "temperature": 203.0,
+    "target": 0.0,
+    "power": 0.0,
+    "can_extrude": true,
+    "extruder_index": 1,
+    "nozzle_diameter": 0.4,
+    "nozzle_volume_type": "standard",
+    "printing_e_pos": -3.49999,
+    "activating_move": false,
+    "state": "PARKED",
+    "park_pin": true,
+    "active_pin": false,
+    "grab_valid_pin": false,
+    "real_extruder_stats": [
+     "extruder1",
+     1
+    ],
+    "extruder_offset": [
+     0.10787699795271877,
+     0.1223898016309306,
+     0.02216666666938405
+    ],
+    "switch_count": 246,
+    "retry_count": 0,
+    "error_count": 0,
+    "last_maintenance_count": 0,
+    "pressure_advance": 0.02,
+    "smooth_time": 0.04,
+    "motion_queue": null
+   },
+   "extruder2": {
+    "temperature": 118.0,
+    "target": 0.0,
+    "power": 0.0,
+    "can_extrude": false,
+    "extruder_index": 2,
+    "nozzle_diameter": 0.4,
+    "nozzle_volume_type": "standard",
+    "printing_e_pos": -10.0,
+    "activating_move": false,
+    "state": "PARKED",
+    "park_pin": true,
+    "active_pin": false,
+    "grab_valid_pin": false,
+    "real_extruder_stats": [
+     "extruder1",
+     1
+    ],
+    "extruder_offset": [
+     -0.037433922268347075,
+     0.0582151404144895,
+     -0.10616666666204866
+    ],
+    "switch_count": 412,
+    "retry_count": 0,
+    "error_count": 0,
+    "last_maintenance_count": 0,
+    "pressure_advance": 0.0,
+    "smooth_time": 0.04,
+    "motion_queue": null
+   },
+   "extruder3": {
+    "temperature": 28.0,
+    "target": 0.0,
+    "power": 0.0,
+    "can_extrude": false,
+    "extruder_index": 3,
+    "nozzle_diameter": 0.4,
+    "nozzle_volume_type": "standard",
+    "printing_e_pos": 0,
+    "activating_move": false,
+    "state": "PARKED",
+    "park_pin": true,
+    "active_pin": false,
+    "grab_valid_pin": false,
+    "real_extruder_stats": [
+     "extruder1",
+     1
+    ],
+    "extruder_offset": [
+     0.11848203354619002,
+     -0.12238980163090218,
+     -0.11766666665928405
+    ],
+    "switch_count": 529,
+    "retry_count": 0,
+    "error_count": 1,
+    "last_maintenance_count": 0,
+    "pressure_advance": 0.02,
+    "smooth_time": 0.04,
+    "motion_queue": null
+   }
+  }
+ }
+}

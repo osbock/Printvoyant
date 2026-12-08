@@ -25,10 +25,9 @@ Printer was **idle**. Captured with
   `{"print":{"bed_temper":19.81,"command":"push_status","msg":1}}`. The
   driver must merge deltas into the last full state (same as Moonraker).
 - `get_version` answers with all modules, product name and versions.
-- **Developer Mode: not tested here.** Checking it needs a command that
-  changes printer state. `print3d` already starts prints on this printer
-  over MQTT, so control works with the current settings. Owner to confirm
-  Developer Mode is on (R11 makes it a requirement anyway).
+- **Developer Mode is on** (owner confirmed, R18). Not probed by the
+  capture, since checking it needs a command that changes printer state;
+  `print3d` already starts prints on this printer over MQTT.
 
 ## Status mapping (`print` report → `PrinterStatus`)
 
@@ -77,4 +76,4 @@ that Bambu Studio or OrcaSlicer running on the same machine may hold port
 - Capture `--label printing` (and paused if it happens): stage values,
   layer counts, camera frame rate while printing.
 - Thumbnails via FTPS (port 990) for v1.1.
-- Confirm Developer Mode, and test pause/resume/stop in M3 (not in M0).
+- Test pause/resume/stop in M3 (not in M0).

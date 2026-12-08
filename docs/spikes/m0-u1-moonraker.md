@@ -110,9 +110,45 @@ and for several tiles at once. Plan:
 - The camera config gets an optional **max fps**, appended as `?fps=` for
   camera-streamer.
 
+## Print run (2026-12-07, santa cap gem, tool 3 then tool 2 at layer 14)
+
+Recorded the whole job over the WebSocket (start to finish, ~11 min) plus
+status snapshots while warming up, mid-print and complete. Fixtures:
+`websocket_subscribe_print_run.json`, `printer_objects_query_printing*.json`,
+`printer_objects_query_complete.json`, `camera_probes_printing.json`.
+
+Timeline (seconds from start):
+
+| t | Event |
+|---|---|
+| 10 | `print_stats.state` → `printing`, `machine_state_manager.main_state` 1, layer 0/25 |
+| 34 | active tool → `extruder2`; `action_code` 136 (preparing/heating) |
+| 99 to 200 | `action_code` 0 → 2 → 0 (calibration steps) |
+| 302 | layer 1: the real print starts **~5 min after** state became `printing` |
+| 496 | layer 14 |
+| 504 | active tool → `extruder1` (tool change, ~8 s into layer 14) |
+| 564 | layer 25 |
+| 579 | `print_stats.state` → `complete`, `main_state` 0 |
+
+What this means for the driver:
+- **"Printing" at layer 0 is really "preparing".** Show *Preparing* while
+  `current_layer` is 0 or `machine_state_manager.action_code` ≠ 0, and don't
+  start the ETA until layer 1. Map the `action_code` values later (136 and 2
+  seen here).
+- **Update rate:** 2,462 status updates in 11 min. `idle_timeout.printing_time`
+  and `print_stats` durations tick ~4×/s. Don't subscribe to `idle_timeout`;
+  compute elapsed time locally; throttle UI rebuilds to ~2/s.
+- `exclude_object.current_object` toggles per layer (useful later for
+  per-object progress, not needed now).
+- Camera while printing is the same as idle: 1080p MJPEG ~12 fps,
+  ~2.2 MB/s; H.264 ~290 KB/s.
+- Job totals from history: 295 s printing, 568 s total (slicer said 4:41).
+- `notify_gcode_response` carries console lines, e.g. "Changed main state to
+  PRINTING"; ignore in v1.
+
 ## Still to do on the U1
-- Capture a fixture **while printing**, one **paused**, and one during a
-  **tool change** (watch `toolhead.extruder` switch).
+- ~~Capture while printing and during a tool change~~: done (above).
+  Still missing: **paused**.
 - Capture an error state if one happens naturally (don't cause one).
 - Light on/off: find the right command (`SET_LED LED=cavity_led …` or a
   macro) during M3; not tested, since it changes printer state.

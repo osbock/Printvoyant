@@ -62,7 +62,8 @@ WS_SUBSCRIBE = {
     "extruder3": ["temperature", "target", "state"],
     "temperature_sensor cavity": ["temperature"], "led cavity_led": None,
     "print_task_config": ["filament_type", "filament_color_rgba", "filament_exist"],
-    "pause_resume": None,
+    "pause_resume": None, "idle_timeout": None, "machine_state_manager": None,
+    "exclude_object": ["current_object"],
 }
 
 PORTS = [80, 443, 554, 1883, 1984, 4408, 4409, 7125, 8000, 8080, 8081,
@@ -314,7 +315,7 @@ class WebSocket:
         self.sock.close()
 
 
-def capture_websocket(host, port, headers, objects, seconds):
+def capture_websocket(host, port, headers, objects, seconds, max_messages=200):
     result = {"ok": False, "messages": [], "counts": {}}
     try:
         ws = WebSocket(host, port, headers)
@@ -347,7 +348,7 @@ def capture_websocket(host, port, headers, objects, seconds):
         result["error"] = "%s: %s" % (type(e).__name__, e)
     finally:
         ws.close()
-    result["messages"] = result["messages"][:200]
+    result["messages"] = result["messages"][:max_messages]
     return result
 
 
@@ -365,6 +366,7 @@ def main():
     ap.add_argument("--user", help="Moonraker user name, if login is required")
     ap.add_argument("--baseline", help="printer_objects_list.json to compare against")
     ap.add_argument("--ws-seconds", type=int, default=15)
+    ap.add_argument("--ws-max-messages", type=int, default=200)
     ap.add_argument("--no-websocket", action="store_true")
     ap.add_argument("--no-camera", action="store_true")
     args = ap.parse_args()
@@ -495,7 +497,7 @@ def main():
         log("websocket: listening %d s..." % args.ws_seconds)
         raw["websocket_subscribe_" + args.label] = capture_websocket(
             host, args.port, {k: v for k, v in headers.items() if k != "User-Agent"},
-            sub, args.ws_seconds)
+            sub, args.ws_seconds, args.ws_max_messages)
 
     # --- cameras and ports
     if not args.no_camera:
@@ -572,7 +574,8 @@ def make_summary(args, auth_mode, raw, status, objects, notes):
           "- print_stats.state: `%s`, info: `%s`" % (ps.get("state"), json.dumps(ps.get("info"))),
           "- active tool: `%s`" % status.get("toolhead", {}).get("extruder")]
     temps = ["%s %s/%s" % (k, v.get("temperature"), v.get("target", "-")) for k, v in status.items()
-             if isinstance(v, dict) and v.get("temperature") is not None]
+             if isinstance(v, dict) and v.get("temperature") is not None
+             and not k.startswith(("tmc", "mcu"))]
     L.append("- temperatures: %s" % ", ".join(temps))
     ptc = status.get("print_task_config")
     if ptc:

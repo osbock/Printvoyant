@@ -1,0 +1,889 @@
+{
+ "ok": true,
+ "messages": [
+  {
+   "jsonrpc": "2.0",
+   "result": {
+    "connection_id": 547776090448
+   },
+   "id": 1,
+   "cli_time": -1,
+   "dev_time": 1796694278
+  },
+  {
+   "jsonrpc": "2.0",
+   "result": {
+    "status": {
+     "print_stats": {
+      "filename": "file_1.gcode",
+      "total_duration": 7.800111669999751,
+      "print_duration": 0.0,
+      "filament_used": 0.0,
+      "state": "printing",
+      "exception": {},
+      "message": "",
+      "info": {
+       "total_layer": 25,
+       "current_layer": 0
+      }
+     },
+     "virtual_sdcard": {
+      "progress": 0.050669843452122255,
+      "is_active": true
+     },
+     "display_status": {
+      "progress": 0.0,
+      "message": null
+     },
+     "webhooks": {
+      "state": "ready",
+      "state_message": "Printer is ready"
+     },
+     "toolhead": {
+      "extruder": "extruder1"
+     },
+     "heater_bed": {
+      "temperature": 22.0,
+      "target": 55.0,
+      "power": 1.0
+     },
+     "extruder": {
+      "temperature": 24.0,
+      "target": 0.0,
+      "state": "PARKED"
+     },
+     "extruder1": {
+      "temperature": 24.0,
+      "target": 0.0,
+      "state": "PARKED"
+     },
+     "extruder2": {
+      "temperature": 78.0,
+      "target": 140.0,
+      "state": "PARKED"
+     },
+     "extruder3": {
+      "temperature": 24.0,
+      "target": 0.0,
+      "state": "PARKED"
+     },
+     "temperature_sensor cavity": {
+      "temperature": 27.0
+     },
+     "led cavity_led": {
+      "color_data": [
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     },
+     "print_task_config": {
+      "filament_type": [
+       "PLA",
+       "PLA",
+       "PLA",
+       "PLA"
+      ],
+      "filament_color_rgba": [
+       "000000FF",
+       "FFFFFFFF",
+       "D81B60FF",
+       "F8F81CFF"
+      ],
+      "filament_exist": [
+       true,
+       true,
+       true,
+       true
+      ]
+     },
+     "pause_resume": {
+      "is_paused": false
+     },
+     "idle_timeout": {
+      "state": "Printing",
+      "printing_time": 7.642869794999569
+     },
+     "machine_state_manager": {
+      "main_state": 1,
+      "action_code": 0
+     },
+     "exclude_object": {
+      "current_object": null
+     }
+    },
+    "eventtime": 29111.117335172
+   },
+   "id": 2,
+   "cli_time": -1,
+   "dev_time": 1796694278
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 8.050660629000049
+     },
+     "extruder2": {
+      "temperature": 81.0
+     },
+     "idle_timeout": {
+      "printing_time": 7.8934187539998675
+     }
+    },
+    29111.367884131
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_gcode_response",
+   "params": [
+    "// trigger_mcu_pos: {'stepper_y': -47170, 'stepper_x': -51709}"
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 8.301287171001604
+     },
+     "extruder2": {
+      "temperature": 84.0
+     },
+     "idle_timeout": {
+      "printing_time": 8.144045296001423
+     }
+    },
+    29111.618510673
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 8.551979337000375
+     },
+     "temperature_sensor cavity": {
+      "temperature": 25.0
+     },
+     "idle_timeout": {
+      "printing_time": 8.394737462000194
+     }
+    },
+    29111.869202839
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 8.802194338000845
+     },
+     "extruder2": {
+      "temperature": 87.0
+     },
+     "idle_timeout": {
+      "printing_time": 8.644952463000664
+     }
+    },
+    29112.11941784
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 9.052898171001289
+     },
+     "extruder2": {
+      "temperature": 90.0
+     },
+     "temperature_sensor cavity": {
+      "temperature": 26.0
+     },
+     "idle_timeout": {
+      "printing_time": 8.895656296001107
+     }
+    },
+    29112.370121673
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 9.303920504000416
+     },
+     "extruder2": {
+      "temperature": 93.0
+     },
+     "idle_timeout": {
+      "printing_time": 9.146678629000235
+     }
+    },
+    29112.621144006
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 9.554868463001185
+     },
+     "extruder2": {
+      "temperature": 96.0
+     },
+     "idle_timeout": {
+      "printing_time": 9.397626588001003
+     }
+    },
+    29112.872091965
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 9.805636462999246
+     },
+     "extruder2": {
+      "temperature": 99.0
+     },
+     "idle_timeout": {
+      "printing_time": 9.648394587999064
+     }
+    },
+    29113.122859965
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 10.055891129999509
+     },
+     "idle_timeout": {
+      "printing_time": 9.898649254999327
+     }
+    },
+    29113.373114632
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 10.307038880000619
+     },
+     "extruder2": {
+      "temperature": 102.0
+     },
+     "idle_timeout": {
+      "printing_time": 10.149797005000437
+     }
+    },
+    29113.624262382
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 10.557304047000798
+     },
+     "extruder2": {
+      "temperature": 105.0
+     },
+     "temperature_sensor cavity": {
+      "temperature": 25.0
+     },
+     "idle_timeout": {
+      "printing_time": 10.400062172000617
+     }
+    },
+    29113.874527549
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 10.807681796999532
+     },
+     "extruder2": {
+      "temperature": 108.0
+     },
+     "temperature_sensor cavity": {
+      "temperature": 26.0
+     },
+     "idle_timeout": {
+      "printing_time": 10.65043992199935
+     }
+    },
+    29114.124905299
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 11.058119047000218
+     },
+     "extruder2": {
+      "temperature": 111.0
+     },
+     "idle_timeout": {
+      "printing_time": 10.900877172000037
+     }
+    },
+    29114.375342549
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 11.308943339001416
+     },
+     "extruder2": {
+      "temperature": 114.0
+     },
+     "idle_timeout": {
+      "printing_time": 11.151701464001235
+     }
+    },
+    29114.626166841
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 11.559622672000842
+     },
+     "idle_timeout": {
+      "printing_time": 11.40238079700066
+     }
+    },
+    29114.876846174
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 11.81050704700101
+     },
+     "heater_bed": {
+      "temperature": 23.0
+     },
+     "extruder2": {
+      "temperature": 116.0
+     },
+     "idle_timeout": {
+      "printing_time": 11.653265172000829
+     }
+    },
+    29115.127730549
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 12.061526756002422
+     },
+     "extruder2": {
+      "temperature": 119.0
+     },
+     "idle_timeout": {
+      "printing_time": 11.90428488100224
+     }
+    },
+    29115.378750258
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 12.312481714001478
+     },
+     "extruder2": {
+      "temperature": 122.0
+     },
+     "idle_timeout": {
+      "printing_time": 12.155239839001297
+     }
+    },
+    29115.629705216
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 12.563635006001277
+     },
+     "extruder2": {
+      "temperature": 124.0
+     },
+     "idle_timeout": {
+      "printing_time": 12.406393131001096
+     }
+    },
+    29115.880858508
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 12.814497506002226
+     },
+     "extruder2": {
+      "temperature": 126.0
+     },
+     "idle_timeout": {
+      "printing_time": 12.657255631002045
+     }
+    },
+    29116.131721008
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 13.06537896500231
+     },
+     "idle_timeout": {
+      "printing_time": 12.908137090002128
+     }
+    },
+    29116.382602467
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 13.3162122979993
+     },
+     "extruder2": {
+      "temperature": 128.0
+     },
+     "idle_timeout": {
+      "printing_time": 13.158970422999118
+     }
+    },
+    29116.6334358
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 13.5672535900012
+     },
+     "extruder2": {
+      "temperature": 129.0
+     },
+     "temperature_sensor cavity": {
+      "temperature": 27.0
+     },
+     "idle_timeout": {
+      "printing_time": 13.41001171500102
+     }
+    },
+    29116.884477092
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_gcode_response",
+   "params": [
+    "// trigger_mcu_pos: {'stepper_x': -51712, 'stepper_y': -50373}"
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 13.818262798002252
+     },
+     "heater_bed": {
+      "temperature": 24.0
+     },
+     "extruder2": {
+      "temperature": 131.0
+     },
+     "temperature_sensor cavity": {
+      "temperature": 26.0
+     },
+     "idle_timeout": {
+      "printing_time": 13.66102092300207
+     }
+    },
+    29117.1354863
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 14.06901300699974
+     },
+     "extruder2": {
+      "temperature": 132.0
+     },
+     "idle_timeout": {
+      "printing_time": 13.911771131999558
+     }
+    },
+    29117.386236509
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 14.319999174000259
+     },
+     "extruder2": {
+      "temperature": 133.0
+     },
+     "idle_timeout": {
+      "printing_time": 14.162757299000077
+     }
+    },
+    29117.637222676
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 14.570359132001613
+     },
+     "idle_timeout": {
+      "printing_time": 14.413117257001431
+     }
+    },
+    29117.887582634
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_gcode_response",
+   "params": [
+    "// probe_start_x: 5.50156, probe_start_y: 5.09688"
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_gcode_response",
+   "params": [
+    "// use_origin: True, f_cal: True, origin: [12.0, 0.75]"
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 14.821216381998966
+     },
+     "extruder2": {
+      "temperature": 134.0
+     },
+     "idle_timeout": {
+      "printing_time": 14.663974506998784
+     }
+    },
+    29118.138439884
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 15.071422924000217
+     },
+     "extruder2": {
+      "temperature": 135.0
+     },
+     "idle_timeout": {
+      "printing_time": 14.914181049000035
+     }
+    },
+    29118.388646426
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 15.321957006999583
+     },
+     "extruder2": {
+      "temperature": 136.0
+     },
+     "idle_timeout": {
+      "printing_time": 15.164715131999401
+     }
+    },
+    29118.639180509
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 15.572509756999352
+     },
+     "extruder2": {
+      "temperature": 137.0
+     },
+     "idle_timeout": {
+      "printing_time": 15.41526788199917
+     }
+    },
+    29118.889733259
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 15.823388591001276
+     },
+     "extruder2": {
+      "temperature": 138.0
+     },
+     "idle_timeout": {
+      "printing_time": 15.666146716001094
+     }
+    },
+    29119.140612093
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 16.074452049000683
+     },
+     "idle_timeout": {
+      "printing_time": 15.917210174000502
+     }
+    },
+    29119.391675551
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 16.324571091001417
+     },
+     "idle_timeout": {
+      "printing_time": 16.167329216001235
+     }
+    },
+    29119.641794593
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 16.5755175910017
+     },
+     "extruder2": {
+      "temperature": 139.0
+     },
+     "idle_timeout": {
+      "printing_time": 16.418275716001517
+     }
+    },
+    29119.892741093
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 16.82643375800035
+     },
+     "idle_timeout": {
+      "printing_time": 16.669191883000167
+     }
+    },
+    29120.14365726
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 17.076851757999975
+     },
+     "idle_timeout": {
+      "printing_time": 16.919609882999794
+     }
+    },
+    29120.39407526
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 17.327049550000083
+     },
+     "idle_timeout": {
+      "printing_time": 17.169807674999902
+     }
+    },
+    29120.644273052
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 17.57782104999933
+     },
+     "idle_timeout": {
+      "printing_time": 17.420579174999148
+     }
+    },
+    29120.895044552
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 17.828092050000123
+     },
+     "heater_bed": {
+      "temperature": 25.0
+     },
+     "extruder2": {
+      "temperature": 140.0
+     },
+     "idle_timeout": {
+      "printing_time": 17.67085017499994
+     }
+    },
+    29121.145315552
+   ]
+  },
+  {
+   "jsonrpc": "2.0",
+   "method": "notify_status_update",
+   "params": [
+    {
+     "print_stats": {
+      "total_duration": 18.078855383999326
+     },
+     "idle_timeout": {
+      "printing_time": 17.921613508999144
+     }
+    },
+    29121.396078886
+   ]
+  }
+ ],
+ "counts": {
+  "response_1": 1,
+  "response_2": 1,
+  "notify_status_update": 41,
+  "notify_gcode_response": 4,
+  "notify_proc_stat_update": 10
+ }
+}
