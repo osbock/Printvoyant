@@ -55,6 +55,7 @@ Notes from conversations, newest last. Each later section points back here.
 | R15 | 2026-12-07 | License: **GPL-3.0** (`LICENSE` in repo root). |
 | R16 | 2026-12-07 | Release on Google Play, with a checklist in the spec. Planned order: GitHub Releases first, then the Play closed test around M4, then Play production; F-Droid alongside. |
 | R17 | 2026-12-07 | Owner's U1 runs community **paxx12** firmware, not stock. Support both with one driver that detects features; mark paxx12-only findings (§4.1.1). |
+| R18 | 2026-12-07 | Owner confirmed **Developer Mode is on** on the A1 mini (firmware 01.08.01.00). |
 
 ---
 
@@ -528,7 +529,7 @@ these rules often, so re-check each item in the Play Console before acting.
 | M | Scope | Done when |
 |---|---|---|
 | M0 | **Spikes** on real printers: Moonraker on U1 (status + camera), Bambu A1 mini MQTT (Developer Mode) + port-6000 camera, PrusaLink on MK3.9S. Capture fixtures. | All **(verify)** items answered; fixtures in repo. **Idle captures done for all three (2026-12-07)**; still open: captures while printing/paused, Bambu Developer Mode, stock U1. |
-| M1 | App skeleton, data layer, add/edit printer form from schema, Moonraker driver, MJPEG camera with play/pause. | U1 shows live status + video on an Android phone. |
+| M1 | App skeleton, data layer, add/edit printer form from schema, Moonraker driver, MJPEG camera with play/pause. | U1 shows live status + video on an Android phone. **Done 2026-12-07** on a Galaxy S21 Ultra (Android 15): dashboard, detail with live MJPEG (~13 fps), toolhead colours, thumbnail. M1 stores printers in a JSON file (drift later). |
 | M2 | Bambu driver + bambu-jpeg camera; PrusaLink driver; generic RTSP/snapshot cameras; WebRTC camera (camera-streamer). **First build.** | All three printers on the dashboard, monitor-only. |
 | M3 | Controls (pause/resume/cancel), loaded filament + colours, in-app alerts. | Can pause and cancel each printer from the phone. |
 | M4 | Polish: discovery, settings, export/import, error states, icon, demo mode, privacy policy, store listing. Start the 14-day Play closed test (§10b). | Used daily for a week without issues; 12+ testers opted in. |

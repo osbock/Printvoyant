@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Printers on the LAN (Moonraker, PrusaLink, IP cameras) serve plain HTTP,
+     usually by IP address, which Android's domain-config cannot list.
+     The app talks only to printers and cameras the user adds (spec §9). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

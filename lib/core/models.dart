@@ -1,0 +1,120 @@
+// User-configured things: printers and their cameras (spec §3).
+
+enum CameraKind { mjpeg, snapshot }
+
+class CameraConfig {
+  const CameraConfig({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.url,
+    this.snapshotUrl,
+    this.rotation = 0,
+    this.flipHorizontal = false,
+    this.flipVertical = false,
+    this.startPaused = false,
+    this.fromPrinter = false,
+  });
+
+  final String id;
+  final String name;
+  final CameraKind kind;
+  final Uri url;
+
+  /// Still image for dashboard tiles, if the camera has one.
+  final Uri? snapshotUrl;
+  final int rotation;
+  final bool flipHorizontal;
+  final bool flipVertical;
+  final bool startPaused;
+
+  /// Reported by the printer (e.g. Moonraker's webcam list) rather than
+  /// added by the user.
+  final bool fromPrinter;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'kind': kind.name,
+        'url': url.toString(),
+        'snapshotUrl': snapshotUrl?.toString(),
+        'rotation': rotation,
+        'flipHorizontal': flipHorizontal,
+        'flipVertical': flipVertical,
+        'startPaused': startPaused,
+      };
+
+  factory CameraConfig.fromJson(Map<String, Object?> j) => CameraConfig(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        kind: CameraKind.values.byName(j['kind'] as String),
+        url: Uri.parse(j['url'] as String),
+        snapshotUrl:
+            j['snapshotUrl'] == null ? null : Uri.parse(j['snapshotUrl'] as String),
+        rotation: (j['rotation'] as num?)?.toInt() ?? 0,
+        flipHorizontal: j['flipHorizontal'] as bool? ?? false,
+        flipVertical: j['flipVertical'] as bool? ?? false,
+        startPaused: j['startPaused'] as bool? ?? false,
+      );
+}
+
+class PrinterConfig {
+  const PrinterConfig({
+    required this.id,
+    required this.name,
+    required this.driverId,
+    this.settings = const {},
+    this.secrets = const {},
+    this.cameras = const [],
+  });
+
+  final String id;
+  final String name;
+  final String driverId;
+
+  /// Non-secret settings from the driver's schema (host, port...).
+  final Map<String, Object?> settings;
+
+  /// Secret settings (API keys...). Kept in secure storage only.
+  final Map<String, String> secrets;
+
+  /// User-added cameras. Cameras the printer reports are discovered at
+  /// connect time and not stored.
+  final List<CameraConfig> cameras;
+
+  String get host => (settings['host'] as String?)?.trim() ?? '';
+
+  PrinterConfig copyWith({
+    String? name,
+    Map<String, Object?>? settings,
+    Map<String, String>? secrets,
+    List<CameraConfig>? cameras,
+  }) =>
+      PrinterConfig(
+        id: id,
+        name: name ?? this.name,
+        driverId: driverId,
+        settings: settings ?? this.settings,
+        secrets: secrets ?? this.secrets,
+        cameras: cameras ?? this.cameras,
+      );
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'driverId': driverId,
+        'settings': settings,
+        'cameras': [for (final c in cameras) c.toJson()],
+      };
+
+  factory PrinterConfig.fromJson(Map<String, Object?> j) => PrinterConfig(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        driverId: j['driverId'] as String,
+        settings: Map<String, Object?>.from(j['settings'] as Map? ?? const {}),
+        cameras: [
+          for (final c in (j['cameras'] as List? ?? const []))
+            CameraConfig.fromJson(Map<String, Object?>.from(c as Map)),
+        ],
+      );
+}

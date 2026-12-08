@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/models.dart';
+import '../../core/printer_status.dart';
+import '../../state/providers.dart';
+import '../../ui/camera_view.dart';
+import '../../ui/format.dart';
+import '../../ui/status_widgets.dart';
+import '../printer_detail/printer_detail_page.dart';
+import '../printer_edit/printer_edit_page.dart';
+
+class DashboardPage extends ConsumerWidget {
+  const DashboardPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final printers = ref.watch(printersProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Printvoyant')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const PrinterEditPage())),
+        icon: const Icon(Icons.add),
+        label: const Text('Add printer'),
+      ),
+      body: printers.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Could not load printers: $e')),
+        data: (list) => list.isEmpty
+            ? const _EmptyState()
+            : LayoutBuilder(
+                builder: (context, c) {
+                  final columns = (c.maxWidth / 420).floor().clamp(1, 4);
+                  return GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisExtent: 390,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                    ),
+                    itemCount: list.length,
+                    itemBuilder: (_, i) => PrinterCard(printer: list[i]),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.print_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
+              const SizedBox(height: 16),
+              Text('No printers yet', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              const Text(
+                'Add a printer to watch its jobs and camera. Your phone needs to reach '
+                'the printer: the same Wi-Fi, or a VPN such as Tailscale when you are away.',
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+class PrinterCard extends ConsumerWidget {
+  const PrinterCard({super.key, required this.printer});
+  final PrinterConfig printer;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(statusProvider(printer.id)).value ?? const PrinterStatus.connecting();
+    final cameras = ref.watch(camerasProvider(printer.id)).value ?? const [];
+    final theme = Theme.of(context);
+
+    return Card.filled(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => PrinterDetailPage(printerId: printer.id))),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: cameras.isEmpty
+                  ? ColoredBox(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      child: Center(
+                        child: Text(
+                          status.isOnline ? 'No camera' : '',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    )
+                  : CameraView(camera: cameras.first, mode: CameraMode.tile),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Expanded(
+                      child: Text(printer.name,
+                          style: theme.textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                    StateChip(status),
+                  ]),
+                  const SizedBox(height: 8),
+                  if (status.job != null) JobProgress(status, dense: true),
+                  if (status.job == null && status.message != null)
+                    Text(status.message!, maxLines: 2, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 8),
+                  TempLine(status.temps),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
