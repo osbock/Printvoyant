@@ -17,7 +17,7 @@ import 'package:http/http.dart' as http;
 /// so host candidates are enough and nothing goes to an outside server.
 class CameraStreamerWebRtc {
   CameraStreamerWebRtc(this.url, {Map<String, String> headers = const {}})
-      : _headers = {'Content-Type': 'application/json', ...headers};
+    : _headers = {'Content-Type': 'application/json', ...headers};
 
   final Uri url;
   final Map<String, String> _headers;
@@ -27,6 +27,7 @@ class CameraStreamerWebRtc {
   bool _closed = false;
 
   final _stream = Completer<MediaStream>();
+  final _connected = Completer<void>();
   final _failed = Completer<Object>();
 
   /// Completes with an error message when the connection fails or drops
@@ -34,8 +35,14 @@ class CameraStreamerWebRtc {
   Future<Object> get failed => _failed.future;
 
   /// Opens the connection; completes with the video stream once a track arrives.
-  Future<MediaStream> connect({Duration timeout = const Duration(seconds: 12)}) async {
-    final offer = await _post({'type': 'request', 'iceServers': const [], 'keepAlive': true});
+  Future<MediaStream> connect({
+    Duration timeout = const Duration(seconds: 12),
+  }) async {
+    final offer = await _post({
+      'type': 'request',
+      'iceServers': const [],
+      'keepAlive': true,
+    });
     if (_closed) throw StateError('closed');
     _id = offer['id'] as String?;
     final pc = _pc = await createPeerConnection({
@@ -43,10 +50,16 @@ class CameraStreamerWebRtc {
       'iceServers': const [],
     });
     pc.onConnectionState = (s) {
+      if (s == RTCPeerConnectionState.RTCPeerConnectionStateConnected &&
+          !_connected.isCompleted) {
+        _connected.complete();
+      }
       if (s == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
           s == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
           s == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
-        _fail('WebRTC connection ${s.name.replaceFirst('RTCPeerConnectionState', '').toLowerCase()}');
+        _fail(
+          'WebRTC connection ${s.name.replaceFirst('RTCPeerConnectionState', '').toLowerCase()}',
+        );
       }
     };
     pc.onDataChannel = (channel) {
@@ -55,7 +68,9 @@ class CameraStreamerWebRtc {
       }
     };
     pc.onTrack = (event) {
-      if (event.track.kind == 'video' && event.streams.isNotEmpty && !_stream.isCompleted) {
+      if (event.track.kind == 'video' &&
+          event.streams.isNotEmpty &&
+          !_stream.isCompleted) {
         _stream.complete(event.streams.first);
       }
     };
@@ -71,14 +86,31 @@ class CameraStreamerWebRtc {
       kind: RTCRtpMediaType.RTCRtpMediaTypeVideo,
       init: RTCRtpTransceiverInit(direction: TransceiverDirection.RecvOnly),
     );
-    await pc.setRemoteDescription(RTCSessionDescription(offer['sdp'] as String?, offer['type'] as String?));
+    await pc.setRemoteDescription(
+      RTCSessionDescription(offer['sdp'] as String?, offer['type'] as String?),
+    );
     final answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     await _post({'type': answer.type, 'id': _id, 'sdp': answer.sdp});
     return Future.any([
-      _stream.future,
+      _flowing(),
       _failed.future.then<MediaStream>((e) => throw e),
     ]).timeout(timeout);
+  }
+
+  /// The track is announced as soon as the offer is read, before any video
+  /// can arrive. Only count the stream as working once the connection is up
+  /// and video bytes come in: over a VPN the connection may never form, and
+  /// the caller then falls back to MJPEG on the timeout.
+  Future<MediaStream> _flowing() async {
+    final stream = await _stream.future;
+    await _connected.future;
+    while (!_closed) {
+      final b = await bytesReceived();
+      if (b != null && b > 0) return stream;
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    throw StateError('closed');
   }
 
   /// Bytes received so far on the video stream, for the data-use label.
@@ -102,7 +134,9 @@ class CameraStreamerWebRtc {
     final r = await _http
         .post(url, headers: _headers, body: jsonEncode(body))
         .timeout(const Duration(seconds: 8));
-    if (r.statusCode != 200) throw StateError('WebRTC signalling: HTTP ${r.statusCode}');
+    if (r.statusCode != 200) {
+      throw StateError('WebRTC signalling: HTTP ${r.statusCode}');
+    }
     if (r.body.trim().isEmpty) return const {};
     final j = jsonDecode(r.body);
     return j is Map ? j.cast<String, Object?>() : const {};
