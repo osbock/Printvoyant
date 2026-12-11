@@ -1,0 +1,43 @@
+{
+ "type": "FOLDER",
+ "ro": false,
+ "name": "usb",
+ "children": [
+  {
+   "name": "PRINT3~1.GCO",
+   "ro": false,
+   "type": "PRINT_FILE",
+   "m_timestamp": 1795871304,
+   "refs": {
+    "icon": "/thumb/s/usb/PRINT3~1.GCO",
+    "thumbnail": "/thumb/l/usb/PRINT3~1.GCO",
+    "download": "/usb/PRINT3~1.GCO"
+   },
+   "display_name": "print3d_test_menorah.gcode"
+  },
+  {
+   "name": "RINGS-~1.BGC",
+   "ro": false,
+   "type": "PRINT_FILE",
+   "m_timestamp": 1795700788,
+   "refs": {
+    "icon": "/thumb/s/usb/RINGS-~1.BGC",
+    "thumbnail": "/thumb/l/usb/RINGS-~1.BGC",
+    "download": "/usb/RINGS-~1.BGC"
+   },
+   "display_name": "rings-test-6_0.4n_0.2mm_PLA_MK3.9S_17m.bgcode"
+  },
+  {
+   "name": "RA2LIF~1.BGC",
+   "ro": false,
+   "type": "PRINT_FILE",
+   "m_timestamp": 1788286457,
+   "refs": {
+    "icon": "/thumb/s/usb/RA2LIF~1.BGC",
+    "thumbnail": "/thumb/l/usb/RA2LIF~1.BGC",
+    "download": "/usb/RA2LIF~1.BGC"
+   },
+   "display_name": "RA2 Lifter-v3_2_0.4n_0.2mm_PLA_MK3.9S_51m.bgcode"
+  }
+ ]
+}

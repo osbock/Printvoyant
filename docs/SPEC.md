@@ -345,6 +345,12 @@ four printers (2026-12-11):
   clear" ticked, and warns when the file's filament type or colour doesn't
   match what is loaded (U1 toolheads, Bambu AMS slots, Prusa material).
 - **Order**: Moonraker, then PrusaLink, then Bambu after a spike.
+- **Done 2026-12-11**: Moonraker (U1) and PrusaLink (MK3.9S) listing and
+  file screens, checked on the phone. The MK3.9S listing and file details
+  carry no time or filament, so they are read from PrusaSlicer's default
+  name (`…_0.2mm_PLA_MK3.9S_17m.bgcode`) when it has that form. The
+  listing takes ~1 s for 100 files. Starting a print from the app not yet
+  tried on the Prusa.
 - **(verify) Bambu**: FTPS data channel uses the same certificate as MQTT
   (same pin); whether `project_file` for a file already on the SD card
   needs its `md5` (else the file must be downloaded to compute it); plate

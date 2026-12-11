@@ -7,7 +7,7 @@ String formatDuration(Duration d) {
   final m = d.inMinutes.remainder(60);
   if (h > 0) return '${h}h ${m.toString().padLeft(2, '0')}m';
   final s = d.inSeconds.remainder(60);
-  if (m > 0) return '${m}m ${s.toString().padLeft(2, '0')}s';
+  if (m > 0) return s == 0 ? '${m}m' : '${m}m ${s.toString().padLeft(2, '0')}s';
   return '${s}s';
 }
 

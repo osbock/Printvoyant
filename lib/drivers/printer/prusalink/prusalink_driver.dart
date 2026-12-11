@@ -11,6 +11,7 @@ import '../../../core/models.dart';
 import '../../../core/print_files.dart';
 import '../../../core/printer_driver.dart';
 import '../../../core/printer_status.dart';
+import 'prusalink_files.dart';
 import 'prusalink_mapper.dart';
 
 /// Prusa printers through PrusaLink (MK4, MK3.9, Core One, XL, MINI).
@@ -49,6 +50,8 @@ class PrusaLinkDriver implements PrinterDriver {
         Capability.pause,
         Capability.resume,
         Capability.cancel,
+        Capability.files,
+        Capability.startPrint,
         Capability.thumbnails,
       };
 
@@ -151,7 +154,8 @@ class PrusaLinkSession implements PrinterSession {
   Future<http.Response> _get(String path, {bool allow204 = false}) =>
       _request('GET', path, allow204: allow204);
 
-  Future<http.Response> _request(String method, String path, {bool allow204 = false}) async {
+  Future<http.Response> _request(String method, String path,
+      {bool allow204 = false, Duration timeout = const Duration(seconds: 8)}) async {
     final uri = _base.replace(path: path);
     Map<String, String> headers() => {
           if (_apiKey.isNotEmpty) 'X-Api-Key': _apiKey,
@@ -162,9 +166,9 @@ class PrusaLinkSession implements PrinterSession {
       return http.Response.fromStream(await _http.send(req));
     }
 
-    var r = await go().timeout(const Duration(seconds: 8));
+    var r = await go().timeout(timeout);
     if (r.statusCode == 401 && _digest != null && _digest!.readChallenge(r.headers['www-authenticate'])) {
-      r = await go().timeout(const Duration(seconds: 8));
+      r = await go().timeout(timeout);
     }
     if (r.statusCode == 401 || r.statusCode == 403) {
       throw _AuthFailed(_apiKey.isEmpty && _digest == null
@@ -191,14 +195,46 @@ class PrusaLinkSession implements PrinterSession {
     await _request(command == JobCommand.cancel ? 'DELETE' : 'PUT', path, allow204: true);
   }
 
-  // Not yet (spec §6.3): the capabilities don't offer files.
-  @override
-  Future<List<PrintFile>> listFiles([String folder = '']) =>
-      throw UnsupportedError('Not available for this printer yet');
+  String? _storage;
+
+  /// The storage files live on (`usb` on the MK3.9S; `local` on some).
+  Future<String> _storagePath() async {
+    if (_storage != null) return _storage!;
+    final r = await _request('GET', '/api/v1/storage');
+    final list = (jsonDecode(r.body) as Map)['storage_list'] as List? ?? const [];
+    for (final s in list.whereType<Map>()) {
+      if (s['available'] == true && s['path'] is String) {
+        return _storage = (s['path'] as String).replaceAll('/', '');
+      }
+    }
+    throw StateError('No storage on the printer (is the USB stick in?)');
+  }
+
+  Future<void> _ensureBase() async {
+    if (_base.host.isEmpty) _base = Uri(scheme: 'http', host: await _resolver.address());
+  }
 
   @override
-  Future<void> startPrint(PrintFile file) =>
-      throw UnsupportedError('Not available for this printer yet');
+  Future<List<PrintFile>> listFiles([String folder = '']) async {
+    await _ensureBase();
+    final storage = await _storagePath();
+    // The MK3.9S takes ~1 s for 100 files; allow for a slow USB stick.
+    final r = await _request('GET', '/api/v1/files/$storage/${_encode(folder)}${folder.isEmpty ? '' : '/'}',
+        timeout: const Duration(seconds: 30));
+    final listing = (jsonDecode(r.body) as Map).cast<String, Object?>();
+    return filesFromPrusaListing(listing, folder, _base);
+  }
+
+  @override
+  Future<void> startPrint(PrintFile file) async {
+    await _ensureBase();
+    final storage = await _storagePath();
+    // 409 (printer busy) becomes a clear message in _request.
+    await _request('POST', '/api/v1/files/$storage/${_encode(file.path)}', allow204: true);
+  }
+
+  static String _encode(String path) =>
+      path.split('/').where((s) => s.isNotEmpty).map(Uri.encodeComponent).join('/');
 
   @override
   Future<List<CameraConfig>> discoverCameras() async => const [];
