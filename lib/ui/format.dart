@@ -11,6 +11,19 @@ String formatDuration(Duration d) {
   return '${s}s';
 }
 
+String formatGrams(double g) => g < 10 ? '${g.toStringAsFixed(1)} g' : '${g.round()} g';
+
+/// "just now", "5 min ago", "3 h ago", "2 days ago", then the date.
+String formatAgo(DateTime t, {DateTime? now}) {
+  final d = (now ?? DateTime.now()).difference(t);
+  if (d.inMinutes < 1) return 'just now';
+  if (d.inHours < 1) return '${d.inMinutes} min ago';
+  if (d.inDays < 1) return '${d.inHours} h ago';
+  if (d.inDays == 1) return 'yesterday';
+  if (d.inDays < 30) return '${d.inDays} days ago';
+  return '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+}
+
 String formatClock(BuildContext context, DateTime t) =>
     MaterialLocalizations.of(context).formatTimeOfDay(
       TimeOfDay.fromDateTime(t),

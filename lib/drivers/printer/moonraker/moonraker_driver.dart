@@ -9,8 +9,10 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../../core/config_schema.dart';
 import '../../../core/models.dart';
+import '../../../core/print_files.dart';
 import '../../../core/printer_driver.dart';
 import '../../../core/printer_status.dart';
+import 'moonraker_files.dart';
 import 'moonraker_mapper.dart';
 
 /// Klipper printers through Moonraker (Snapmaker U1, Voron, K1...).
@@ -58,6 +60,8 @@ class MoonrakerDriver implements PrinterDriver {
         Capability.pause,
         Capability.resume,
         Capability.cancel,
+        Capability.files,
+        Capability.startPrint,
         Capability.layerInfo,
         Capability.thumbnails,
         Capability.builtInCamera,
@@ -277,6 +281,34 @@ class MoonrakerSession implements PrinterSession {
     } on TimeoutException {
       // Sent and queued.
     }
+  }
+
+  @override
+  Future<List<PrintFile>> listFiles([String folder = '']) async {
+    final uri = _apiBase.replace(
+      path: '/server/files/directory',
+      queryParameters: {
+        'path': folder.isEmpty ? 'gcodes' : 'gcodes/$folder',
+        'extended': 'true',
+      },
+    );
+    // Usually ~0.1 s, but the U1 once took 15 s while busy.
+    final http.Response r;
+    try {
+      r = await _http.get(uri, headers: _headers).timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      throw StateError('The printer took too long to answer. Try again.');
+    }
+    if (r.statusCode != 200) throw StateError('Could not list files (HTTP ${r.statusCode})');
+    final result = ((jsonDecode(r.body) as Map)['result'] as Map).cast<String, Object?>();
+    return filesFromDirectory(result, folder, _apiBase);
+  }
+
+  @override
+  Future<void> startPrint(PrintFile file) async {
+    // Moonraker refuses with an error message if the printer is busy.
+    await _call('printer.print.start', {'filename': file.path},
+        timeout: const Duration(seconds: 30));
   }
 
   @override

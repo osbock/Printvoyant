@@ -56,6 +56,7 @@ Notes from conversations, newest last. Each later section points back here.
 | R16 | 2026-12-07 | Release on Google Play, with a checklist in the spec. Planned order: GitHub Releases first, then the Play closed test around M4, then Play production; F-Droid alongside. |
 | R17 | 2026-12-07 | Owner's U1 runs community **paxx12** firmware, not stock. Support both with one driver that detects features; mark paxx12-only findings (§4.1.1). |
 | R18 | 2026-12-07 | Owner confirmed **Developer Mode is on** on the A1 mini (firmware 01.08.01.00). |
+| R19 | 2026-12-11 | Browse the files stored on each printer and start (play) one, where the printer allows it. Part of M3, U1 first (§6.3). Upload, delete and rename are not included. |
 
 ---
 
@@ -324,6 +325,32 @@ Camera UI requirements:
 - iOS build (Live Activities for progress).
 - Tablet / landscape multi-camera wall.
 
+### 6.3 Printer files and starting prints (R19)
+Browse the print files already on a printer and start one. Probed on all
+four printers (2026-12-11):
+
+| | Listing | Details, thumbnail | Start |
+|---|---|---|---|
+| Moonraker (U1) | `server/files/directory?path=gcodes&extended=true`: files with full metadata in one call, plus folders (hide dot-folders such as `.thumbs`) | In the listing: `estimated_time`, `filament_weight` per tool, `filament_colour` / `filament_type` (`;`-separated), `thumbnails` (up to 300×300) | `printer.print.start {filename}` |
+| PrusaLink (MK3.9S) | `GET /api/v1/storage`, then `/api/v1/files/<storage>/`: `children` with 8.3 `name` and full `display_name`; no size on the MK3.9S | `refs.thumbnail` / `refs.icon` (with the API key); `GET` on the file for its metadata | `POST /api/v1/files/<storage>/<name>`; 409 when busy |
+| Bambu (A1 mini, X1C) | FTPS, implicit TLS on port 990, user `bblp` + access code; `.gcode.3mf` at the root and in `cache/` (jobs sent from a slicer); names contain spaces | Inside the `.3mf`: `Metadata/plate_N.png` and `Metadata/slice_info.config` (time, grams, filaments per plate). Read only the zip's end and the parts needed, not the whole file | MQTT `print.project_file` with `url: file:///sdcard/<path>`, `param: Metadata/plate_N.gcode`, `use_ams`, `ams_mapping` (as printer-tools does) |
+
+- **Driver interface**: capabilities `files` and `startPrint`;
+  `listFiles(folder)`, `fileDetails(file)`, `startPrint(file, options)`.
+- **Screens**: a Files button on the printer screen → list (newest first,
+  search, folders, thumbnails) → file screen with a big thumbnail,
+  estimate, filament per tool next to what is loaded, and **Print**.
+- **Safety**: Print shows only with Job controls on and the printer online
+  and idle / finished / cancelled. The confirm dialog needs "The plate is
+  clear" ticked, and warns when the file's filament type or colour doesn't
+  match what is loaded (U1 toolheads, Bambu AMS slots, Prusa material).
+- **Order**: Moonraker, then PrusaLink, then Bambu after a spike.
+- **(verify) Bambu**: FTPS data channel uses the same certificate as MQTT
+  (same pin); whether `project_file` for a file already on the SD card
+  needs its `md5` (else the file must be downloaded to compute it); plate
+  choice for multi-plate projects; AMS mapping pre-filled from matching
+  slots, editable; bed levelling and timelapse switches.
+
 ---
 
 ## 7. Background monitoring and notifications — DEFERRED (R9)
@@ -531,7 +558,7 @@ these rules often, so re-check each item in the Play Console before acting.
 | M0 | **Spikes** on real printers: Moonraker on U1 (status + camera), Bambu A1 mini MQTT (Developer Mode) + port-6000 camera, PrusaLink on MK3.9S. Capture fixtures. | All **(verify)** items answered; fixtures in repo. **Idle captures done for all three (2026-12-07)**; still open: captures while printing/paused, Bambu Developer Mode, stock U1. |
 | M1 | App skeleton, data layer, add/edit printer form from schema, Moonraker driver, MJPEG camera with play/pause. | U1 shows live status + video on an Android phone. **Done 2026-12-07** on a Galaxy S21 Ultra (Android 15): dashboard, detail with live MJPEG (~13 fps), toolhead colours, thumbnail. M1 stores printers in a JSON file (drift later). |
 | M2 | Bambu driver + bambu-jpeg camera; PrusaLink driver; generic RTSP/snapshot cameras; WebRTC camera (camera-streamer). **First build.** | All three printers on the dashboard, monitor-only. **Monitoring done 2026-12-07**: U1, A1 mini (MQTT/TLS with learned cert pin, AMS slots, port-6000 camera) and MK3.9S (PrusaLink polling, API key or Digest) on the dashboard; user-added MJPEG/snapshot cameras. WebRTC (camera-streamer) live view done: ~2.2 Mbit/s vs ~18 for MJPEG, MJPEG fallback. RTSP/RTSPS (media_kit) done and checked on an X1 Carbon: live ~0.9 Mbit/s, tiles grab one frame every 10 s; user RTSP cameras with login in secure storage. **M2 complete.** |
-| M3 | Controls (pause/resume/cancel), loaded filament + colours, in-app alerts. | Can pause and cancel each printer from the phone. **Controls done 2026-12-11**: opt-in per printer ("Job controls"), each with a confirm dialog; checked on the U1 (Klipper queues a pause behind homing) and the A1 mini (cancel's error code 0300400C shown as Cancelled). Not yet checked on the Prusa or the X1C. |
+| M3 | Controls (pause/resume/cancel), loaded filament + colours, in-app alerts. | Can pause and cancel each printer from the phone. **Controls done 2026-12-11**: opt-in per printer ("Job controls"), each with a confirm dialog; checked on the U1 (Klipper queues a pause behind homing) and the A1 mini (cancel's error code 0300400C shown as Cancelled). Not yet checked on the Prusa or the X1C. Also in M3: **printer files and starting prints** (§6.3, R19), U1 first. |
 | M4 | Polish: discovery, settings, export/import, error states, icon, demo mode, privacy policy, store listing. Start the 14-day Play closed test (§10b). | Used daily for a week without issues; 12+ testers opted in. |
 | M5+ | v1.1 list (§6.2), background monitoring (§7), then iOS. | |
 

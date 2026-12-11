@@ -7,6 +7,7 @@ import '../../state/providers.dart';
 import '../../ui/camera_view.dart';
 import '../../ui/format.dart';
 import '../../ui/status_widgets.dart';
+import '../files/files_page.dart';
 import '../printer_edit/printer_edit_page.dart';
 
 class PrinterDetailPage extends ConsumerStatefulWidget {
@@ -37,6 +38,13 @@ class _PrinterDetailPageState extends ConsumerState<PrinterDetailPage> {
         title: Text(config.name),
         actions: [
           Padding(padding: const EdgeInsets.only(right: 8), child: StateChip(status)),
+          if (ref.watch(sessionProvider(id))?.capabilities.contains(Capability.files) ?? false)
+            IconButton(
+              tooltip: 'Files on the printer',
+              icon: const Icon(Icons.folder_outlined),
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => FilesPage(printerId: id))),
+            ),
           PopupMenuButton<String>(
             onSelected: (v) async {
               if (v == 'edit') {

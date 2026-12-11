@@ -1,0 +1,104 @@
+// Print files stored on a printer (spec §6.3).
+
+import 'dart:math' as math;
+
+import 'printer_status.dart';
+
+/// One filament a print file uses: which tool, and what the slicer expected.
+class FileFilament {
+  const FileFilament({
+    required this.tool,
+    this.type,
+    this.colorArgb,
+    this.grams,
+  });
+
+  /// 0-based tool (toolhead or AMS slot), as in ToolInfo.index.
+  final int tool;
+  final String? type;
+  final int? colorArgb;
+  final double? grams;
+}
+
+/// A file or folder on the printer.
+class PrintFile {
+  const PrintFile({
+    required this.path,
+    required this.name,
+    this.isFolder = false,
+    this.size,
+    this.modified,
+    this.estimate,
+    this.grams,
+    this.layers,
+    this.height,
+    this.filaments = const [],
+    this.thumbnailUrl,
+    this.previewUrl,
+  });
+
+  /// The printer's own path, relative to its file root; what startPrint
+  /// and listFiles take.
+  final String path;
+
+  /// Shown to the user.
+  final String name;
+  final bool isFolder;
+  final int? size;
+  final DateTime? modified;
+
+  /// The slicer's time estimate.
+  final Duration? estimate;
+  final double? grams;
+  final int? layers;
+
+  /// Object height in mm.
+  final double? height;
+
+  /// Only the filaments the print uses.
+  final List<FileFilament> filaments;
+
+  /// Small image for lists.
+  final Uri? thumbnailUrl;
+
+  /// Largest image, for the file screen.
+  final Uri? previewUrl;
+}
+
+/// Differences between what [filaments] expects and what the printer has
+/// loaded ([tools], from PrinterStatus), for the start dialog. Empty when
+/// everything matches or the printer doesn't say what is loaded.
+List<String> filamentWarnings(List<FileFilament> filaments, List<ToolInfo> tools) {
+  if (tools.isEmpty) return const [];
+  final out = <String>[];
+  for (final f in filaments) {
+    final tool = tools.where((t) => t.index == f.tool).firstOrNull;
+    final label = tool?.displayLabel ?? 'T${f.tool + 1}';
+    final loaded = tool?.filament;
+    if (tool == null) {
+      out.add('The file uses $label, which this printer doesn\'t have.');
+    } else if (tool.loaded == false || loaded == null) {
+      out.add('$label: the file needs ${f.type ?? 'filament'}, but none is loaded.');
+    } else {
+      final typeDiffers = f.type != null &&
+          loaded.type != null &&
+          f.type!.toUpperCase() != loaded.type!.toUpperCase();
+      final colourDiffers = f.colorArgb != null &&
+          loaded.colorArgb != null &&
+          colourDistance(f.colorArgb!, loaded.colorArgb!) > 80;
+      if (typeDiffers) {
+        out.add('$label: the file expects ${f.type}, ${loaded.type} is loaded.');
+      } else if (colourDiffers) {
+        out.add('$label: the loaded colour differs from the file\'s.');
+      }
+    }
+  }
+  return out;
+}
+
+/// Rough RGB distance (0..441); slicer and printer colours rarely match exactly.
+double colourDistance(int a, int b) {
+  int c(int v, int shift) => (v >> shift) & 0xFF;
+  final dr = c(a, 16) - c(b, 16), dg = c(a, 8) - c(b, 8), db = c(a, 0) - c(b, 0);
+  return math.sqrt(dr * dr + dg * dg + db * db);
+}

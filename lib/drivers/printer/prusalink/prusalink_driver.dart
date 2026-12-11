@@ -8,6 +8,7 @@ import '../../../core/config_schema.dart';
 import '../../../core/digest_auth.dart';
 import '../../../core/host_resolver.dart';
 import '../../../core/models.dart';
+import '../../../core/print_files.dart';
 import '../../../core/printer_driver.dart';
 import '../../../core/printer_status.dart';
 import 'prusalink_mapper.dart';
@@ -189,6 +190,15 @@ class PrusaLinkSession implements PrinterSession {
     };
     await _request(command == JobCommand.cancel ? 'DELETE' : 'PUT', path, allow204: true);
   }
+
+  // Not yet (spec §6.3): the capabilities don't offer files.
+  @override
+  Future<List<PrintFile>> listFiles([String folder = '']) =>
+      throw UnsupportedError('Not available for this printer yet');
+
+  @override
+  Future<void> startPrint(PrintFile file) =>
+      throw UnsupportedError('Not available for this printer yet');
 
   @override
   Future<List<CameraConfig>> discoverCameras() async => const [];

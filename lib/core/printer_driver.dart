@@ -1,5 +1,6 @@
 import 'config_schema.dart';
 import 'models.dart';
+import 'print_files.dart';
 import 'printer_status.dart';
 
 /// What a printer type can do; the UI shows or hides things from this.
@@ -14,6 +15,12 @@ enum Capability {
   layerInfo,
   chamberTemp,
   builtInCamera,
+
+  /// Lists the print files stored on the printer.
+  files,
+
+  /// Starts a print from a stored file.
+  startPrint,
 }
 
 /// Job controls (R7). Only offered when the printer has a job and the user
@@ -64,6 +71,13 @@ abstract class PrinterSession {
   /// printers that don't answer commands, once it was sent); throws with a
   /// message for the user if it could not be sent or was refused.
   Future<void> send(JobCommand command);
+
+  /// Files and folders in [folder] ('' for the top), newest first, folders
+  /// first. Throws with a message for the user on failure.
+  Future<List<PrintFile>> listFiles([String folder = '']);
+
+  /// Starts printing [file]. Completes once the printer accepted it.
+  Future<void> startPrint(PrintFile file);
 
   Future<void> dispose();
 }

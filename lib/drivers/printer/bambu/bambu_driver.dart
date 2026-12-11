@@ -5,6 +5,7 @@ import 'dart:math';
 
 import '../../../core/config_schema.dart';
 import '../../../core/models.dart';
+import '../../../core/print_files.dart';
 import '../../../core/printer_driver.dart';
 import '../../../core/printer_status.dart';
 import '../../../core/tls_pin.dart';
@@ -241,6 +242,15 @@ class BambuSession implements PrinterSession {
       }),
     );
   }
+
+  // Not yet (spec §6.3): the capabilities don't offer files.
+  @override
+  Future<List<PrintFile>> listFiles([String folder = '']) =>
+      throw UnsupportedError('Not available for this printer yet');
+
+  @override
+  Future<void> startPrint(PrintFile file) =>
+      throw UnsupportedError('Not available for this printer yet');
 
   @override
   Future<List<CameraConfig>> discoverCameras() async {
