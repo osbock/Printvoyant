@@ -44,7 +44,12 @@ class PrusaLinkDriver implements PrinterDriver {
       ];
 
   @override
-  Set<Capability> get capabilities => const {Capability.thumbnails};
+  Set<Capability> get capabilities => const {
+        Capability.pause,
+        Capability.resume,
+        Capability.cancel,
+        Capability.thumbnails,
+      };
 
   @override
   List<String> get learnedKeys => const [];
@@ -142,15 +147,23 @@ class PrusaLinkSession implements PrinterSession {
     _timer = Timer(delay, _poll);
   }
 
-  Future<http.Response> _get(String path, {bool allow204 = false}) async {
+  Future<http.Response> _get(String path, {bool allow204 = false}) =>
+      _request('GET', path, allow204: allow204);
+
+  Future<http.Response> _request(String method, String path, {bool allow204 = false}) async {
     final uri = _base.replace(path: path);
     Map<String, String> headers() => {
           if (_apiKey.isNotEmpty) 'X-Api-Key': _apiKey,
-          if (_digest?.hasChallenge ?? false) 'Authorization': _digest!.header('GET', path),
+          if (_digest?.hasChallenge ?? false) 'Authorization': _digest!.header(method, path),
         };
-    var r = await _http.get(uri, headers: headers()).timeout(const Duration(seconds: 8));
+    Future<http.Response> go() async {
+      final req = http.Request(method, uri)..headers.addAll(headers());
+      return http.Response.fromStream(await _http.send(req));
+    }
+
+    var r = await go().timeout(const Duration(seconds: 8));
     if (r.statusCode == 401 && _digest != null && _digest!.readChallenge(r.headers['www-authenticate'])) {
-      r = await _http.get(uri, headers: headers()).timeout(const Duration(seconds: 8));
+      r = await go().timeout(const Duration(seconds: 8));
     }
     if (r.statusCode == 401 || r.statusCode == 403) {
       throw _AuthFailed(_apiKey.isEmpty && _digest == null
@@ -158,8 +171,23 @@ class PrusaLinkSession implements PrinterSession {
           : 'PrusaLink did not accept the login');
     }
     if (r.statusCode == 204 && allow204) return r;
+    if (r.statusCode == 409) {
+      throw StateError('The printer refused: not possible in its current state');
+    }
     if (r.statusCode != 200) throw StateError('HTTP ${r.statusCode} for $path');
     return r;
+  }
+
+  @override
+  Future<void> send(JobCommand command) async {
+    final id = _state.job?['id'];
+    if (id == null) throw StateError('No print job on the printer');
+    final path = switch (command) {
+      JobCommand.pause => '/api/v1/job/$id/pause',
+      JobCommand.resume => '/api/v1/job/$id/resume',
+      JobCommand.cancel => '/api/v1/job/$id',
+    };
+    await _request(command == JobCommand.cancel ? 'DELETE' : 'PUT', path, allow204: true);
   }
 
   @override

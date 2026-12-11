@@ -31,6 +31,7 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
   String? _testResult;
   bool? _testOk;
   bool _saving = false;
+  late bool _controls;
 
   /// Settings the printer taught us during Test connection (Bambu serial
   /// and certificate pin).
@@ -51,6 +52,7 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
         (e == null ? null : driverById(e.driverId)) ?? printerDrivers.first;
     _name = TextEditingController(text: e?.name ?? '');
     _cameras = [...?e?.cameras];
+    _controls = e?.controlsEnabled ?? false;
     _cameraSecrets.addAll({
       for (final s in (e?.secrets ?? const <String, String>{}).entries)
         if (s.key.startsWith('camera.')) s.key: s.value,
@@ -95,6 +97,7 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
       }
     }
     settings.addAll(_learned);
+    settings['controls'] = _controls;
     final secrets = <String, String>{};
     for (final f in _driver.configSchema) {
       final text = _fields[f.key]!.text.trim();
@@ -270,7 +273,21 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
                 validator: f.validate,
               ),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Job controls'),
+              subtitle: Text(
+                _driver.id == 'bambu'
+                    ? 'Pause, resume and cancel prints from this phone. '
+                          'Needs Developer Mode on the printer.'
+                    : 'Pause, resume and cancel prints from this phone. '
+                          'Off: monitor only.',
+              ),
+              value: _controls,
+              onChanged: (v) => setState(() => _controls = v),
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Text('Cameras', style: theme.textTheme.titleSmall),

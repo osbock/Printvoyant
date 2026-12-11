@@ -71,7 +71,7 @@ class BambuState {
       'RUNNING' => (layer ?? 1) == 0 ? PrintState.preparing : PrintState.printing,
       'PAUSE' => PrintState.paused,
       'FINISH' => PrintState.finished,
-      'FAILED' => (_int(print['print_error']) ?? 0) != 0 ? PrintState.error : PrintState.cancelled,
+      'FAILED' => _realError ? PrintState.error : PrintState.cancelled,
       _ => PrintState.unknown,
     };
   }
@@ -161,8 +161,16 @@ class BambuState {
     );
   }
 
+  /// Codes the printer sets when a print is cancelled (from the app, the
+  /// screen or the slicer): a normal stop, not an error.
+  static const _cancelCodes = {0x0300400C, 0x0500400E};
+
+  int get _error => _int(print['print_error']) ?? 0;
+  bool get _realError => _error != 0 && !_cancelCodes.contains(_error);
+
   String? _message() {
-    final err = _int(print['print_error']) ?? 0;
+    final err = _error;
+    if (_cancelCodes.contains(err)) return 'Print cancelled';
     if (err != 0) return 'Printer error ${err.toRadixString(16).toUpperCase().padLeft(8, '0')} (see the printer screen)';
     final hms = print['hms'];
     if (hms is List && hms.isNotEmpty) {

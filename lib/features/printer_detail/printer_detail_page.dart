@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/printer_driver.dart';
 import '../../core/printer_status.dart';
 import '../../state/providers.dart';
 import '../../ui/camera_view.dart';
@@ -126,6 +127,8 @@ class _PrinterDetailPageState extends ConsumerState<PrinterDetailPage> {
                 ],
               ),
             ),
+          if (config.controlsEnabled && status.isOnline && status.hasActiveJob)
+            _JobControls(printerId: id, printerName: config.name, status: status),
           if (status.job?.elapsed != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -150,6 +153,162 @@ class _PrinterDetailPageState extends ConsumerState<PrinterDetailPage> {
               title: Text(t.label),
               trailing: Text(formatTemp(t), style: theme.textTheme.titleMedium),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pause / resume and cancel, each behind a confirmation (R7).
+class _JobControls extends ConsumerStatefulWidget {
+  const _JobControls({
+    required this.printerId,
+    required this.printerName,
+    required this.status,
+  });
+  final String printerId;
+  final String printerName;
+  final PrinterStatus status;
+
+  @override
+  ConsumerState<_JobControls> createState() => _JobControlsState();
+}
+
+class _JobControlsState extends ConsumerState<_JobControls> {
+  /// The command being sent, and the state it was sent from: the buttons
+  /// stay disabled until the printer reports a different state.
+  JobCommand? _sending;
+  PrintState? _sentFrom;
+
+  @override
+  void didUpdateWidget(_JobControls old) {
+    super.didUpdateWidget(old);
+    if (_sentFrom != null && widget.status.state != _sentFrom) {
+      _sentFrom = null;
+      _sending = null;
+    }
+  }
+
+  Future<void> _run(JobCommand command) async {
+    final file = widget.status.job?.fileName;
+    final what = file == null || file.isEmpty ? 'the print' : file;
+    final (title, body, action) = switch (command) {
+      JobCommand.pause => (
+        'Pause ${widget.printerName}?',
+        'Pauses $what. The heaters stay on.',
+        'Pause',
+      ),
+      JobCommand.resume => (
+        'Resume ${widget.printerName}?',
+        'Carries on with $what.',
+        'Resume',
+      ),
+      JobCommand.cancel => (
+        'Cancel the print on ${widget.printerName}?',
+        'Stops $what for good. It can\'t be resumed.',
+        'Cancel print',
+      ),
+    };
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Back'),
+          ),
+          FilledButton(
+            style: command == JobCommand.cancel
+                ? FilledButton.styleFrom(
+                    backgroundColor: Theme.of(c).colorScheme.error,
+                    foregroundColor: Theme.of(c).colorScheme.onError,
+                  )
+                : null,
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final session = ref.read(sessionProvider(widget.printerId));
+    if (session == null) return;
+    setState(() {
+      _sending = command;
+      _sentFrom = widget.status.state;
+    });
+    try {
+      await session.send(command);
+      // Give up waiting for a state change after a while, so the buttons
+      // come back if the printer ignored the command.
+      Future<void>.delayed(const Duration(seconds: 20), () {
+        if (mounted && _sending == command) {
+          setState(() {
+            _sending = null;
+            _sentFrom = null;
+          });
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sending = null;
+        _sentFrom = null;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not ${command.name}: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paused = widget.status.state == PrintState.paused;
+    final busy = _sending != null;
+    Widget progress() => const SizedBox.square(
+      dimension: 18,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    );
+    final error = Theme.of(context).colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: paused
+                ? FilledButton.icon(
+                    onPressed: busy ? null : () => _run(JobCommand.resume),
+                    icon: _sending == JobCommand.resume
+                        ? progress()
+                        : const Icon(Icons.play_arrow),
+                    label: const Text('Resume'),
+                  )
+                : FilledButton.tonalIcon(
+                    onPressed: busy ? null : () => _run(JobCommand.pause),
+                    icon: _sending == JobCommand.pause
+                        ? progress()
+                        : const Icon(Icons.pause),
+                    label: const Text('Pause'),
+                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: error,
+                side: BorderSide(
+                  color: busy ? Theme.of(context).disabledColor : error,
+                ),
+              ),
+              onPressed: busy ? null : () => _run(JobCommand.cancel),
+              icon: _sending == JobCommand.cancel
+                  ? progress()
+                  : const Icon(Icons.stop),
+              label: const Text('Cancel'),
+            ),
+          ),
         ],
       ),
     );

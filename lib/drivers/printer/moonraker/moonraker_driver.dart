@@ -55,6 +55,9 @@ class MoonrakerDriver implements PrinterDriver {
 
   @override
   Set<Capability> get capabilities => const {
+        Capability.pause,
+        Capability.resume,
+        Capability.cancel,
         Capability.layerInfo,
         Capability.thumbnails,
         Capability.builtInCamera,
@@ -225,12 +228,15 @@ class MoonrakerSession implements PrinterSession {
     }
   }
 
-  Future<Object?> _call(String method, Map<String, Object?> params) {
+  Future<Object?> _call(String method, Map<String, Object?> params,
+      {Duration timeout = const Duration(seconds: 10)}) {
+    final ws = _ws;
+    if (ws == null) return Future.error(StateError('Not connected to the printer'));
     final id = _nextId++;
     final c = Completer<Object?>();
     _pending[id] = c;
-    _ws!.sink.add(jsonEncode({'jsonrpc': '2.0', 'method': method, 'params': params, 'id': id}));
-    return c.future.timeout(const Duration(seconds: 10), onTimeout: () {
+    ws.sink.add(jsonEncode({'jsonrpc': '2.0', 'method': method, 'params': params, 'id': id}));
+    return c.future.timeout(timeout, onTimeout: () {
       _pending.remove(id);
       throw TimeoutException('$method timed out');
     });
@@ -249,6 +255,27 @@ class MoonrakerSession implements PrinterSession {
       }
     } catch (_) {
       // Metadata is optional (thumbnail, estimate); try again on the next file change.
+    }
+  }
+
+  @override
+  Future<void> send(JobCommand command) async {
+    // Klipper answers once the PAUSE / RESUME / CANCEL_PRINT macro has run.
+    // It queues behind whatever G-code is running (homing, levelling,
+    // heating), so that can take minutes: a slow answer is not a failure,
+    // the next status update shows when it took effect.
+    try {
+      await _call(
+        switch (command) {
+          JobCommand.pause => 'printer.print.pause',
+          JobCommand.resume => 'printer.print.resume',
+          JobCommand.cancel => 'printer.print.cancel',
+        },
+        {},
+        timeout: const Duration(seconds: 15),
+      );
+    } on TimeoutException {
+      // Sent and queued.
     }
   }
 

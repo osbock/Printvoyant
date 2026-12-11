@@ -135,6 +135,10 @@ class PrinterConfig {
 
   String get host => (settings['host'] as String?)?.trim() ?? '';
 
+  /// Pause / resume / cancel are opt-in per printer (spec §8); off means
+  /// monitor-only and the buttons are hidden.
+  bool get controlsEnabled => settings['controls'] == true;
+
   PrinterConfig copyWith({
     String? name,
     Map<String, Object?>? settings,

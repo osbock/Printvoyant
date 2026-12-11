@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-
 import '../../../core/config_schema.dart';
 import '../../../core/models.dart';
 import '../../../core/printer_driver.dart';
@@ -45,6 +44,9 @@ class BambuDriver implements PrinterDriver {
 
   @override
   Set<Capability> get capabilities => const {
+    Capability.pause,
+    Capability.resume,
+    Capability.cancel,
     Capability.layerInfo,
     Capability.builtInCamera,
   };
@@ -71,6 +73,7 @@ class BambuSession implements PrinterSession {
   Timer? _retry;
   Timer? _emitTimer;
   int _attempt = 0;
+  int _sequence = 10;
   bool _disposed = false;
 
   String get _host => config.host;
@@ -212,6 +215,31 @@ class BambuSession implements PrinterSession {
     _attempt++;
     _retry?.cancel();
     _retry = Timer(delay, _connect);
+  }
+
+  @override
+  Future<void> send(JobCommand command) async {
+    final mqtt = _mqtt;
+    final serial = _serial;
+    if (mqtt == null || serial == null) {
+      throw StateError('Not connected to the printer');
+    }
+    // The printer doesn't answer these; the next report shows the new state.
+    // Needs Developer Mode (R11), or the printer ignores them.
+    mqtt.publish(
+      'device/$serial/request',
+      jsonEncode({
+        'print': {
+          'command': switch (command) {
+            JobCommand.pause => 'pause',
+            JobCommand.resume => 'resume',
+            JobCommand.cancel => 'stop',
+          },
+          'param': '',
+          'sequence_id': '${_sequence++}',
+        },
+      }),
+    );
   }
 
   @override

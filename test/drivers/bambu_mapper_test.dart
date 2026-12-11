@@ -97,9 +97,17 @@ void main() {
   test('failed with and without an error', () {
     final s = _idle()..merge({'gcode_state': 'FAILED', 'subtask_name': 'x'});
     expect(s.toStatus().state, PrintState.cancelled);
-    s.merge({'print_error': 0x0300400C});
+    s.merge({'print_error': 0x07008011});
     expect(s.toStatus().state, PrintState.error);
-    expect(s.toStatus().message, contains('0300400C'));
+    expect(s.toStatus().message, contains('07008011'));
+  });
+
+  test('a cancel sets an error code, but it is a cancel', () {
+    for (final code in [0x0300400C, 0x0500400E]) {
+      final s = _idle()..merge({'gcode_state': 'FAILED', 'subtask_name': 'x', 'print_error': code});
+      expect(s.toStatus().state, PrintState.cancelled);
+      expect(s.toStatus().message, 'Print cancelled');
+    }
   });
 
   test('port-6000 frames split across chunks', () {

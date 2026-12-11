@@ -16,6 +16,10 @@ enum Capability {
   builtInCamera,
 }
 
+/// Job controls (R7). Only offered when the printer has a job and the user
+/// turned controls on for that printer.
+enum JobCommand { pause, resume, cancel }
+
 /// A printer type compiled into the app ("class" in the spec, §3.1).
 abstract class PrinterDriver {
   String get id;
@@ -55,6 +59,11 @@ abstract class PrinterSession {
 
   /// Headers needed to load the printer's images (thumbnails).
   Map<String, String> get imageHeaders => const {};
+
+  /// Sends a job command. Completes once the printer accepted it (or, for
+  /// printers that don't answer commands, once it was sent); throws with a
+  /// message for the user if it could not be sent or was refused.
+  Future<void> send(JobCommand command);
 
   Future<void> dispose();
 }

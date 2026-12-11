@@ -142,7 +142,6 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _ageTicker?.cancel();
     _stop();
-    _renderer?.dispose();
     super.dispose();
   }
 
@@ -218,10 +217,23 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
     }
     if (_usingRtc) {
       _usingRtc = false;
-      _renderer?.srcObject = null;
       // WebRTC leaves no frame behind: show a still while paused.
       if (mounted) unawaited(_grabStill());
     }
+    _disposeRenderer();
+  }
+
+  void _disposeRenderer() {
+    final r = _renderer;
+    _renderer = null;
+    if (r == null) return;
+    r.onResize = null;
+    unawaited(() async {
+      try {
+        r.srcObject = null;
+        await r.dispose();
+      } catch (_) {}
+    }());
   }
 
   Future<void> _grabStill() async {
@@ -244,17 +256,21 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
   Future<void> _openRtc(int gen) async {
     final rtc = _rtc = CameraStreamerWebRtc(widget.camera.webrtcUrl!);
     try {
-      var renderer = _renderer;
-      if (renderer == null) {
-        renderer = _renderer = RTCVideoRenderer();
-        await renderer.initialize();
-      }
+      // A fresh renderer per connection: a reused one keeps the old video
+      // size while the new stream's texture starts over, and the picture
+      // comes out stretched with black bars.
+      _disposeRenderer();
+      final renderer = _renderer = RTCVideoRenderer();
+      await renderer.initialize();
       final stream = await rtc.connect();
       if (gen != _generation || !mounted) {
         unawaited(rtc.close());
         return;
       }
       renderer.srcObject = stream;
+      renderer.onResize = () {
+        if (mounted) setState(() {});
+      };
       setState(() {
         _usingRtc = true;
         _phase = _Phase.live;
@@ -433,7 +449,10 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
       case _Phase.live:
         if (_snapshotMode) return _age();
         if (_usingRtc) {
-          return _rtcMbps == null ? 'WebRTC' : 'WebRTC · ${_rate(_rtcMbps!)}';
+          // The resolution shows when the camera changes mode mid-stream.
+          final h = _renderer?.videoHeight ?? 0;
+          final res = h > 0 ? ' · ${h}p' : '';
+          return _rtcMbps == null ? 'WebRTC$res' : 'WebRTC$res · ${_rate(_rtcMbps!)}';
         }
         if (_usingRtsp) {
           return _rtcMbps == null ? 'RTSP' : 'RTSP · ${_rate(_rtcMbps!)}';
