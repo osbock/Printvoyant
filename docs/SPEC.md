@@ -57,6 +57,7 @@ Notes from conversations, newest last. Each later section points back here.
 | R17 | 2026-12-07 | Owner's U1 runs community **paxx12** firmware, not stock. Support both with one driver that detects features; mark paxx12-only findings (§4.1.1). |
 | R18 | 2026-12-07 | Owner confirmed **Developer Mode is on** on the A1 mini (firmware 01.08.01.00). |
 | R19 | 2026-12-11 | Browse the files stored on each printer and start (play) one, where the printer allows it. Part of M3, U1 first (§6.3). Upload, delete and rename are not included. |
+| R20 | 2026-12-11 | Delete files on the printer: select several, then delete after a confirmation (§6.3.1). Save a camera picture to the device's photo gallery with a camera button on the printer screen (not dashboard tiles), with a flash (§5). Both on Android and iOS. |
 
 ---
 
@@ -288,7 +289,19 @@ Camera UI requirements:
   frames dropped client-side otherwise).
 - Full-screen view: pinch-zoom, rotate/flip per camera, landscape.
 - Only stream cameras that are on screen; stop when backgrounded.
-- Save a snapshot to the gallery and share it.
+- **Save a picture to the gallery (R20, done 2026-12-11)**: a camera button
+  on the printer screen's camera and in full screen, not on dashboard
+  tiles. It saves the picture on screen at the camera's resolution
+  (MJPEG and port-6000 frames as sent; RTSP via mpv's screenshot; WebRTC
+  via `captureFrame`, PNG), turned by the camera's flip and rotation, as
+  JPEG named like "X-wing 2026-12-11 19-42-05". The camera area flashes
+  white, a haptic tap, then "Saved to Photos". Uses `gal`. **iOS** asks
+  only to add photos (`NSPhotoLibraryAddUsageDescription`): saving into
+  an album would need full library access, so there is no album.
+  **Android** saves to a "Printvoyant" album (no prompt from Android 10;
+  `WRITE_EXTERNAL_STORAGE` up to API 29). Checked on the iPad simulator
+  with the X1C's RTSPS camera (1168×720). Not yet tried on Android.
+- Sharing a picture: later.
 - Show stream status (connecting, live, fps, error and reason).
 
 ---
@@ -393,6 +406,29 @@ four printers (2026-12-11):
 - **(verify) Bambu**: plate
   choice for multi-plate projects; AMS mapping pre-filled from matching
   slots, editable; bed levelling and timelapse switches.
+
+#### 6.3.1 Deleting files (R20, done 2026-12-11)
+- **Driver**: capability `deleteFiles`; `deleteFile(file)`, files only.
+  - Moonraker: `server.files.delete_file {path: "gcodes/<path>"}`.
+  - PrusaLink: `DELETE /api/v1/files/<storage>/<path>` → 204. 409 "File
+    is busy" when it is being printed, and also while the printer's
+    screen shows the file (it opens a just-uploaded file); the app says
+    to close it there.
+  - Bambu: FTP `DELE` on the control connection. No data connection, so
+    plain Dart works on the X1C too.
+- **Screens**: long-press a file to start selecting; taps then toggle.
+  The bar shows "N selected", Select all and Delete; back or ✕ ends
+  selecting. The confirmation lists the files (first six) and says it
+  can't be undone; Cancel is the default, Delete is red. Files go one
+  at a time with "Deleting X of N…", a summary of any failures, then
+  the list reloads. The file screen has a Delete button too.
+- **Safety**: needs Job controls on, like Print. Folders can't be
+  selected. The current job's file (matched by name without
+  `.gcode`/`.3mf`/`.bgcode`) can't be selected and is checked again
+  just before deleting.
+- **Checked**: throwaway files deleted through the drivers on the U1,
+  MK3.9S, A1 mini and X1C; selecting refused with Job controls off on
+  the iPad simulator. The whole flow in the app not yet tried.
 
 ---
 
