@@ -34,7 +34,7 @@ class BambuFtps {
   String greeting = '';
 
   /// vsFTPd (X1C) wants TLS session reuse on data connections, which
-  /// Dart can't do: use NativeFtps on Android for transfers.
+  /// Dart can't do: use NativeFtps (Android, iOS) for transfers.
   bool get needsSessionReuse => greeting.contains('vsFTPd');
 
   bool _closed = false;

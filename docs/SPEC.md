@@ -373,6 +373,14 @@ four printers (2026-12-11):
     1.5 s. The X1C also has 0-byte `.gcode.3mf` files (failed uploads?),
     which are hidden. Starting from the app works on the X1C too
     (blackwing-topper, AMS slot 1, 2026-12-11).
+  - **X1C on iOS (2026-12-11)**: Apple's TLS can't be told to resume a
+    given session on another port, so `ios/Runner/FtpsSession.swift` uses
+    OpenSSL (`OpenSSL-Universal` pod, 3.6): `SSL_set_session` with the
+    control session, TLS 1.2, pin checked as on Android. Same
+    `printvoyant/ftps` channel. Checked from the Mac against the X1C with
+    `tool/ios_ftps_probe/run.sh x-wing <pin>`: data sessions resumed,
+    LIST of 114 entries in 0.35 s, 64 KB front of a `.3mf` in 0.4 s,
+    wrong pin and wrong code refused.
   - **Inside a `.3mf`** (Bambu Studio / Orca order): plate images first,
     then `Metadata/plate_N.json` (`filament_colors`, `filament_ids` used),
     `project_settings.config` (filament types), then the G-code, whose

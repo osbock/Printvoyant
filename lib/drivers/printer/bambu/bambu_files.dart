@@ -72,7 +72,7 @@ class BambuFiles {
     if (_native != null) return _native;
     if (!ftp.needsSessionReuse) return null;
     if (!NativeFtps.available) {
-      throw StateError("This printer's file server needs a feature only the Android app has");
+      throw StateError("This printer's file server needs a feature only the phone apps have");
     }
     return _native = NativeFtps(host: host, accessCode: accessCode, pin: pin());
   }

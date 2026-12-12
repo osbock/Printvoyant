@@ -4,9 +4,10 @@ import 'package:flutter/services.dart';
 
 import 'bambu_ftps.dart';
 
-/// FTPS through Android's own TLS (android/…/NativeFtps.kt), for servers
-/// that require TLS session reuse on data connections (vsFTPd on the X1C,
-/// spec §6.3). Each call is its own login.
+/// FTPS in native code, for servers that require TLS session reuse on data
+/// connections (vsFTPd on the X1C, spec §6.3): BouncyCastle on Android
+/// (android/…/NativeFtps.kt), OpenSSL on iOS (ios/Runner/FtpsSession.swift).
+/// Each call is its own login.
 class NativeFtps {
   const NativeFtps({required this.host, required this.accessCode, this.pin});
 
@@ -16,7 +17,7 @@ class NativeFtps {
 
   static const _channel = MethodChannel('printvoyant/ftps');
 
-  static bool get available => Platform.isAndroid;
+  static bool get available => Platform.isAndroid || Platform.isIOS;
 
   Map<String, Object?> get _args => {'host': host, 'code': accessCode, 'pin': pin};
 
