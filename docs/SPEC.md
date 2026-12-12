@@ -638,6 +638,19 @@ these rules often, so re-check each item in the Play Console before acting.
       `fastlane/metadata` changelog, kept in the repo).
 - [ ] Staged rollout on Play for production releases.
 
+### macOS (R21)
+Outside the Mac App Store, as a Developer ID signed, notarized `.dmg`
+(set up 2026-12-12). `tool/macos_release.sh` does it all: Flutter release
+build, Xcode archive, export with `macos/ExportOptions.plist`
+(`developer-id`, automatic signing, so Xcode's cloud-managed Developer ID
+certificate: none in the keychain), checks the hardened runtime (on for
+Release and Profile in the Runner target, required for notarization),
+makes `build/macos/dist/Printvoyant-<version>.dmg`, notarizes it with
+`notarytool` and staples the ticket. Notarizing needs a `notarytool`
+keychain profile named `printvoyant`, made once per Mac (see the script).
+The DMG itself is unsigned (the cloud certificate can't sign one);
+notarized and stapled is enough for Gatekeeper.
+
 ## 11. Milestones
 
 | M | Scope | Done when |
