@@ -479,9 +479,10 @@ local first, then remote.
 
 ## 9. Security and privacy
 - Secrets (API keys, access codes, passwords) in `flutter_secure_storage`
-  (Android Keystore / iOS Keychain / macOS login keychain), never in the
-  plain database or exports. macOS uses the login keychain, not the data
-  protection keychain, which needs a provisioned signature (R21).
+  (Android Keystore / iOS Keychain / macOS data protection keychain),
+  never in the plain database or exports. On macOS that keychain needs the
+  `keychain-access-groups` entitlement, so builds are signed with the
+  developer team and a provisioned Mac (R21).
 - TLS: trust-on-first-use certificate pinning per printer for self-signed
   certs; show a warning if the certificate changes.
 - No analytics or third-party network calls by default. Everything stays on

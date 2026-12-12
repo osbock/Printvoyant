@@ -19,11 +19,7 @@ abstract class PrinterRepository {
 
 class FilePrinterRepository implements PrinterRepository {
   FilePrinterRepository({FlutterSecureStorage? secure, Future<Directory> Function()? dir})
-      : _secure = secure ??
-            // The login keychain on macOS: the data protection keychain
-            // needs a keychain-access-groups entitlement, so a provisioned
-            // signature, which a locally signed build doesn't have.
-            const FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false)),
+      : _secure = secure ?? const FlutterSecureStorage(),
         _dir = dir ?? getApplicationSupportDirectory;
 
   final FlutterSecureStorage _secure;
