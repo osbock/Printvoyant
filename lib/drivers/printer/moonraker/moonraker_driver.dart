@@ -305,6 +305,9 @@ class MoonrakerSession implements PrinterSession {
   }
 
   @override
+  Future<PrintFile> fileDetails(PrintFile file) async => file;
+
+  @override
   Future<void> startPrint(PrintFile file) async {
     // Moonraker refuses with an error message if the printer is busy.
     await _call('printer.print.start', {'filename': file.path},

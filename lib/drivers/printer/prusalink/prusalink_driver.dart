@@ -226,6 +226,9 @@ class PrusaLinkSession implements PrinterSession {
   }
 
   @override
+  Future<PrintFile> fileDetails(PrintFile file) async => file;
+
+  @override
   Future<void> startPrint(PrintFile file) async {
     await _ensureBase();
     final storage = await _storagePath();

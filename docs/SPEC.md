@@ -351,9 +351,37 @@ four printers (2026-12-11):
   name (`…_0.2mm_PLA_MK3.9S_17m.bgcode`) when it has that form. The
   listing takes ~1 s for 100 files. Starting a print from the app not yet
   tried on the Prusa.
-- **(verify) Bambu**: FTPS data channel uses the same certificate as MQTT
-  (same pin); whether `project_file` for a file already on the SD card
-  needs its `md5` (else the file must be downloaded to compute it); plate
+- **Bambu FTPS spike (2026-12-11)**:
+  - Port 990 has the same certificate as MQTT on both printers, so the
+    learned pin covers files.
+  - **A1 mini** (server "BBL-P003"): works from Dart (`BambuFtps`). LIST
+    is Unix `ls -l` style (names with spaces), no MLSD, no REST. Stopping
+    a RETR early drops the control connection, so each partial read is
+    its own login (~1 s). Reading the first 48 KB of a `.3mf` takes 1 to
+    2 s. One fixed passive port (2024): one transfer at a time.
+  - **X1C** (vsFTPd 3.0.3): REST works, but the data connection must
+    resume the control connection's TLS session ("522 SSL connection
+    failed: session reuse required"). Its TLS has no extended master
+    secret, so resuming is "legacy resumption", which Dart's TLS, JDK 17
+    and Android's Conscrypt won't do (tried 2026-12-11). **Solved with
+    BouncyCastle** (`bctls-jdk18on` 1.87, MIT-style licence): its low-level
+    client resumes the control session given in `getSessionToResume()`
+    with `allowLegacyResumption()` on. Android only, through a method
+    channel (`NativeFtps.kt`, used when the 220 greeting says vsFTPd); the
+    APK grew 0.4 MB after R8. Checked on the phone: 75 files with images,
+    time, grams and AMS slot colours, each file's front read in 0.4 to
+    1.5 s. The X1C also has 0-byte `.gcode.3mf` files (failed uploads?),
+    which are hidden. Starting a print on the X1C not tried yet.
+  - **Inside a `.3mf`** (Bambu Studio / Orca order): plate images first,
+    then `Metadata/plate_N.json` (`filament_colors`, `filament_ids` used),
+    `project_settings.config` (filament types), then the G-code, whose
+    header has the time and weight; `slice_info.config` (per-plate time,
+    weight, filaments) comes after the G-code. So the first ~40 to 60 KB
+    give thumbnail, colours, types, time and weight without REST.
+- **Answered 2026-12-11**: `project_file` for a file already on the SD
+  card works without `md5` (A1 mini started `ornament_striped` from the
+  app). A1 mini file list, details and start: done.
+- **(verify) Bambu**: plate
   choice for multi-plate projects; AMS mapping pre-filled from matching
   slots, editable; bed levelling and timelapse switches.
 

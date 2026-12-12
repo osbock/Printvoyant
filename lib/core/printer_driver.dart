@@ -76,6 +76,11 @@ abstract class PrinterSession {
   /// first. Throws with a message for the user on failure.
   Future<List<PrintFile>> listFiles([String folder = '']);
 
+  /// [file] with what can only be learned by reading it (Bambu: image,
+  /// time, filaments). Printers whose listing has everything return it as
+  /// it is.
+  Future<PrintFile> fileDetails(PrintFile file);
+
   /// Starts printing [file]. Completes once the printer accepted it.
   Future<void> startPrint(PrintFile file);
 

@@ -1,6 +1,7 @@
 // Print files stored on a printer (spec §6.3).
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'printer_status.dart';
 
@@ -35,6 +36,7 @@ class PrintFile {
     this.filaments = const [],
     this.thumbnailUrl,
     this.previewUrl,
+    this.image,
   });
 
   /// The printer's own path, relative to its file root; what startPrint
@@ -63,6 +65,34 @@ class PrintFile {
 
   /// Largest image, for the file screen.
   final Uri? previewUrl;
+
+  /// The image itself, for printers that don't serve images by URL
+  /// (Bambu: read out of the file).
+  final Uint8List? image;
+
+  PrintFile withDetails({
+    Duration? estimate,
+    double? grams,
+    int? layers,
+    double? height,
+    List<FileFilament>? filaments,
+    Uint8List? image,
+  }) =>
+      PrintFile(
+        path: path,
+        name: name,
+        isFolder: isFolder,
+        size: size,
+        modified: modified,
+        estimate: estimate ?? this.estimate,
+        grams: grams ?? this.grams,
+        layers: layers ?? this.layers,
+        height: height ?? this.height,
+        filaments: filaments ?? this.filaments,
+        thumbnailUrl: thumbnailUrl,
+        previewUrl: previewUrl,
+        image: image ?? this.image,
+      );
 }
 
 /// Differences between what [filaments] expects and what the printer has

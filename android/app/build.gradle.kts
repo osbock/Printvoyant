@@ -51,6 +51,13 @@ android {
         }
     }
 
+    packaging {
+        resources {
+            // BouncyCastle's three jars each carry these.
+            pickFirsts += setOf("META-INF/LICENSE.md", "META-INF/LICENSE.txt", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = if (hasReleaseKey) {
@@ -71,4 +78,11 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // TLS for Bambu X1/P1 file access: their vsFTPd requires data
+    // connections to resume the control session, which needs legacy
+    // (non-EMS) resumption that only BouncyCastle lets us allow (spec §6.3).
+    implementation("org.bouncycastle:bctls-jdk18on:1.87")
 }

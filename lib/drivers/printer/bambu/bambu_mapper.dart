@@ -37,6 +37,9 @@ class BambuState {
 
   bool get hasReport => print.containsKey('gcode_state');
 
+  /// An AMS (or AMS lite) is attached.
+  bool get hasAms => ((print['ams'] as Map?)?['ams'] as List?)?.isNotEmpty ?? false;
+
   /// A1, A1 mini, P1P and P1S have no chamber sensor; they report a dummy.
   bool get hasChamberSensor {
     final m = (model ?? '').toUpperCase();

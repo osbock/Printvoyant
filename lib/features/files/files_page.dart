@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -119,7 +120,13 @@ class _FilesPageState extends ConsumerState<FilesPage> {
                   );
                 }
                 final f = shown[i - 1];
-                return _FileTile(file: f, headers: headers, onTap: () => _open(f));
+                return _FileTile(
+                  key: ValueKey(f.path),
+                  printerId: widget.printerId,
+                  file: f,
+                  headers: headers,
+                  onTap: () => _open(f),
+                );
               },
             ),
           );
@@ -129,14 +136,44 @@ class _FilesPageState extends ConsumerState<FilesPage> {
   }
 }
 
-class _FileTile extends StatelessWidget {
-  const _FileTile({required this.file, required this.headers, required this.onTap});
+/// Whether the listing lacks what only reading the file gives (Bambu).
+bool _needsDetails(PrintFile f) => !f.isFolder && f.image == null && f.thumbnailUrl == null;
+
+class _FileTile extends ConsumerStatefulWidget {
+  const _FileTile({
+    super.key,
+    required this.printerId,
+    required this.file,
+    required this.headers,
+    required this.onTap,
+  });
+  final String printerId;
   final PrintFile file;
   final Map<String, String>? headers;
   final VoidCallback onTap;
 
   @override
+  ConsumerState<_FileTile> createState() => _FileTileState();
+}
+
+class _FileTileState extends ConsumerState<_FileTile> {
+  late PrintFile file = widget.file;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_needsDetails(file)) {
+      // One at a time and cached by the driver; fine to ask for each tile.
+      ref.read(sessionProvider(widget.printerId))?.fileDetails(file).then((f) {
+        if (mounted) setState(() => file = f);
+      }, onError: (_) {});
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final headers = widget.headers;
+    final onTap = widget.onTap;
     final theme = Theme.of(context);
     if (file.isFolder) {
       return ListTile(
@@ -152,7 +189,7 @@ class _FileTile extends StatelessWidget {
       if (file.modified != null) formatAgo(file.modified!),
     ];
     return ListTile(
-      leading: _Thumb(url: file.thumbnailUrl, headers: headers, size: 56),
+      leading: _Thumb(url: file.thumbnailUrl, bytes: file.image, headers: headers, size: 56),
       title: Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Row(
         children: [
@@ -186,6 +223,27 @@ class FileDetailPage extends ConsumerStatefulWidget {
 
 class _FileDetailPageState extends ConsumerState<FileDetailPage> {
   bool _starting = false;
+  late PrintFile _file = widget.file;
+  late bool _loading = _needsDetails(widget.file);
+
+  @override
+  void initState() {
+    super.initState();
+    if (_loading) {
+      ref.read(sessionProvider(widget.printerId))?.fileDetails(widget.file).then(
+        (f) {
+          if (!mounted) return;
+          setState(() {
+            _file = f;
+            _loading = false;
+          });
+        },
+        onError: (_) {
+          if (mounted) setState(() => _loading = false);
+        },
+      );
+    }
+  }
 
   static const _canStartFrom = {
     PrintState.idle,
@@ -194,7 +252,7 @@ class _FileDetailPageState extends ConsumerState<FileDetailPage> {
   };
 
   Future<void> _print(String printerName, PrinterStatus status) async {
-    final file = widget.file;
+    final file = _file;
     final warnings = filamentWarnings(file.filaments, status.tools);
     final ok = await showDialog<bool>(
       context: context,
@@ -216,7 +274,7 @@ class _FileDetailPageState extends ConsumerState<FileDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final file = widget.file;
+    final file = _file;
     final config = ref.watch(printerConfigProvider(widget.printerId));
     final session = ref.watch(sessionProvider(widget.printerId));
     final status = ref.watch(statusProvider(widget.printerId)).value ?? const PrinterStatus.connecting();
@@ -244,8 +302,9 @@ class _FileDetailPageState extends ConsumerState<FileDetailPage> {
             color: theme.colorScheme.surfaceContainerHighest,
             height: 260,
             alignment: Alignment.center,
-            child: _Thumb(url: file.previewUrl, headers: session?.imageHeaders, size: 240),
+            child: _Thumb(url: file.previewUrl, bytes: file.image, headers: session?.imageHeaders, size: 240),
           ),
+          if (_loading) const LinearProgressIndicator(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text(file.name, style: theme.textTheme.titleMedium),
@@ -275,7 +334,7 @@ class _FileDetailPageState extends ConsumerState<FileDetailPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: FilledButton.icon(
-                onPressed: why != null || _starting
+                onPressed: why != null || _starting || _loading
                     ? null
                     : () => _print(config?.name ?? 'the printer', status),
                 icon: _starting
@@ -410,8 +469,9 @@ class _Fact extends StatelessWidget {
 }
 
 class _Thumb extends StatelessWidget {
-  const _Thumb({required this.url, required this.headers, required this.size});
+  const _Thumb({required this.url, this.bytes, required this.headers, required this.size});
   final Uri? url;
+  final Uint8List? bytes;
   final Map<String, String>? headers;
   final double size;
 
@@ -421,6 +481,19 @@ class _Thumb extends StatelessWidget {
       dimension: size,
       child: Icon(Icons.insert_drive_file_outlined, size: size / 2, color: Theme.of(context).colorScheme.outline),
     );
+    if (bytes != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.memory(
+          bytes!,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => placeholder,
+        ),
+      );
+    }
     if (url == null) return placeholder;
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),

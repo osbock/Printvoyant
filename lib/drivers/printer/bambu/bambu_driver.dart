@@ -9,6 +9,7 @@ import '../../../core/print_files.dart';
 import '../../../core/printer_driver.dart';
 import '../../../core/printer_status.dart';
 import '../../../core/tls_pin.dart';
+import 'bambu_files.dart';
 import 'bambu_mapper.dart';
 import 'mini_mqtt.dart';
 
@@ -48,6 +49,8 @@ class BambuDriver implements PrinterDriver {
     Capability.pause,
     Capability.resume,
     Capability.cancel,
+    Capability.files,
+    Capability.startPrint,
     Capability.layerInfo,
     Capability.builtInCamera,
   };
@@ -69,6 +72,12 @@ class BambuSession implements PrinterSession {
   final _state = BambuState();
   PrinterStatus _current = const PrinterStatus.connecting();
   final Map<String, Object?> _learned = {};
+
+  /// Every `print` message, for commands that wait for the printer's answer.
+  final _printMessages = StreamController<Map<String, Object?>>.broadcast();
+  BambuFiles? _filesStore;
+  BambuFiles get _files =>
+      _filesStore ??= BambuFiles(host: _host, accessCode: _code, pin: () => _pin);
 
   MiniMqtt? _mqtt;
   Timer? _retry;
@@ -189,6 +198,7 @@ class BambuSession implements PrinterSession {
     if (msg is! Map) return;
     final print = msg['print'];
     if (print is Map) {
+      if (!_printMessages.isClosed) _printMessages.add(print.cast<String, Object?>());
       _state.merge(print.cast<String, Object?>());
       _scheduleEmit();
     }
@@ -243,14 +253,53 @@ class BambuSession implements PrinterSession {
     );
   }
 
-  // Not yet (spec §6.3): the capabilities don't offer files.
   @override
-  Future<List<PrintFile>> listFiles([String folder = '']) =>
-      throw UnsupportedError('Not available for this printer yet');
+  Future<List<PrintFile>> listFiles([String folder = '']) => _files.list(folder);
 
   @override
-  Future<void> startPrint(PrintFile file) =>
-      throw UnsupportedError('Not available for this printer yet');
+  Future<PrintFile> fileDetails(PrintFile file) => _files.details(file);
+
+  @override
+  Future<void> startPrint(PrintFile file) async {
+    final mqtt = _mqtt;
+    final serial = _serial;
+    if (mqtt == null || serial == null) {
+      throw StateError('Not connected to the printer');
+    }
+    var f = file;
+    if (f.path.toLowerCase().endsWith('.3mf') && f.filaments.isEmpty) {
+      f = await fileDetails(f); // which filaments, for the AMS mapping
+    }
+    final tools = f.filaments.map((x) => x.tool);
+    final seq = '${_sequence++}';
+    final answer = _printMessages.stream
+        .where((m) =>
+            (m['command'] == 'project_file' || m['command'] == 'gcode_file') &&
+                m['sequence_id'] == seq ||
+            m['gcode_state'] == 'PREPARE' ||
+            m['gcode_state'] == 'RUNNING')
+        .first
+        .timeout(const Duration(seconds: 20));
+    mqtt.publish(
+      'device/$serial/request',
+      jsonEncode(startCommand(
+        f,
+        useAms: _state.hasAms,
+        projectFilaments: tools.isEmpty ? 1 : tools.reduce(max) + 1,
+        sequenceId: seq,
+      )),
+    );
+    final Map<String, Object?> m;
+    try {
+      m = await answer;
+    } on TimeoutException {
+      return; // sent; the printer may still start (status will show it)
+    }
+    final result = '${m['result'] ?? ''}'.toLowerCase();
+    if (result.isNotEmpty && result != 'success') {
+      throw StateError('The printer refused: ${m['reason'] ?? m['result']}');
+    }
+  }
 
   @override
   Future<List<CameraConfig>> discoverCameras() async {
@@ -299,6 +348,8 @@ class BambuSession implements PrinterSession {
     final m = _mqtt;
     _mqtt = null;
     await m?.close();
+    await _filesStore?.close();
+    await _printMessages.close();
     await _controller.close();
   }
 }
