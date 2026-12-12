@@ -6,10 +6,20 @@ Building for iOS or macOS needs Xcode and CocoaPods (`brew install cocoapods`).
 On a Mac: `flutter run -d macos`; `tool/macos_release.sh` makes a signed,
 notarized `.dmg` for other Macs (needs the developer team, see the script).
 
-Status: early (v0.0.2). Works with Klipper (Moonraker), Prusa (PrusaLink) and
+Status: early (v0.0.4). Works with Klipper (Moonraker), Prusa (PrusaLink) and
 Bambu Lab (LAN mode) printers: live status, cameras, job controls, browsing
 the printer's files and starting prints. Not yet: background monitoring and
 notifications. See the [spec](docs/SPEC.md).
+
+## Screenshots
+
+| Overview | Printer | Files | File details |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/01-overview.png" width="200" alt="Overview of all printers with live cameras"> | <img src="docs/screenshots/03-printer-x1c.png" width="200" alt="A Bambu Lab X1C: camera, filament slots and temperatures"> | <img src="docs/screenshots/04-files.png" width="200" alt="Files on the printer, with thumbnails"> | <img src="docs/screenshots/05-file-details.png" width="200" alt="A file's details and the Print button"> |
+
+| More printers | Add printer | Printer types |
+| --- | --- | --- |
+| <img src="docs/screenshots/02-overview-more.png" width="200" alt="Overview, scrolled to more printers"> | <img src="docs/screenshots/06-add-printer.png" width="200" alt="The add printer form"> | <img src="docs/screenshots/07-add-printer-types.png" width="200" alt="Printer types: Klipper, Bambu Lab, Prusa"> |
 
 ## License
 
