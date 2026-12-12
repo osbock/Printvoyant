@@ -65,6 +65,9 @@ class BambuDriver implements PrinterDriver {
 
 class BambuSession implements PrinterSession {
   BambuSession(this.config) {
+    // The model learned last time, so the camera choice (port 6000 or
+    // RTSPS) doesn't depend on get_version answering within 5 s.
+    _state.model = config.settings['model'] as String?;
     unawaited(_connect());
   }
 
