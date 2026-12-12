@@ -72,6 +72,10 @@ final camerasProvider =
   final session = ref.watch(sessionProvider(id));
   final config = ref.watch(printerConfigProvider(id));
   if (session == null || config == null) return const [];
+  // Ask again whenever the printer comes online: a lookup made while it was
+  // unreachable (asleep, or macOS still asking for Local Network access)
+  // finds nothing, and would otherwise stay empty.
+  ref.watch(statusProvider(id).select((s) => s.value?.connection == PrinterConnection.online));
   final found = await session.discoverCameras();
   return [
     ...found,
