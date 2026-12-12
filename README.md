@@ -1,8 +1,9 @@
 # Printvoyant
 App for remote print monitoring: watch your 3D printers, their jobs and their
-cameras from your phone or tablet. Flutter, for Android and iOS.
+cameras from your phone, tablet or Mac. Flutter, for Android, iOS and macOS.
 
-Building for iOS needs Xcode and CocoaPods (`brew install cocoapods`).
+Building for iOS or macOS needs Xcode and CocoaPods (`brew install cocoapods`).
+On a Mac: `flutter run -d macos`.
 
 Status: early (v0.0.2). Works with Klipper (Moonraker), Prusa (PrusaLink) and
 Bambu Lab (LAN mode) printers: live status, cameras, job controls, browsing

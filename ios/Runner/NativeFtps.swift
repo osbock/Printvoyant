@@ -1,7 +1,12 @@
+#if os(macOS)
+import FlutterMacOS
+#else
 import Flutter
+#endif
 import Foundation
 
-/// The `printvoyant/ftps` method channel (lib/…/native_ftps.dart) on iOS,
+/// The `printvoyant/ftps` method channel (lib/…/native_ftps.dart) on iOS
+/// and macOS (the macOS target compiles this file and FtpsSession.swift),
 /// as android/…/NativeFtps.kt does it: each call is its own login, run one
 /// at a time off the main thread.
 final class NativeFtps {

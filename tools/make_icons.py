@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Android and iOS app icons from docs/printvoyant-icon-large.png.
+"""Android, iOS and macOS app icons from docs/printvoyant-icon-large.png.
 
 - Adaptive icon (Android 8+): a full-bleed layer made from the tile's
   inside, with the artwork scaled into the safe zone (a 66 dp circle of
@@ -7,6 +7,8 @@
 - Legacy icons (Android 7): the rounded tile itself.
 - iOS: one opaque 1024 px square (Xcode makes the other sizes), cut from
   the full-bleed layer like the Play Store icon; iOS rounds the corners.
+- macOS: the rounded tile itself, 824 px inside a clear 1024 px square
+  (Apple's icon grid), at every size flutter create's Contents.json names.
 
 Usage: python3 tools/make_icons.py
 """
@@ -19,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs/printvoyant-icon-large.png"
 RES = ROOT / "android/app/src/main/res"
 IOS_ICONS = ROOT / "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+MAC_ICONS = ROOT / "macos/Runner/Assets.xcassets/AppIcon.appiconset"
 
 DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
@@ -105,4 +108,11 @@ square_icon(1024).convert("RGB").save(IOS_ICONS / "AppIcon-1024.png", optimize=T
     "images": [{"filename": "AppIcon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
     "info": {"author": "xcode", "version": 1},
 }, indent=2) + "\n")
+# macOS: no system mask, so the icon brings its own shape and margin.
+mac = Image.new("RGBA", (1024, 1024))
+mac_tile = tile.resize((824, 824), Image.LANCZOS)
+mac.paste(mac_tile, (100, 100), mac_tile)
+for px in (16, 32, 64, 128, 256, 512, 1024):
+    mac.resize((px, px), Image.LANCZOS).save(MAC_ICONS / f"app_icon_{px}.png", optimize=True)
+
 print("background colour", f"#{r:02X}{g:02X}{b:02X}")

@@ -6,7 +6,7 @@ import 'bambu_ftps.dart';
 
 /// FTPS in native code, for servers that require TLS session reuse on data
 /// connections (vsFTPd on the X1C, spec §6.3): BouncyCastle on Android
-/// (android/…/NativeFtps.kt), OpenSSL on iOS (ios/Runner/FtpsSession.swift).
+/// (android/…/NativeFtps.kt), OpenSSL on iOS and macOS (ios/Runner/FtpsSession.swift).
 /// Each call is its own login.
 class NativeFtps {
   const NativeFtps({required this.host, required this.accessCode, this.pin});
@@ -17,7 +17,7 @@ class NativeFtps {
 
   static const _channel = MethodChannel('printvoyant/ftps');
 
-  static bool get available => Platform.isAndroid || Platform.isIOS;
+  static bool get available => Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
 
   Map<String, Object?> get _args => {'host': host, 'code': accessCode, 'pin': pin};
 

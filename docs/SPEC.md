@@ -58,6 +58,7 @@ Notes from conversations, newest last. Each later section points back here.
 | R18 | 2026-12-07 | Owner confirmed **Developer Mode is on** on the A1 mini (firmware 01.08.01.00). |
 | R19 | 2026-12-11 | Browse the files stored on each printer and start (play) one, where the printer allows it. Part of M3, U1 first (§6.3). Upload, delete and rename are not included. |
 | R20 | 2026-12-11 | Delete files on the printer: select several, then delete after a confirmation (§6.3.1). Save a camera picture to the device's photo gallery with a camera button on the printer screen (not dashboard tiles), with a flash (§5). Both on Android and iOS. |
+| R21 | 2026-12-12 | A macOS version of the app (same features as iOS; §6.3 FTPS and §9 secrets notes cover the differences). |
 
 ---
 
@@ -394,6 +395,10 @@ four printers (2026-12-11):
     `tool/ios_ftps_probe/run.sh x-wing <pin>`: data sessions resumed,
     LIST of 114 entries in 0.35 s, 64 KB front of a `.3mf` in 0.4 s,
     wrong pin and wrong code refused.
+  - **macOS (R21, 2026-12-12)**: the macOS target compiles the same two
+    Swift files from `ios/Runner/` (`NativeFtps.swift` imports
+    `FlutterMacOS` there) with the same pod, registered in
+    `macos/Runner/MainFlutterWindow.swift`.
   - **Inside a `.3mf`** (Bambu Studio / Orca order): plate images first,
     then `Metadata/plate_N.json` (`filament_colors`, `filament_ids` used),
     `project_settings.config` (filament types), then the G-code, whose
@@ -474,7 +479,9 @@ local first, then remote.
 
 ## 9. Security and privacy
 - Secrets (API keys, access codes, passwords) in `flutter_secure_storage`
-  (Android Keystore / iOS Keychain), never in the plain database or exports.
+  (Android Keystore / iOS Keychain / macOS login keychain), never in the
+  plain database or exports. macOS uses the login keychain, not the data
+  protection keychain, which needs a provisioned signature (R21).
 - TLS: trust-on-first-use certificate pinning per printer for self-signed
   certs; show a warning if the certificate changes.
 - No analytics or third-party network calls by default. Everything stays on

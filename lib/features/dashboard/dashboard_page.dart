@@ -78,7 +78,7 @@ class _EmptyState extends StatelessWidget {
               Text('No printers yet', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
               const Text(
-                'Add a printer to watch its jobs and camera. Your phone needs to reach '
+                'Add a printer to watch its jobs and camera. This device needs to reach '
                 'the printer: the same Wi-Fi, or a VPN such as Tailscale when you are away.',
                 textAlign: TextAlign.center,
               ),
