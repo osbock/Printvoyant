@@ -52,6 +52,7 @@ class PrusaLinkDriver implements PrinterDriver {
         Capability.cancel,
         Capability.files,
         Capability.startPrint,
+        Capability.deleteFiles,
         Capability.thumbnails,
       };
 
@@ -234,6 +235,22 @@ class PrusaLinkSession implements PrinterSession {
     final storage = await _storagePath();
     // 409 (printer busy) becomes a clear message in _request.
     await _request('POST', '/api/v1/files/$storage/${_encode(file.path)}', allow204: true);
+  }
+
+  @override
+  Future<void> deleteFile(PrintFile file) async {
+    if (file.isFolder) throw StateError('Folders can\'t be deleted from here');
+    await _ensureBase();
+    final storage = await _storagePath();
+    try {
+      await _request('DELETE', '/api/v1/files/$storage/${_encode(file.path)}',
+          allow204: true, timeout: const Duration(seconds: 30));
+    } on StateError catch (e) {
+      // 409 "File is busy": being printed, or open on the printer's screen
+      // (it shows a just-uploaded file until someone closes the preview).
+      if (!e.message.contains('refused')) rethrow;
+      throw StateError('The printer is using this file. If its screen shows the file, close it there, then try again.');
+    }
   }
 
   static String _encode(String path) =>

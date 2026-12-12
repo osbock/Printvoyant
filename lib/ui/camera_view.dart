@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../core/camera_capture.dart';
 import '../core/models.dart';
 import '../core/tls_pin.dart';
 import '../drivers/camera/camera_streamer_webrtc.dart';
@@ -33,19 +37,25 @@ class CameraView extends StatefulWidget {
     required this.camera,
     this.mode = CameraMode.live,
     this.onFullscreen,
+    this.captureLabel,
     this.tileInterval = const Duration(seconds: 5),
   });
 
   final CameraConfig camera;
   final CameraMode mode;
   final VoidCallback? onFullscreen;
+
+  /// When set, a camera button saves the picture to the photo gallery,
+  /// named after this (the printer's name).
+  final String? captureLabel;
   final Duration tileInterval;
 
   @override
   State<CameraView> createState() => _CameraViewState();
 }
 
-class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
+class _CameraViewState extends State<CameraView>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late bool _playing = !widget.camera.startPaused;
   bool _routeCurrent = true;
   bool _appResumed = true;
@@ -80,6 +90,14 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
   int _generation = 0;
 
   bool get _shouldRun => _playing && _routeCurrent && _appResumed;
+
+  // Saving a picture: the white flash fades out as this runs to 1.
+  late final AnimationController _flash = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 250),
+    value: 1,
+  );
+  bool _capturing = false;
 
   bool get _wantRtc =>
       widget.mode == CameraMode.live &&
@@ -141,8 +159,58 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ageTicker?.cancel();
+    _flash.dispose();
     _stop();
     super.dispose();
+  }
+
+  /// The picture on screen at full resolution, as the camera sent it.
+  Future<Uint8List?> _grabPicture() async {
+    final stream = _renderer?.srcObject;
+    if (_usingRtc && stream != null) {
+      final tracks = stream.getVideoTracks();
+      if (tracks.isNotEmpty) return (await tracks.first.captureFrame()).asUint8List();
+    }
+    final player = _player;
+    if (_usingRtsp && player != null) return player.screenshot(format: 'image/jpeg');
+    return _frame;
+  }
+
+  /// Saves the picture to the gallery, with a flash (spec §5).
+  Future<void> _capture() async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    void say(String text) => messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+    if (_capturing) return;
+    if (_phase != _Phase.live) {
+      say('Start the video to take a picture.');
+      return;
+    }
+    setState(() => _capturing = true);
+    try {
+      final picture = await _grabPicture();
+      if (picture == null || picture.isEmpty) throw StateError('No picture yet');
+      unawaited(_flash.forward(from: 0));
+      unawaited(HapticFeedback.mediumImpact());
+      final jpeg = await compute(orientedJpeg, (picture, widget.camera));
+      await Gal.putImageBytes(
+        jpeg,
+        // An album on iOS needs full access to the photo library; saving
+        // only needs permission to add photos.
+        album: Platform.isAndroid ? captureAlbum : null,
+        name: captureName(widget.captureLabel ?? widget.camera.name, DateTime.now()),
+      );
+      say('Saved to Photos');
+    } on GalException catch (e) {
+      say(e.type == GalExceptionType.permissionDenied
+          ? 'Printvoyant may not add photos. Allow it in Settings, then try again.'
+          : 'Could not save the picture: ${e.type.message}');
+    } catch (e) {
+      say('Could not take a picture: ${'$e'.replaceFirst('Bad state: ', '')}');
+    } finally {
+      if (mounted) setState(() => _capturing = false);
+    }
   }
 
   void _sync() {
@@ -566,6 +634,14 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
                     child: _OverlayLabel(_label(), small: small),
                   ),
                 ),
+                if (widget.captureLabel != null && !small) ...[
+                  _OverlayButton(
+                    icon: Icons.photo_camera_outlined,
+                    tooltip: 'Save picture to Photos',
+                    onPressed: _capture,
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 if (widget.onFullscreen != null)
                   _OverlayButton(
                     icon: Icons.fullscreen_rounded,
@@ -576,6 +652,13 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver {
               ],
             ),
           ),
+          if (widget.captureLabel != null)
+            IgnorePointer(
+              child: FadeTransition(
+                opacity: ReverseAnimation(_flash),
+                child: const ColoredBox(color: Colors.white),
+              ),
+            ),
         ],
       ),
     );
@@ -637,8 +720,11 @@ class _OverlayLabel extends StatelessWidget {
 
 /// Full-screen camera with pinch-zoom; any orientation.
 class CameraFullscreenPage extends StatefulWidget {
-  const CameraFullscreenPage({super.key, required this.camera});
+  const CameraFullscreenPage({super.key, required this.camera, this.captureLabel});
   final CameraConfig camera;
+
+  /// See [CameraView.captureLabel].
+  final String? captureLabel;
 
   @override
   State<CameraFullscreenPage> createState() => _CameraFullscreenPageState();
@@ -664,7 +750,7 @@ class _CameraFullscreenPageState extends State<CameraFullscreenPage> {
       children: [
         InteractiveViewer(
           maxScale: 5,
-          child: CameraView(camera: widget.camera),
+          child: CameraView(camera: widget.camera, captureLabel: widget.captureLabel),
         ),
         SafeArea(
           child: Align(

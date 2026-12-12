@@ -86,9 +86,10 @@ class _PrinterDetailPageState extends ConsumerState<PrinterDetailPage> {
               child: CameraView(
                 key: ValueKey(cameras[camIndex].id),
                 camera: cameras[camIndex],
+                captureLabel: config.name,
                 onFullscreen: () => Navigator.of(context).push(MaterialPageRoute(
                     fullscreenDialog: true,
-                    builder: (_) => CameraFullscreenPage(camera: cameras[camIndex]))),
+                    builder: (_) => CameraFullscreenPage(camera: cameras[camIndex], captureLabel: config.name))),
               ),
             ),
             if (cameras.length > 1)

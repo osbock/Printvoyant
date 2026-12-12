@@ -62,6 +62,7 @@ class MoonrakerDriver implements PrinterDriver {
         Capability.cancel,
         Capability.files,
         Capability.startPrint,
+        Capability.deleteFiles,
         Capability.layerInfo,
         Capability.thumbnails,
         Capability.builtInCamera,
@@ -311,6 +312,13 @@ class MoonrakerSession implements PrinterSession {
   Future<void> startPrint(PrintFile file) async {
     // Moonraker refuses with an error message if the printer is busy.
     await _call('printer.print.start', {'filename': file.path},
+        timeout: const Duration(seconds: 30));
+  }
+
+  @override
+  Future<void> deleteFile(PrintFile file) async {
+    if (file.isFolder) throw StateError('Folders can\'t be deleted from here');
+    await _call('server.files.delete_file', {'path': 'gcodes/${file.path}'},
         timeout: const Duration(seconds: 30));
   }
 

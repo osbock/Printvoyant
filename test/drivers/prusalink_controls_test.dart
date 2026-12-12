@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:printvoyant/core/models.dart';
+import 'package:printvoyant/core/print_files.dart';
 import 'package:printvoyant/core/printer_driver.dart';
 import 'package:printvoyant/drivers/printer/prusalink/prusalink_driver.dart';
 
@@ -78,6 +79,32 @@ void main() {
     await expectLater(
       session.send(JobCommand.resume),
       throwsA(predicate((e) => '$e'.contains('refused'))),
+    );
+    await session.dispose();
+  });
+
+  test('delete goes to the file on the storage, and 409 says why', () async {
+    final sent = <String>[];
+    final client = MockClient((r) async {
+      if (r.url.path == '/api/v1/storage') {
+        return http.Response(jsonEncode({'storage_list': [{'path': '/usb/', 'available': true}]}), 200);
+      }
+      if (r.method == 'DELETE') {
+        sent.add('${r.method} ${r.url.path}');
+        return r.url.path.contains('busy') ? http.Response('', 409) : http.Response('', 204);
+      }
+      return http.Response(jsonEncode({'printer': {'state': 'IDLE'}}), 200);
+    });
+    final session = PrusaLinkSession(
+      const PrinterConfig(id: 'p', name: 'Prusa', driverId: 'prusalink', settings: {'host': '10.0.0.5'}),
+      client: client,
+    );
+    await session.status.first;
+    await session.deleteFile(const PrintFile(path: 'parts/my box.bgcode', name: 'my box.bgcode'));
+    expect(sent, ['DELETE /api/v1/files/usb/parts/my%20box.bgcode']);
+    await expectLater(
+      session.deleteFile(const PrintFile(path: 'busy.bgcode', name: 'busy.bgcode')),
+      throwsA(predicate((e) => '$e'.contains('using this file'))),
     );
     await session.dispose();
   });

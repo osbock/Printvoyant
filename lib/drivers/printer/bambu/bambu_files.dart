@@ -103,6 +103,16 @@ class BambuFiles {
     return f;
   }
 
+  /// Deletes [file]. DELE needs no data connection, so this works over
+  /// Dart's FTPS on every model, the X1C included.
+  Future<void> delete(PrintFile file) {
+    if (file.isFolder) return Future.error(StateError('Folders can\'t be deleted from here'));
+    return _serial((ftp) async {
+      await ftp.delete(file.path);
+      _details.removeWhere((key, _) => key.startsWith('${file.path}|'));
+    });
+  }
+
   Future<void> close() async {
     await _ftp?.close();
     _ftp = null;

@@ -51,6 +51,7 @@ class BambuDriver implements PrinterDriver {
     Capability.cancel,
     Capability.files,
     Capability.startPrint,
+    Capability.deleteFiles,
     Capability.layerInfo,
     Capability.builtInCamera,
   };
@@ -258,6 +259,9 @@ class BambuSession implements PrinterSession {
 
   @override
   Future<PrintFile> fileDetails(PrintFile file) => _files.details(file);
+
+  @override
+  Future<void> deleteFile(PrintFile file) => _files.delete(file);
 
   @override
   Future<void> startPrint(PrintFile file) async {

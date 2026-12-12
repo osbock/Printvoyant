@@ -116,6 +116,12 @@ class BambuFtps {
         return buf.takeBytes();
       });
 
+  /// Deletes the file at [path].
+  Future<void> delete(String path) => _serial(() async {
+        final r = await _command('DELE ${path.startsWith('/') ? path : '/$path'}');
+        if (r.code != 250) throw FtpError(r);
+      });
+
   Future<void> close() async {
     try {
       await _serial(() async {

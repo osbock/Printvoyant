@@ -21,6 +21,9 @@ enum Capability {
 
   /// Starts a print from a stored file.
   startPrint,
+
+  /// Deletes stored files.
+  deleteFiles,
 }
 
 /// Job controls (R7). Only offered when the printer has a job and the user
@@ -83,6 +86,10 @@ abstract class PrinterSession {
 
   /// Starts printing [file]. Completes once the printer accepted it.
   Future<void> startPrint(PrintFile file);
+
+  /// Deletes [file] (not a folder) from the printer. Completes once it is
+  /// gone; throws with a message for the user if the printer refused.
+  Future<void> deleteFile(PrintFile file);
 
   Future<void> dispose();
 }

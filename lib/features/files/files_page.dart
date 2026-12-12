@@ -1,14 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/file_delete.dart';
 import '../../core/print_files.dart';
 import '../../core/printer_driver.dart';
 import '../../core/printer_status.dart';
 import '../../state/providers.dart';
 import '../../ui/format.dart';
 
-/// Files stored on a printer, one folder at a time (spec §6.3).
+/// How a file or folder screen ended, for the screen below it.
+enum FileOutcome { started, deleted }
+
+/// Files stored on a printer, one folder at a time (spec §6.3). A long
+/// press starts selecting files to delete.
 class FilesPage extends ConsumerStatefulWidget {
   const FilesPage({super.key, required this.printerId, this.folder = ''});
   final String printerId;
@@ -22,6 +29,13 @@ class _FilesPageState extends ConsumerState<FilesPage> {
   late Future<List<PrintFile>> _files;
   final _search = TextEditingController();
   String _query = '';
+
+  /// Files picked for deleting, by path.
+  final _selected = <String, PrintFile>{};
+  bool get _selecting => _selected.isNotEmpty;
+
+  /// The files on screen, for Select all.
+  List<PrintFile> _shown = const [];
 
   @override
   void initState() {
@@ -48,25 +62,136 @@ class _FilesPageState extends ConsumerState<FilesPage> {
   }
 
   Future<void> _open(PrintFile file) async {
-    final started = await Navigator.of(context).push<bool>(
+    final outcome = await Navigator.of(context).push<FileOutcome>(
       MaterialPageRoute(
         builder: (_) => file.isFolder
             ? FilesPage(printerId: widget.printerId, folder: file.path)
             : FileDetailPage(printerId: widget.printerId, file: file),
       ),
     );
+    if (!mounted) return;
     // A print was started: go back to the printer.
-    if (started == true && mounted) Navigator.of(context).pop(true);
+    if (outcome == FileOutcome.started) Navigator.of(context).pop(FileOutcome.started);
+    if (outcome == FileOutcome.deleted) unawaited(_refresh());
+  }
+
+  void _say(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// Why [f] can't be picked for deleting, or null if it can.
+  String? _whyNotSelectable(PrintFile f, PrinterStatus status) {
+    if (f.isFolder) return 'Folders can\'t be deleted from here.';
+    final session = ref.read(sessionProvider(widget.printerId));
+    if (!(session?.capabilities.contains(Capability.deleteFiles) ?? false)) {
+      return 'This printer can\'t delete files from here.';
+    }
+    if (!(ref.read(printerConfigProvider(widget.printerId))?.controlsEnabled ?? false)) {
+      return 'To delete files, turn on Job controls for this printer (Edit).';
+    }
+    if (isJobFile(f, status)) return 'This file is being printed.';
+    return null;
+  }
+
+  void _toggle(PrintFile f, PrinterStatus status) {
+    if (_selected.containsKey(f.path)) {
+      setState(() => _selected.remove(f.path));
+      return;
+    }
+    final why = _whyNotSelectable(f, status);
+    if (why != null) {
+      _say(why);
+      return;
+    }
+    setState(() => _selected[f.path] = f);
+  }
+
+  void _selectAll(PrinterStatus status) => setState(() {
+        for (final f in _shown) {
+          if (_whyNotSelectable(f, status) == null) _selected[f.path] = f;
+        }
+      });
+
+  Future<void> _deleteSelected(String printerName) async {
+    final files = _selected.values.toList();
+    final ok = await confirmDelete(context, printerName, files);
+    if (ok != true || !mounted) return;
+    final session = ref.read(sessionProvider(widget.printerId));
+    if (session == null) return;
+    // The job may have started since the files were picked.
+    final status = ref.read(statusProvider(widget.printerId)).value ?? const PrinterStatus.connecting();
+    final busy = files.where((f) => isJobFile(f, status)).toList();
+    final go = files.where((f) => !busy.contains(f)).toList();
+    final nav = Navigator.of(context);
+    final done = ValueNotifier(0);
+    unawaited(showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: ValueListenableBuilder<int>(
+            valueListenable: done,
+            builder: (_, n, _) => Row(
+              children: [
+                const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3)),
+                const SizedBox(width: 20),
+                Expanded(child: Text('Deleting ${n < go.length ? n + 1 : n} of ${go.length}…')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ));
+    final result = await deleteFiles(session, go, progress: (n) => done.value = n);
+    nav.pop();
+    done.dispose();
+    if (!mounted) return;
+    setState(_selected.clear);
+    _say(DeleteResult(result.deleted, {
+      ...result.failed,
+      for (final f in busy) f: 'it is being printed',
+    }).summary);
+    unawaited(_refresh());
   }
 
   @override
   Widget build(BuildContext context) {
     final name = ref.watch(printerConfigProvider(widget.printerId))?.name ?? '';
     final headers = ref.watch(sessionProvider(widget.printerId))?.imageHeaders;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.folder.isEmpty ? 'Files on $name' : widget.folder.split('/').last),
-      ),
+    final status = ref.watch(statusProvider(widget.printerId)).value ?? const PrinterStatus.connecting();
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(_selected.clear);
+      },
+      child: Scaffold(
+      appBar: _selecting
+          ? AppBar(
+              leading: IconButton(
+                tooltip: 'Cancel selection',
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(_selected.clear),
+              ),
+              title: Text('${_selected.length} selected'),
+              actions: [
+                IconButton(
+                  tooltip: 'Select all',
+                  icon: const Icon(Icons.select_all),
+                  onPressed: () => _selectAll(status),
+                ),
+                IconButton(
+                  tooltip: 'Delete',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _deleteSelected(name),
+                ),
+              ],
+            )
+          : AppBar(
+              title: Text(widget.folder.isEmpty ? 'Files on $name' : widget.folder.split('/').last),
+            ),
       body: FutureBuilder<List<PrintFile>>(
         future: _files,
         builder: (context, snap) {
@@ -83,6 +208,7 @@ class _FilesPageState extends ConsumerState<FilesPage> {
           final all = snap.data!;
           final q = _query.toLowerCase();
           final shown = q.isEmpty ? all : all.where((f) => f.name.toLowerCase().contains(q)).toList();
+          _shown = shown;
           return RefreshIndicator(
             onRefresh: _refresh,
             child: ListView.builder(
@@ -125,15 +251,51 @@ class _FilesPageState extends ConsumerState<FilesPage> {
                   printerId: widget.printerId,
                   file: f,
                   headers: headers,
-                  onTap: () => _open(f),
+                  selecting: _selecting,
+                  selected: _selected.containsKey(f.path),
+                  printing: isJobFile(f, status),
+                  onTap: () => _selecting ? _toggle(f, status) : _open(f),
+                  onLongPress: f.isFolder ? null : () => _toggle(f, status),
                 );
               },
             ),
           );
         },
       ),
+      ),
     );
   }
+}
+
+/// Asks before deleting [files] from the printer; true to go ahead.
+Future<bool?> confirmDelete(BuildContext context, String printerName, List<PrintFile> files) {
+  final colors = Theme.of(context).colorScheme;
+  const listed = 6;
+  return showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: const Icon(Icons.delete_outline),
+      title: Text(files.length == 1 ? 'Delete this file?' : 'Delete ${files.length} files?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${files.length == 1 ? 'It' : 'They'} will be deleted from $printerName. This can\'t be undone.'),
+          const SizedBox(height: 12),
+          for (final f in files.take(listed)) Text('• ${f.name}', maxLines: 1, overflow: TextOverflow.ellipsis),
+          if (files.length > listed) Text('and ${files.length - listed} more'),
+        ],
+      ),
+      actions: [
+        TextButton(autofocus: true, onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: colors.error, foregroundColor: colors.onError),
+          onPressed: () => Navigator.of(c).pop(true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Whether the listing lacks what only reading the file gives (Bambu).
@@ -146,11 +308,21 @@ class _FileTile extends ConsumerStatefulWidget {
     required this.file,
     required this.headers,
     required this.onTap,
+    this.onLongPress,
+    this.selecting = false,
+    this.selected = false,
+    this.printing = false,
   });
   final String printerId;
   final PrintFile file;
   final Map<String, String>? headers;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final bool selecting;
+  final bool selected;
+
+  /// The file of the current job (can't be deleted).
+  final bool printing;
 
   @override
   ConsumerState<_FileTile> createState() => _FileTileState();
@@ -180,10 +352,12 @@ class _FileTileState extends ConsumerState<_FileTile> {
         leading: const SizedBox(width: 56, child: Icon(Icons.folder_outlined, size: 32)),
         title: Text(file.name),
         trailing: const Icon(Icons.chevron_right),
+        enabled: !widget.selecting,
         onTap: onTap,
       );
     }
     final facts = [
+      if (widget.printing) 'Printing now',
       if (file.estimate != null) formatDuration(file.estimate!),
       if (file.grams != null) formatGrams(file.grams!),
       if (file.modified != null) formatAgo(file.modified!),
@@ -206,7 +380,13 @@ class _FileTileState extends ConsumerState<_FileTile> {
           ),
         ],
       ),
+      selected: widget.selected,
+      selectedTileColor: theme.colorScheme.secondaryContainer,
+      trailing: widget.selecting
+          ? Checkbox(value: widget.selected, onChanged: widget.printing ? null : (_) => onTap())
+          : null,
       onTap: onTap,
+      onLongPress: widget.onLongPress,
     );
   }
 }
@@ -223,6 +403,7 @@ class FileDetailPage extends ConsumerStatefulWidget {
 
 class _FileDetailPageState extends ConsumerState<FileDetailPage> {
   bool _starting = false;
+  bool _deleting = false;
   late PrintFile _file = widget.file;
   late bool _loading = _needsDetails(widget.file);
 
@@ -264,11 +445,29 @@ class _FileDetailPageState extends ConsumerState<FileDetailPage> {
     setState(() => _starting = true);
     try {
       await session.startPrint(file);
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) Navigator.of(context).pop(FileOutcome.started);
     } catch (e) {
       if (!mounted) return;
       setState(() => _starting = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not start: $e')));
+    }
+  }
+
+  Future<void> _delete(String printerName) async {
+    final ok = await confirmDelete(context, printerName, [_file]);
+    if (ok != true || !mounted) return;
+    final session = ref.read(sessionProvider(widget.printerId));
+    if (session == null) return;
+    setState(() => _deleting = true);
+    try {
+      await session.deleteFile(_file);
+      if (mounted) Navigator.of(context).pop(FileOutcome.deleted);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _deleting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete: ${'$e'.replaceFirst('Bad state: ', '')}')),
+      );
     }
   }
 
@@ -294,7 +493,28 @@ class _FileDetailPageState extends ConsumerState<FileDetailPage> {
         : null;
 
     return Scaffold(
-      appBar: AppBar(title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (session?.capabilities.contains(Capability.deleteFiles) ?? false)
+            _deleting
+                ? const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                : IconButton(
+                    tooltip: isJobFile(file, status) ? 'Being printed' : 'Delete',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: isJobFile(file, status) || _starting
+                        ? null
+                        : !(config?.controlsEnabled ?? false)
+                        ? () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                              content: Text('To delete files, turn on Job controls for this printer (Edit).'),
+                            ))
+                        : () => _delete(config?.name ?? 'the printer'),
+                  ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [

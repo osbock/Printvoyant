@@ -6,6 +6,8 @@
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Printvoyant talks to the 3D printers and cameras you add on your local network.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Printvoyant saves camera pictures of your printers to Photos.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- Printers and cameras on the LAN serve plain HTTP, usually by IP
