@@ -17,9 +17,9 @@ notifications. See the [spec](docs/SPEC.md).
 | --- | --- | --- | --- |
 | <img src="docs/screenshots/01-overview.png" width="200" alt="Overview of all printers with live cameras"> | <img src="docs/screenshots/03-printer-x1c.png" width="200" alt="A Bambu Lab X1C: camera, filament slots and temperatures"> | <img src="docs/screenshots/04-files.png" width="200" alt="Files on the printer, with thumbnails"> | <img src="docs/screenshots/05-file-details.png" width="200" alt="A file's details and the Print button"> |
 
-| More printers | Add printer | Printer types |
-| --- | --- | --- |
-| <img src="docs/screenshots/02-overview-more.png" width="200" alt="Overview, scrolled to more printers"> | <img src="docs/screenshots/06-add-printer.png" width="200" alt="The add printer form"> | <img src="docs/screenshots/07-add-printer-types.png" width="200" alt="Printer types: Klipper, Bambu Lab, Prusa"> |
+| More printers | Add printer | Printer types | About |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/02-overview-more.png" width="200" alt="Overview, scrolled to more printers"> | <img src="docs/screenshots/06-add-printer.png" width="200" alt="The add printer form"> | <img src="docs/screenshots/07-add-printer-types.png" width="200" alt="Printer types: Klipper, Bambu Lab, Prusa"> | <img src="docs/screenshots/08-about.png" width="200" alt="About: version, Ko-fi, source code and licences"> |
 
 ## License
 

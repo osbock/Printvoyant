@@ -7,6 +7,7 @@ import '../../state/providers.dart';
 import '../../ui/camera_view.dart';
 import '../../ui/format.dart';
 import '../../ui/status_widgets.dart';
+import '../about/about_page.dart';
 import '../printer_detail/printer_detail_page.dart';
 import '../printer_edit/printer_edit_page.dart';
 
@@ -17,7 +18,17 @@ class DashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final printers = ref.watch(printersProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Printvoyant')),
+      appBar: AppBar(
+        title: const Text('Printvoyant'),
+        actions: [
+          IconButton(
+            tooltip: 'About',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const AboutPage())),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => const PrinterEditPage())),
