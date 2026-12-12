@@ -6,7 +6,7 @@ Building for iOS or macOS needs Xcode and CocoaPods (`brew install cocoapods`).
 On a Mac: `flutter run -d macos`; `tool/macos_release.sh` makes a signed,
 notarized `.dmg` for other Macs (needs the developer team, see the script).
 
-Status: early (v0.0.4). Works with Klipper (Moonraker), Prusa (PrusaLink) and
+Status: early (v0.0.5). Works with Klipper (Moonraker), Prusa (PrusaLink) and
 Bambu Lab (LAN mode) printers: live status, cameras, job controls, browsing
 the printer's files and starting prints. Not yet: background monitoring and
 notifications. See the [spec](docs/SPEC.md).
