@@ -371,7 +371,8 @@ four printers (2026-12-11):
     APK grew 0.4 MB after R8. Checked on the phone: 75 files with images,
     time, grams and AMS slot colours, each file's front read in 0.4 to
     1.5 s. The X1C also has 0-byte `.gcode.3mf` files (failed uploads?),
-    which are hidden. Starting a print on the X1C not tried yet.
+    which are hidden. Starting from the app works on the X1C too
+    (blackwing-topper, AMS slot 1, 2026-12-11).
   - **Inside a `.3mf`** (Bambu Studio / Orca order): plate images first,
     then `Metadata/plate_N.json` (`filament_colors`, `filament_ids` used),
     `project_settings.config` (filament types), then the G-code, whose
