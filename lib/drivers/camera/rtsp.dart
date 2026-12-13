@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -102,7 +103,7 @@ Future<Uint8List> grabRtspFrame(CameraConfig c, {Duration timeout = const Durati
     try {
       await player.stream.width.firstWhere((w) => w != null && w > 0).timeout(timeout);
     } on TimeoutException {
-      throw lastError == null ? TimeoutException('No picture') : RtspError(redactLogin(lastError!));
+      throw await rtspFailure(c, lastError);
     }
     while (DateTime.now().isBefore(deadline)) {
       final jpeg = await player.screenshot(format: 'image/jpeg');
@@ -113,6 +114,53 @@ Future<Uint8List> grabRtspFrame(CameraConfig c, {Duration timeout = const Durati
   } finally {
     await player.dispose();
   }
+}
+
+/// libmpv reports a refused RTSP login as "Failed to recognize file format",
+/// which says nothing useful. After such a failure, ask the camera directly
+/// (DESCRIBE without a login) to tell a missing or wrong login apart from a
+/// real format problem. Returns a better message, or null to keep libmpv's.
+Future<String?> explainRtspFailure(CameraConfig c) async {
+  final url = c.url;
+  // RTSPS needs TLS, and Bambu cameras have their own login hints.
+  if (url.scheme != 'rtsp') return null;
+  try {
+    final s = await Socket.connect(
+      url.host,
+      url.hasPort ? url.port : 554,
+      timeout: const Duration(seconds: 5),
+    );
+    try {
+      final plain = url.replace(userInfo: '');
+      s.write(
+        'DESCRIBE $plain RTSP/1.0\r\nCSeq: 1\r\nAccept: application/sdp\r\n\r\n',
+      );
+      await s.flush();
+      final first = await s
+          .cast<List<int>>()
+          .transform(const SystemEncoding().decoder)
+          .transform(const LineSplitter())
+          .first
+          .timeout(const Duration(seconds: 5));
+      if (!first.contains(' 401')) return null;
+      final hasUser = (c.secrets['user'] ?? '').isNotEmpty;
+      return hasUser ? 'Camera login refused' : 'Camera wants a user and password';
+    } finally {
+      s.destroy();
+    }
+  } catch (_) {
+    return null;
+  }
+}
+
+/// The error to show when an RTSP camera gives no picture.
+Future<Exception> rtspFailure(CameraConfig c, String? mpvError) async {
+  if (mpvError == null) return TimeoutException('No picture');
+  if (mpvError.toLowerCase().contains('recognize')) {
+    final better = await explainRtspFailure(c);
+    if (better != null) return RtspError(better);
+  }
+  return RtspError(redactLogin(mpvError));
 }
 
 class RtspError implements Exception {

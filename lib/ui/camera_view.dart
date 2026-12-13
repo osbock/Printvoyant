@@ -426,7 +426,7 @@ class _CameraViewState extends State<CameraView>
       try {
         await video.waitUntilFirstFrameRendered.timeout(const Duration(seconds: 15));
       } on TimeoutException {
-        throw lastError == null ? TimeoutException('No picture') : RtspError(lastError!);
+        throw await rtspFailure(widget.camera, lastError);
       }
       if (gen != _generation || !mounted) return;
       setState(() {
@@ -492,6 +492,7 @@ class _CameraViewState extends State<CameraView>
 
   static String _rtspMessage(String m) {
     final l = m.toLowerCase();
+    if (l.startsWith('camera ')) return m; // already explained (rtspFailure)
     if (l.contains('401') || l.contains('unauthorized')) {
       return 'Camera login refused';
     }
