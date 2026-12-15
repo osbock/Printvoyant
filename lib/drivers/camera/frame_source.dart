@@ -19,8 +19,11 @@ Stream<Uint8List> openFrames(CameraConfig camera) => switch (camera.kind) {
     };
 
 class CameraHttpError implements Exception {
-  const CameraHttpError(this.message);
+  const CameraHttpError(this.message, {this.detail});
   final String message;
+
+  /// The whole story, for the error's details dialog (and a bug report).
+  final String? detail;
   @override
   String toString() => message;
 }

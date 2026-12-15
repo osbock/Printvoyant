@@ -63,6 +63,9 @@ class _CameraViewState extends State<CameraView>
 
   _Phase _phase = _Phase.paused;
   String? _error;
+
+  /// The full error, when there is more than the label shows: tap to see.
+  String? _errorDetail;
   Uint8List? _frame;
   DateTime? _frameAt;
 
@@ -240,6 +243,7 @@ class _CameraViewState extends State<CameraView>
     setState(() {
       _phase = _Phase.connecting;
       _error = null;
+      _errorDetail = null;
     });
     if (_snapshotMode) {
       _pollSnapshot(gen);
@@ -421,6 +425,7 @@ class _CameraViewState extends State<CameraView>
       setState(() {
         _phase = _Phase.error;
         _error = _describe(e);
+        _errorDetail = _detailOf(e);
       });
     } finally {
       _grabbing = false;
@@ -496,6 +501,7 @@ class _CameraViewState extends State<CameraView>
     setState(() {
       _phase = _Phase.error;
       _error = _describe(e);
+      _errorDetail = _detailOf(e);
     });
     // Retry while the user still wants video.
     final retryGen = _generation;
@@ -503,6 +509,42 @@ class _CameraViewState extends State<CameraView>
       _timer = null;
       if (retryGen == _generation && _shouldRun && mounted) _start();
     });
+  }
+
+  String? _detailOf(Object e) {
+    final full = e is CameraHttpError ? e.detail ?? e.message : redactLogin('$e');
+    return full.trim() == _describe(e).trim() ? null : full;
+  }
+
+  void _showErrorDetail() {
+    final detail = _errorDetail;
+    if (detail == null) return;
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_error ?? 'Camera error'),
+        content: SingleChildScrollView(
+          child: SelectableText(
+            detail,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: '${_error ?? ''}\n\n$detail'));
+              ScaffoldMessenger.maybeOf(context)
+                  ?.showSnackBar(const SnackBar(content: Text('Copied')));
+            },
+            child: const Text('Copy'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   String _describe(Object e) => switch (e) {
@@ -654,7 +696,12 @@ class _CameraViewState extends State<CameraView>
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: _OverlayLabel(_label(), small: small),
+                    child: _phase == _Phase.error && _errorDetail != null
+                        ? GestureDetector(
+                            onTap: _showErrorDetail,
+                            child: _OverlayLabel(_label(), small: small, more: true),
+                          )
+                        : _OverlayLabel(_label(), small: small),
                   ),
                 ),
                 if (widget.captureLabel != null && !small) ...[
@@ -717,9 +764,12 @@ class _OverlayButton extends StatelessWidget {
 }
 
 class _OverlayLabel extends StatelessWidget {
-  const _OverlayLabel(this.text, {this.small = false});
+  const _OverlayLabel(this.text, {this.small = false, this.more = false});
   final String text;
   final bool small;
+
+  /// Tapping shows more: draws an info mark.
+  final bool more;
 
   @override
   Widget build(BuildContext context) => text.isEmpty
@@ -731,11 +781,22 @@ class _OverlayLabel extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Colors.white, fontSize: small ? 11 : 13),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white, fontSize: small ? 11 : 13),
+                  ),
+                ),
+                if (more) ...[
+                  const SizedBox(width: 4),
+                  Icon(Icons.info_outline, color: Colors.white, size: small ? 12 : 14),
+                ],
+              ],
             ),
           ),
         );

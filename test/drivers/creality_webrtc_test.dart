@@ -52,6 +52,24 @@ void main() {
     expect(crealityOffer(offer.replaceAll('H264', 'AV1')), isNull);
   });
 
+  test('on iOS (96 = H264 High, 98 = baseline) the camera gets 98', () {
+    // As the iOS Simulator's libwebrtc offers it (flutter_webrtc 1.7).
+    const ios = 'v=0\r\n'
+        'm=video 9 UDP/TLS/RTP/SAVPF 96 97 98 99 100\r\n'
+        'a=rtpmap:96 H264/90000\r\n'
+        'a=fmtp:96 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=640c34\r\n'
+        'a=rtpmap:97 rtx/90000\r\n'
+        'a=fmtp:97 apt=96\r\n'
+        'a=rtpmap:98 H264/90000\r\n'
+        'a=fmtp:98 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e034\r\n'
+        'a=rtpmap:99 rtx/90000\r\n'
+        'a=fmtp:99 apt=98\r\n'
+        'a=rtpmap:100 VP8/90000\r\n';
+    final o = crealityOffer(ios)!;
+    expect(o.payloadType, '98');
+    expect(o.sdp, contains('m=video 9 UDP/TLS/RTP/SAVPF 98\r\n'));
+  });
+
   test('answer keeps only the payload type we offered', () {
     // A K2 Plus answer to a PT 102 offer (creality-cfs-bridge docs/CAMERA.md).
     const answer = 'v=0\r\n'

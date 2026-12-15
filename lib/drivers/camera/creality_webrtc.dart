@@ -5,6 +5,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:http/http.dart' as http;
 
 import 'camera_streamer_webrtc.dart';
+import 'frame_source.dart';
 
 /// WebRTC from Creality K2-series printers (K2, K2 Plus, K2 Pro), whose
 /// camera has no MJPEG, snapshot or RTSP: only WebRTC on port 8000.
@@ -102,12 +103,23 @@ class CrealityWebRtc implements WebRtcCamera {
     if (_closed) throw StateError('closed');
     try {
       await pc.setRemoteDescription(RTCSessionDescription(answer, 'answer'));
-    } catch (_) {
+    } catch (first) {
       // The answer also lists H264 at 96, which may clash with what 96 is
       // in our offer: keep only the payload type we asked for.
-      await pc.setRemoteDescription(
-        RTCSessionDescription(keepOnlyPayload(answer, h264.payloadType), 'answer'),
-      );
+      try {
+        await pc.setRemoteDescription(
+          RTCSessionDescription(keepOnlyPayload(answer, h264.payloadType), 'answer'),
+        );
+      } catch (second) {
+        throw CameraHttpError(
+          'Camera answer refused',
+          detail: 'The phone could not use the camera\'s WebRTC answer.\n\n'
+              'As sent: $first\n\n'
+              'Payload type ${h264.payloadType} only: $second\n\n'
+              '--- Offer sent to the camera ---\n${h264.sdp}\n\n'
+              '--- Camera answer ---\n$answer',
+        );
+      }
     }
     return Future.any([
       _flowing(),
@@ -169,7 +181,7 @@ String crealityDecode(String body) {
 
 /// Our offer cut down to one H264 codec for the camera, and its payload
 /// type; null if the offer has no usable H264. Prefers packetization-mode=1
-/// and constrained baseline (42e01f), as the camera sends.
+/// and (constrained) baseline, as the camera sends, and not 96.
 ({String sdp, String payloadType})? crealityOffer(String sdp) {
   final lines = sdp.split(RegExp(r'\r?\n'));
   final h264 = <String>[];
@@ -182,9 +194,14 @@ String crealityDecode(String body) {
   }
   if (h264.isEmpty) return null;
   String fmtp(String pt) => lines.firstWhere((l) => l.startsWith('a=fmtp:$pt '), orElse: () => '');
+  // The camera sends constrained baseline (42e01f) with packetization-mode=1,
+  // and always lists its own H264 at 96 too: avoid 96 if anything else fits.
   int score(String pt) {
     final f = fmtp(pt).toLowerCase();
-    return (f.contains('packetization-mode=1') ? 2 : 0) + (f.contains('profile-level-id=42e01f') ? 1 : 0);
+    final profile = RegExp(r'profile-level-id=([0-9a-f]{4})').firstMatch(f)?[1];
+    return (f.contains('packetization-mode=1') ? 8 : 0) +
+        (profile == '42e0' ? 4 : profile == '4200' ? 2 : 0) +
+        (pt != '96' ? 1 : 0);
   }
   final best = h264.reduce((a, b) => score(b) > score(a) ? b : a);
   return (sdp: keepOnlyPayload(sdp, best), payloadType: best);

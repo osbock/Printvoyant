@@ -219,8 +219,13 @@ Rules for the driver:
   into its answer next to a fixed 96 H264 and reads garbage otherwise. Only
   the POSTed copy is cut down. The answer has no `a=msid`.
 - Build 8 sent a full libwebrtc offer, recvonly: iOS refused the answer
-  (`setRemoteDescription` failed). Fixed as above; if the answer is still
-  refused, the app keeps only our payload type in it.
+  (`setRemoteDescription` failed). Build 9 (one-codec offer, sendrecv) was
+  refused too. Feeding the documented K2 answer to libwebrtc in the iOS
+  Simulator and on macOS: accepted with the app's unified-plan offer
+  (video only), refused when an audio m-line sneaks in ("order of m-lines").
+  iOS offers H264 High at 96 and baseline at 98; build 10 sends baseline
+  (not 96, which the camera adds itself), and tapping a camera error shows
+  the full text with the offer and the camera's answer, to copy.
   **Not yet seen working in the app (verify).**
 - Some K2s list the camera in Moonraker as `webrtc-camerastreamer` with
   `stream_url` `http://<ip>:8000/call/webrtc_local`; the mapper turns that
