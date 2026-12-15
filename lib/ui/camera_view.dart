@@ -15,6 +15,7 @@ import '../core/models.dart';
 import '../core/tls_pin.dart';
 import '../drivers/camera/camera_streamer_webrtc.dart';
 import '../drivers/camera/frame_source.dart';
+import '../drivers/camera/creality_webrtc.dart';
 import '../drivers/camera/rtsp.dart';
 
 enum CameraMode {
@@ -70,7 +71,7 @@ class _CameraViewState extends State<CameraView>
 
   // WebRTC (camera-streamer). Falls back to MJPEG if it can't connect.
   RTCVideoRenderer? _renderer;
-  CameraStreamerWebRtc? _rtc;
+  WebRtcCamera? _rtc;
   bool _usingRtc = false;
   bool _rtcFailed = false;
   Timer? _statsTimer;
@@ -99,7 +100,11 @@ class _CameraViewState extends State<CameraView>
   );
   bool _capturing = false;
 
+  /// Creality K2 cameras have nothing but WebRTC, so tiles use it too.
+  bool get _isCreality => widget.camera.kind == CameraKind.crealityWebrtc;
+
   bool get _wantRtc =>
+      _isCreality ||
       widget.mode == CameraMode.live &&
       widget.camera.webrtcUrl != null &&
       !_rtcFailed;
@@ -325,7 +330,9 @@ class _CameraViewState extends State<CameraView>
   }
 
   Future<void> _openRtc(int gen) async {
-    final rtc = _rtc = CameraStreamerWebRtc(widget.camera.webrtcUrl!);
+    final WebRtcCamera rtc = _rtc = _isCreality
+        ? CrealityWebRtc(widget.camera.url)
+        : CameraStreamerWebRtc(widget.camera.webrtcUrl!);
     try {
       // A fresh renderer per connection: a reused one keeps the old video
       // size while the new stream's texture starts over, and the picture
@@ -354,6 +361,13 @@ class _CameraViewState extends State<CameraView>
       unawaited(rtc.failed.then((e) => _streamFailed(gen, e)));
     } catch (e) {
       if (gen != _generation || !mounted) return;
+      if (_isCreality) {
+        // Nothing to fall back to: show the error and try again.
+        _rtc = null;
+        unawaited(rtc.close());
+        _streamFailed(gen, e);
+        return;
+      }
       // No WebRTC here (blocked, old camera-streamer…): use MJPEG from now on.
       _rtc = null;
       unawaited(rtc.close());

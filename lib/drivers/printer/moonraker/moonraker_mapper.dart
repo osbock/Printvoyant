@@ -333,6 +333,18 @@ CameraConfig monitorCamera(Uri apiBase) {
   );
 }
 
+/// Creality's Klipper has its own bed probe, `prtouch` (K1: v2, K2: v3).
+bool isCrealityPrinter(List<String> objects) => objects.any((o) => o.startsWith('prtouch'));
+
+/// A Creality K2's built-in camera (WebRTC on port 8000, see CrealityWebRtc).
+CameraConfig crealityCamera(String host) => CameraConfig(
+      id: 'printer:creality',
+      name: 'Camera',
+      kind: CameraKind.crealityWebrtc,
+      url: Uri(scheme: 'http', host: host, port: 8000, path: '/call/webrtc_local'),
+      fromPrinter: true,
+    );
+
 /// Whether a still last modified at [lastModified] (by the printer's clock,
 /// [now] from the same response) is fresh enough to count as a live camera.
 bool monitorIsFresh(DateTime? now, DateTime? lastModified) =>

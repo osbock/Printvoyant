@@ -333,12 +333,31 @@ class MoonrakerSession implements PrinterSession {
       final cams = camerasFromWebcams(webcams, _webBase);
       // RTSP entries are cameras the user added, not the printer's own.
       if (cams.every((c) => c.kind == CameraKind.rtsp)) {
-        final monitor = await _monitorCamera();
-        if (monitor != null) return [monitor, ...cams];
+        final own = await _monitorCamera() ?? await _crealityCamera();
+        if (own != null) return [own, ...cams];
       }
       return cams;
     } catch (_) {
       return const [];
+    }
+  }
+
+  /// A Creality K2's camera: WebRTC on port 8000, which Creality's Moonraker
+  /// doesn't list. Only for printers with Creality's `prtouch` probe, so a
+  /// port 8000 on someone else's printer is never taken for a camera.
+  Future<CameraConfig?> _crealityCamera() async {
+    try {
+      final r = await _http
+          .get(_apiBase.replace(path: '/printer/objects/list'), headers: _headers)
+          .timeout(const Duration(seconds: 5));
+      if (r.statusCode != 200) return null;
+      final objects = (((jsonDecode(r.body) as Map)['result'] as Map)['objects'] as List).cast<String>();
+      if (!isCrealityPrinter(objects)) return null;
+      final cam = crealityCamera(config.host);
+      final page = await _http.get(cam.url.replace(path: '/')).timeout(const Duration(seconds: 5));
+      return page.statusCode == 200 ? cam : null;
+    } catch (_) {
+      return null;
     }
   }
 

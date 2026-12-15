@@ -199,6 +199,25 @@ Rules for the driver:
   (good first contribution, §10a). The same script works for any
   Moonraker printer.
 
+#### 4.1.2 Creality K2 series (tester capture, K2 Pro, 2026-12-15)
+- Creality's own Klipper (`09faed31-dirty`) and an old Moonraker (API
+  1.0.5). Fluidd on port 4408, no login. Chamber: `temperature_sensor
+  chamber_temp`, `heater_generic chamber_heater`. CFS filament is probably
+  in `box` (not read yet). Probe object `prtouch_v3`.
+- **Camera: WebRTC only**, on port 8000; Moonraker lists no webcam (its old
+  version drops the "enabled" flag, so Fluidd shows none either). Signalling
+  as go2rtc's `#format=creality` (v1.9.10): `POST
+  http://<printer>:8000/call/webrtc_local`, body base64(JSON
+  `{"type":"offer","sdp":…}`) with every ICE candidate in the offer, reply
+  base64(JSON) with the answer in `sdp`. go2rtc also drops the answer's first
+  video codec and `x-google` fmtp lines; the app does so only if libwebrtc
+  refuses the answer as it is. Source: go2rtc and a third-party guide
+  (navisualguide.com), K2 Plus. **Not yet seen working in the app (verify).**
+- The driver offers this camera when the webcam list gives none, the
+  printer has a `prtouch*` object and port 8000 answers. No snapshot, so
+  dashboard tiles play WebRTC too. Pictures are near black with the chamber
+  light off.
+
 ### 4.2 Bambu Lab, LAN mode (A1 mini; later P1/X1/H2D)
 - **Transport**: MQTT over TLS, port 8883, user `bblp`, password = LAN access
   code. Subscribe `device/<serial>/report`; publish `{"pushing":{"command":"pushall"}}`

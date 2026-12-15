@@ -4,6 +4,20 @@ import 'dart:convert';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:http/http.dart' as http;
 
+/// A WebRTC camera connection, whatever its signalling.
+abstract interface class WebRtcCamera {
+  /// Opens the connection; completes with the video stream once video flows.
+  Future<MediaStream> connect({Duration timeout});
+
+  /// Completes with an error when the connection fails or drops.
+  Future<Object> get failed;
+
+  /// Bytes received so far on the video stream, for the data-use label.
+  Future<int?> bytesReceived();
+
+  Future<void> close();
+}
+
 /// WebRTC from camera-streamer (Klipper printers such as the Snapmaker U1).
 ///
 /// camera-streamer has its own signalling, not WHEP (spikes/m0-u1-moonraker.md):
@@ -15,7 +29,7 @@ import 'package:http/http.dart' as http;
 ///
 /// No STUN server: the phone reaches the printer on the LAN or over a VPN,
 /// so host candidates are enough and nothing goes to an outside server.
-class CameraStreamerWebRtc {
+class CameraStreamerWebRtc implements WebRtcCamera {
   CameraStreamerWebRtc(this.url, {Map<String, String> headers = const {}})
     : _headers = {'Content-Type': 'application/json', ...headers};
 
@@ -32,9 +46,11 @@ class CameraStreamerWebRtc {
 
   /// Completes with an error message when the connection fails or drops
   /// after it was up.
+  @override
   Future<Object> get failed => _failed.future;
 
   /// Opens the connection; completes with the video stream once a track arrives.
+  @override
   Future<MediaStream> connect({
     Duration timeout = const Duration(seconds: 12),
   }) async {
@@ -114,6 +130,7 @@ class CameraStreamerWebRtc {
   }
 
   /// Bytes received so far on the video stream, for the data-use label.
+  @override
   Future<int?> bytesReceived() async {
     final pc = _pc;
     if (pc == null) return null;
@@ -142,6 +159,7 @@ class CameraStreamerWebRtc {
     return j is Map ? j.cast<String, Object?>() : const {};
   }
 
+  @override
   Future<void> close() async {
     _closed = true;
     _http.close();

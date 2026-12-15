@@ -15,6 +15,7 @@ Stream<Uint8List> openFrames(CameraConfig camera) => switch (camera.kind) {
       CameraKind.bambuJpeg => bambuFrames(camera),
       CameraKind.snapshot => throw ArgumentError('snapshot cameras are polled'),
       CameraKind.rtsp => throw ArgumentError('RTSP cameras play through media_kit'),
+      CameraKind.crealityWebrtc => throw ArgumentError('Creality cameras play through WebRTC'),
     };
 
 class CameraHttpError implements Exception {

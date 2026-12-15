@@ -9,6 +9,9 @@ enum CameraKind {
 
   /// RTSP or RTSPS (Bambu X1/H2 on port 322, IP cameras).
   rtsp,
+
+  /// Creality K2 series: WebRTC only, `http://<printer>:8000/call/webrtc_local`.
+  crealityWebrtc,
 }
 
 class CameraConfig {
