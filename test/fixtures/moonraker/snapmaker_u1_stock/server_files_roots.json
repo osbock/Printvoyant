@@ -1,0 +1,24 @@
+{
+ "result": [
+  {
+   "name": "config",
+   "path": "/oem/printer_data/config",
+   "permissions": "rw"
+  },
+  {
+   "name": "logs",
+   "path": "/userdata/logs",
+   "permissions": "r"
+  },
+  {
+   "name": "gcodes",
+   "path": "/userdata/gcodes",
+   "permissions": "rw"
+  },
+  {
+   "name": "camera",
+   "path": "/oem/printer_data/camera",
+   "permissions": "r"
+  }
+ ]
+}

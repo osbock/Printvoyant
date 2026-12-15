@@ -124,6 +124,27 @@ void main() {
     expect(cams.single.fromPrinter, isTrue);
   });
 
+  test('webcams on stock U1: a user RTSP camera is kept as RTSP', () {
+    final list = jsonDecode(File('test/fixtures/moonraker/snapmaker_u1_stock/server_webcams_list.json')
+        .readAsStringSync()) as Map;
+    final cams = camerasFromWebcams((list['result'] as Map)['webcams'] as List, _web);
+    expect(cams, hasLength(1));
+    expect(cams.single.kind, CameraKind.rtsp);
+    expect(cams.single.url.toString(), 'rtsp://rtsp-cam.local:554/ch0');
+    expect(cams.single.snapshotUrl, isNull);
+    expect(cams.single.fromPrinter, isTrue);
+  });
+
+  test('stock U1 chamber camera: monitor.jpg through Moonraker, only while fresh', () {
+    final cam = monitorCamera(_api);
+    expect(cam.kind, CameraKind.snapshot);
+    expect(cam.url.toString(), 'http://printer.example:7125/server/files/camera/monitor.jpg');
+    final now = DateTime.utc(2026, 12, 15, 2, 5, 30);
+    expect(monitorIsFresh(now, now.subtract(const Duration(seconds: 2))), isTrue);
+    expect(monitorIsFresh(now, now.subtract(const Duration(minutes: 5))), isFalse);
+    expect(monitorIsFresh(null, now), isFalse);
+  });
+
   test('rgbaToArgb', () {
     expect(rgbaToArgb('D81B60FF'), 0xFFD81B60);
     expect(rgbaToArgb('FFFFFF80'), 0x80FFFFFF);

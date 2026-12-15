@@ -265,6 +265,24 @@ List<CameraConfig> camerasFromWebcams(List<Object?> webcams, Uri webBase) {
     if (service == 'iframe') continue;
     final stream = w['stream_url'] as String? ?? '';
     final snapshot = w['snapshot_url'] as String? ?? '';
+    // An IP camera the user added in Fluidd/Mainsail (stock U1 has one
+    // slot for it); the app plays RTSP itself.
+    if (service == 'rtsp' || stream.startsWith('rtsp://') || stream.startsWith('rtsps://')) {
+      final url = Uri.tryParse(stream);
+      if (url == null || url.host.isEmpty) continue;
+      out.add(CameraConfig(
+        id: 'printer:${w['uid'] ?? w['name']}',
+        name: (w['name'] as String?) ?? 'Camera',
+        kind: CameraKind.rtsp,
+        url: url,
+        snapshotUrl: snapshot.isEmpty ? null : webBase.resolve(snapshot),
+        rotation: _int(w['rotation']) ?? 0,
+        flipHorizontal: w['flip_horizontal'] == true,
+        flipVertical: w['flip_vertical'] == true,
+        fromPrinter: true,
+      ));
+      continue;
+    }
     Uri? mjpeg;
     Uri? webrtc;
     if (service.contains('camerastreamer') || service == 'camera-streamer') {
@@ -299,6 +317,26 @@ List<CameraConfig> camerasFromWebcams(List<Object?> webcams, Uri webBase) {
   }
   return out;
 }
+
+/// Stock Snapmaker U1 firmware runs no webcam server; its chamber camera
+/// writes a 1080p still to `camera/monitor.jpg` about every 2 s, which
+/// Moonraker serves. Only used when the printer reported no camera of its own.
+CameraConfig monitorCamera(Uri apiBase) {
+  final url = apiBase.replace(path: '/server/files/camera/monitor.jpg');
+  return CameraConfig(
+    id: 'printer:monitor',
+    name: 'Chamber',
+    kind: CameraKind.snapshot,
+    url: url,
+    snapshotUrl: url,
+    fromPrinter: true,
+  );
+}
+
+/// Whether a still last modified at [lastModified] (by the printer's clock,
+/// [now] from the same response) is fresh enough to count as a live camera.
+bool monitorIsFresh(DateTime? now, DateTime? lastModified) =>
+    now != null && lastModified != null && now.difference(lastModified).abs() < const Duration(minutes: 1);
 
 int _extruderIndex(String name) =>
     name == 'extruder' ? 0 : int.tryParse(name.substring(8)) ?? 0;

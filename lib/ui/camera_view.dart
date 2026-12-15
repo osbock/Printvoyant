@@ -113,9 +113,12 @@ class _CameraViewState extends State<CameraView>
           (widget.camera.snapshotUrl != null || _isRtsp) ||
       widget.camera.kind == CameraKind.snapshot;
 
-  /// An RTSP still means a new connection each time: poll less often.
+  /// An RTSP still means a new connection each time: poll less often. A
+  /// snapshot camera watched on its own (not a tile) refreshes every 2 s.
   Duration get _stillInterval =>
-      _isRtsp &&
+      widget.mode == CameraMode.live && widget.camera.kind == CameraKind.snapshot
+      ? const Duration(seconds: 2)
+      : _isRtsp &&
           widget.camera.snapshotUrl == null &&
           widget.tileInterval < const Duration(seconds: 10)
       ? const Duration(seconds: 10)

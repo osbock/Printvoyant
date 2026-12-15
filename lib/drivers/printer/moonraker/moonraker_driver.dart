@@ -330,9 +330,36 @@ class MoonrakerSession implements PrinterSession {
           .timeout(const Duration(seconds: 8));
       if (r.statusCode != 200) return const [];
       final webcams = ((jsonDecode(r.body) as Map)['result'] as Map)['webcams'] as List;
-      return camerasFromWebcams(webcams, _webBase);
+      final cams = camerasFromWebcams(webcams, _webBase);
+      // RTSP entries are cameras the user added, not the printer's own.
+      if (cams.every((c) => c.kind == CameraKind.rtsp)) {
+        final monitor = await _monitorCamera();
+        if (monitor != null) return [monitor, ...cams];
+      }
+      return cams;
     } catch (_) {
       return const [];
+    }
+  }
+
+  /// The stock U1's chamber camera, if its still is being kept up to date.
+  Future<CameraConfig?> _monitorCamera() async {
+    final cam = monitorCamera(_apiBase);
+    try {
+      final r = await _http.head(cam.url, headers: _headers).timeout(const Duration(seconds: 5));
+      if (r.statusCode != 200) return null;
+      DateTime? date(String name) {
+        final v = r.headers[name];
+        if (v == null) return null;
+        try {
+          return HttpDate.parse(v);
+        } on FormatException {
+          return null;
+        }
+      }
+      return monitorIsFresh(date('date'), date('last-modified')) ? cam : null;
+    } catch (_) {
+      return null;
     }
   }
 

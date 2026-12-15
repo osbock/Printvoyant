@@ -151,26 +151,35 @@ must be confirmed by a spike against the real printer before coding on them.
   `extruder1..3`; active tool in `toolhead.extruder`; filament type and
   colour per tool in `print_task_config`; chamber temp in
   `temperature_sensor cavity`; layers in `print_stats.info`. Details:
-  [spike notes](spikes/m0-u1-moonraker.md). **(verify)** stock firmware.
-- **U1 camera verified:** camera-streamer exposes snapshot, MJPEG (with
+  [spike notes](spikes/m0-u1-moonraker.md). Same on stock firmware (§4.1.1).
+- **U1 camera verified (paxx12):** camera-streamer exposes snapshot, MJPEG (with
   `?fps=`), raw H.264 and WebRTC; plus a mirror of the touchscreen. See the
   spike notes for measured bandwidth.
 - Discovery: zeroconf is loaded but `_moonraker._tcp` was not seen on the
   U1. Manual entry for v1.
 
 #### 4.1.1 U1 firmware variants: stock vs. paxx12 (R17)
-All M0 results came from community **paxx12** firmware
-(`software_version` `2.0.0-paxx12-24`). Stock Snapmaker firmware has not
-been tested.
+M0 results came from community **paxx12** firmware
+(`software_version` `2.0.0-paxx12-24`). Stock firmware
+`2.1.2.159_20261110113009` was captured on 2026-12-14
+(fixtures: `test/fixtures/moonraker/snapmaker_u1_stock/`).
 
-| Feature | Source (best guess) | On stock? |
+| Feature | Source | On stock (2.1.2)? |
 |---|---|---|
-| Moonraker API + WebSocket | Snapmaker (`snapmakercloud` component present) | Likely **(verify)** |
-| `print_task_config`, `filament_feed`, `filament_detect`, `machine_state_manager` | Snapmaker Klipper code | Likely **(verify)** |
-| Chamber temp (`temperature_sensor cavity`), `led cavity_led` | Snapmaker config | Likely **(verify)** |
-| camera-streamer on port 80 (snapshot, MJPEG, H.264, WebRTC) | Probably paxx12 | Unknown: may be absent, different, or Snapmaker-app only **(verify)** |
-| "gui" webcam (touchscreen mirror at `/screen/`) | paxx12 | Probably not |
-| Moonraker trusted with no login (`trusted: true`) | Configuration | May need login or API key **(verify)** |
+| Moonraker API + WebSocket | Snapmaker (`snapmakercloud` component present) | Yes |
+| `print_task_config`, `filament_feed`, `filament_detect`, `machine_state_manager` | Snapmaker Klipper code | Yes |
+| Chamber temp (`temperature_sensor cavity`), `led cavity_led` | Snapmaker config | Yes |
+| camera-streamer on port 80 (snapshot, MJPEG, H.264, WebRTC) | paxx12 | **No.** nginx still proxies `/webcam/` but answers 502; no camera server runs |
+| Chamber still `camera/monitor.jpg` (1920×1080, rewritten about every 2 s, also while idle) | Stock (used for defect detection) | Yes, through Moonraker: `/server/files/camera/monitor.jpg`. The `camera` root also holds timelapse `.mp4`s |
+| "gui" webcam (touchscreen mirror at `/screen/`) | paxx12 | No (`/screen/` serves Fluidd) |
+| Moonraker trusted with no login (`trusted: true`) | Configuration | Yes |
+| Webcams added in Mainsail/Fluidd | Moonraker database | Kept across firmware changes (an RTSP IP camera was still listed) |
+
+The driver therefore shows the stock U1's chamber camera as a snapshot
+camera from `monitor.jpg` when the webcam list gives no camera of the
+printer's own, and only while the file is fresh (`Date` minus
+`Last-Modified` on a HEAD under a minute, both from the printer's clock).
+Webcam entries with `service: rtsp` become RTSP cameras.
 
 Rules for the driver:
 - **Detect features, never match firmware names.** Use whatever the

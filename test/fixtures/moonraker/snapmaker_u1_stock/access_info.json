@@ -1,0 +1,14 @@
+{
+ "http_status": 200,
+ "body": {
+  "result": {
+   "default_source": "moonraker",
+   "available_sources": [
+    "moonraker"
+   ],
+   "login_required": false,
+   "trusted": true
+  }
+ },
+ "error": null
+}
