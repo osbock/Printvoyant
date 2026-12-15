@@ -158,8 +158,9 @@ What this means for the driver:
   macro) during M3; not tested, since it changes printer state.
 - Check whether pause/resume/cancel go through the firmware's own
   `PAUSE` / `RESUME` / `CANCEL_PRINT` macros (they exist) when M3 starts.
-- Stock firmware: what changes without paxx12. Ask a stock U1 owner to run
-  the capture in [docs/testing/capture-snapmaker-u1-stock.md](../testing/capture-snapmaker-u1-stock.md).
+- Stock firmware: what changes without paxx12. Done 2026-12-14 with
+  the capture in [docs/testing/capture-klipper-printer.md](../testing/capture-klipper-printer.md);
+  findings in SPEC §4.1.1.
 - Port **8883** (MQTT over TLS) is open on the U1, found by the capture
   script's port check. Probably Snapmaker's own app/cloud channel; not
   needed for Moonraker, but note it if stock firmware has no Moonraker

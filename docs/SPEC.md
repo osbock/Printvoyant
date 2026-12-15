@@ -192,14 +192,14 @@ Rules for the driver:
   "Add a camera" (generic MJPEG/RTSP/snapshot).
 - Webcam entries whose `service` is `iframe` (like the screen mirror) are
   shown as an optional "screen" view, not a camera, or skipped in v1.
-- Fixture folders are named by firmware
-  (`test/fixtures/moonraker/snapmaker_u1_paxx12/`). Add a
-  `snapmaker_u1_stock/` folder when a stock-firmware owner runs the
-  read-only capture script, [`tools/capture_moonraker.py`](../tools/capture_moonraker.py).
-  Tester guide, with a ready-made prompt for testers who use Claude:
-  [docs/testing/capture-snapmaker-u1-stock.md](testing/capture-snapmaker-u1-stock.md)
-  (good first contribution, §10a). The same script works for any
-  Moonraker printer.
+- Fixture folders are named `<maker>_<model>_<firmware>`
+  (`snapmaker_u1_paxx12/`, `snapmaker_u1_stock/`). Owners of other Klipper
+  printers can add one with the read-only capture script,
+  [`tools/capture_moonraker.py`](../tools/capture_moonraker.py).
+  Tester guide for any Klipper printer, with a ready-made prompt for
+  testers who use Claude:
+  [docs/testing/capture-klipper-printer.md](testing/capture-klipper-printer.md)
+  (good first contribution, §10a).
 
 #### 4.1.2 Creality K2 series (tester capture, K2 Pro, 2026-12-15)
 - Creality's own Klipper (`09faed31-dirty`) and an old Moonraker (API

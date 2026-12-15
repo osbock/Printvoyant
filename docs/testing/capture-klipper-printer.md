@@ -1,9 +1,17 @@
-# Help wanted: capture a Snapmaker U1 on stock firmware
+# Help wanted: capture what your Klipper printer reports
 
-Printvoyant's Klipper driver was built against a U1 running the community
-**paxx12** firmware. We need to know what a U1 on **stock Snapmaker firmware**
-exposes, so the app works for everyone. If you have a stock U1, this takes
+Printvoyant shows Klipper printers through Moonraker, the API behind Fluidd
+and Mainsail. Every maker sets it up a bit differently, especially cameras:
+some list an MJPEG stream, some only WebRTC, some nothing at all. To make the
+app work on printers we don't own, we need to see what yours reports.
+
+**Any Klipper printer helps**: Creality K1/K2, Snapmaker U1, Voron, Sovol,
+Elegoo, Qidi, Anker, a Raspberry Pi running Mainsail or Fluidd… It takes
 about 10 minutes and is completely read-only.
+
+Already captured: Snapmaker U1 on paxx12 and on stock firmware
+([fixtures](../../test/fixtures/moonraker/)). The Creality K2 series is in
+progress (SPEC §4.1.2).
 
 ## What the script does
 
@@ -22,25 +30,29 @@ printer's Moonraker API what it reports, listens to its live status feed for
 
 ## You need
 
-- A Snapmaker U1 on **stock** firmware, on the same network as your computer.
-- Its IP address (printer screen: Settings → Network, or your router).
+- A Klipper printer with Moonraker (if Fluidd or Mainsail opens in a
+  browser, you have it), on the same network as your computer.
+- Its IP address (printer screen network settings, or your router).
 - Python 3 (`python3 --version`).
+
+If Moonraker isn't on its usual port 7125, add `--port <port>`. If the web
+interface isn't on port 80 (Creality K1/K2 use 4408), the script finds the
+common ports by itself.
 
 ## Option A: let Claude do it
 
 If you use Claude Code (or another Claude with a terminal), clone this repo,
-open it in Claude, and paste this prompt with your printer's address filled in:
+open it in Claude, and paste this prompt with your printer filled in:
 
 ```text
-I have a Snapmaker U1 on stock firmware at <PRINTER_IP>. Help me run the
-read-only capture in docs/testing/capture-snapmaker-u1-stock.md for the
-Printvoyant project.
+I have a <PRINTER MAKE AND MODEL> (firmware <VERSION if known>) at
+<PRINTER_IP>. Help me run the read-only capture in
+docs/testing/capture-klipper-printer.md for the Printvoyant project.
 
-1. Read docs/testing/capture-snapmaker-u1-stock.md and
+1. Read docs/testing/capture-klipper-printer.md and
    tools/capture_moonraker.py first, and confirm to me that the script only
    reads from the printer.
 2. Run: python3 tools/capture_moonraker.py --host <PRINTER_IP> --label idle
-   --baseline test/fixtures/moonraker/snapmaker_u1_paxx12/printer_objects_list.json
    If it says authentication is needed, stop and ask me for an API key or
    user name; never guess or search for credentials.
 3. Do not send anything to the printer yourself: no G-code, no POST
@@ -55,10 +67,10 @@ Printvoyant project.
    an issue, pull request or upload anything until I say yes.
 ```
 
-If you're about to start a print anyway (ideally multi-colour), ask Claude to
-run it again during the print with `--label printing`. If you pause a print
-yourself on the printer screen, a `--label paused` run is useful too. Don't
-pause a print just for this.
+If you're about to start a print anyway, ask Claude to run it again during
+the print with `--label printing`. If you pause a print yourself, a
+`--label paused` run is useful too. Don't start or pause a print just for
+this.
 
 ## Option B: run it yourself
 
@@ -71,7 +83,7 @@ cd Printvoyant
 ```
 
 ```bash
-python3 tools/capture_moonraker.py --host 192.168.1.50 --label idle --baseline test/fixtures/moonraker/snapmaker_u1_paxx12/printer_objects_list.json
+python3 tools/capture_moonraker.py --host 192.168.1.50 --label idle
 ```
 
 Replace `192.168.1.50` with your printer's address. It prints a summary and
@@ -81,6 +93,9 @@ writes a folder `capture-idle-<date>-<time>/`. Optional extra runs:
 If Moonraker asks for a login, re-run with `MOONRAKER_API_KEY=<key>` in
 front of the command, or `--user <name>` (it asks for the password and does
 not save it).
+
+The summary has a table of Snapmaker U1 objects: on other printers most of
+them say **no**, which is expected.
 
 ## Check before sharing
 
@@ -92,8 +107,9 @@ anything you're not happy sharing.
 
 Either:
 - **Pull request** (preferred): copy the folder(s) to
-  `test/fixtures/moonraker/snapmaker_u1_stock/<label>/` and open a PR, or
-- **Issue**: open an issue titled "U1 stock firmware capture", paste
+  `test/fixtures/moonraker/<maker>_<model>_<firmware>/<label>/` (for
+  example `creality_k2pro_stock/idle/`) and open a PR, or
+- **Issue**: open an issue titled "Klipper capture: <maker> <model>", paste
   `report.md` or `summary.md`, and attach the folder as a zip.
 
 ## Report
@@ -101,33 +117,32 @@ Either:
 Fill this in (Claude can do it from `summary.md`):
 
 ```markdown
-### U1 stock firmware capture
+### Klipper capture: <maker> <model>
 
-- Firmware version shown on the printer screen:
+- Printer make and model:
+- Firmware (as shown on the printer, and whether it is stock or modded):
 - Klipper `software_version`:
 - Moonraker version / API version:
 - Login needed? (access/info):
 - WebSocket subscribe worked? (yes/no, errors):
-- U1 objects missing compared with paxx12 (Objects table "no" rows and
-  "Only in baseline"):
-- Objects only on stock ("Only here"):
-- Filament colours reported (`print_task_config`)? (yes/no):
+- Toolheads / extruders reported:
+- Chamber temperature object, if any:
+- Filament or multi-material objects (AMS-like units), if any:
 - Moonraker webcams listed (name, service, URLs), or "none":
 - Camera URLs that answered (from the probe table):
 - Open ports:
-- Web page on port 80 (title):
-- Does the Snapmaker app show a live camera for this printer? (yes/no)
+- Web interface (port and page title):
+- How do you watch the camera today? (Fluidd/Mainsail, maker's app,
+  slicer, a browser address…):
 - Anything else odd:
 - Labels captured: idle / printing / paused
 ```
 
 ## What we're trying to learn
 
-1. Is Moonraker reachable without a login on stock, as on paxx12?
-2. Are the U1-specific objects (`print_task_config`, `filament_feed`,
-   `filament_detect`, `temperature_sensor cavity`, `led cavity_led`) the
-   same, so filament colours and chamber temperature work on stock?
-3. Is there any LAN camera stream on stock, and where? (paxx12 adds
-   camera-streamer on port 80; stock may have none, or only through the
-   Snapmaker app or cloud.)
-4. Does the WebSocket status feed behave the same?
+1. Is Moonraker reachable without a login, and on which port?
+2. Which objects carry temperatures (nozzles, bed, chamber) and filament
+   information, so the app can show them?
+3. Where is the camera on the network, and which protocol does it use
+   (MJPEG, snapshot, WebRTC, RTSP, or only through the maker's app)?
+4. Does the WebSocket status feed behave the same as on other printers?
