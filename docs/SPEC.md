@@ -177,8 +177,10 @@ M0 results came from community **paxx12** firmware
 
 The driver therefore shows the stock U1's chamber camera as a snapshot
 camera from `monitor.jpg` when the webcam list gives no camera of the
-printer's own, and only while the file is fresh (`Date` minus
-`Last-Modified` on a HEAD under a minute, both from the printer's clock).
+printer's own and the file exists. A tester's U1 showed no camera after a
+finished print with a one-minute freshness rule, so the file may stop
+being refreshed when idle: the view instead labels each still with its age
+(`Date` minus `Last-Modified`, both by the printer's clock).
 Webcam entries with `service: rtsp` become RTSP cameras.
 
 Rules for the driver:
@@ -209,10 +211,20 @@ Rules for the driver:
   as go2rtc's `#format=creality` (v1.9.10): `POST
   http://<printer>:8000/call/webrtc_local`, body base64(JSON
   `{"type":"offer","sdp":…}`) with every ICE candidate in the offer, reply
-  base64(JSON) with the answer in `sdp`. go2rtc also drops the answer's first
-  video codec and `x-google` fmtp lines; the app does so only if libwebrtc
-  refuses the answer as it is. Source: go2rtc and a third-party guide
-  (navisualguide.com), K2 Plus. **Not yet seen working in the app (verify).**
+  base64(JSON) with the answer in `sdp`. Sources: go2rtc, a guide
+  (navisualguide.com), and CrealityPrint's own client as documented in
+  github.com/jscottdouglas/creality-cfs-bridge `docs/CAMERA.md`. The camera
+  (libpeer, `cname:pear`) needs a **sendrecv** transceiver (recvonly: no
+  frames) and an offer with **one H264 codec**: it copies that payload type
+  into its answer next to a fixed 96 H264 and reads garbage otherwise. Only
+  the POSTed copy is cut down. The answer has no `a=msid`.
+- Build 8 sent a full libwebrtc offer, recvonly: iOS refused the answer
+  (`setRemoteDescription` failed). Fixed as above; if the answer is still
+  refused, the app keeps only our payload type in it.
+  **Not yet seen working in the app (verify).**
+- Some K2s list the camera in Moonraker as `webrtc-camerastreamer` with
+  `stream_url` `http://<ip>:8000/call/webrtc_local`; the mapper turns that
+  into the Creality camera too.
 - The driver offers this camera when the webcam list gives none, the
   printer has a `prtouch*` object and port 8000 answers. No snapshot, so
   dashboard tiles play WebRTC too. Pictures are near black with the chamber

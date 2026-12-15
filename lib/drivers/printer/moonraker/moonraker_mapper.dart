@@ -283,6 +283,21 @@ List<CameraConfig> camerasFromWebcams(List<Object?> webcams, Uri webBase) {
       ));
       continue;
     }
+    // Creality K2: listed as camera-streamer, but it only speaks Creality's
+    // own WebRTC signalling (CrealityWebRtc).
+    if (stream.contains('/call/webrtc_local')) {
+      out.add(CameraConfig(
+        id: 'printer:${w['uid'] ?? w['name']}',
+        name: (w['name'] as String?) ?? 'Camera',
+        kind: CameraKind.crealityWebrtc,
+        url: webBase.resolve(stream),
+        rotation: _int(w['rotation']) ?? 0,
+        flipHorizontal: w['flip_horizontal'] == true,
+        flipVertical: w['flip_vertical'] == true,
+        fromPrinter: true,
+      ));
+      continue;
+    }
     Uri? mjpeg;
     Uri? webrtc;
     if (service.contains('camerastreamer') || service == 'camera-streamer') {
@@ -319,8 +334,9 @@ List<CameraConfig> camerasFromWebcams(List<Object?> webcams, Uri webBase) {
 }
 
 /// Stock Snapmaker U1 firmware runs no webcam server; its chamber camera
-/// writes a 1080p still to `camera/monitor.jpg` about every 2 s, which
-/// Moonraker serves. Only used when the printer reported no camera of its own.
+/// writes a 1080p still to `camera/monitor.jpg` (about every 2 s, at least
+/// while active), which Moonraker serves. Only used when the printer
+/// reported no camera of its own.
 CameraConfig monitorCamera(Uri apiBase) {
   final url = apiBase.replace(path: '/server/files/camera/monitor.jpg');
   return CameraConfig(
@@ -344,11 +360,6 @@ CameraConfig crealityCamera(String host) => CameraConfig(
       url: Uri(scheme: 'http', host: host, port: 8000, path: '/call/webrtc_local'),
       fromPrinter: true,
     );
-
-/// Whether a still last modified at [lastModified] (by the printer's clock,
-/// [now] from the same response) is fresh enough to count as a live camera.
-bool monitorIsFresh(DateTime? now, DateTime? lastModified) =>
-    now != null && lastModified != null && now.difference(lastModified).abs() < const Duration(minutes: 1);
 
 int _extruderIndex(String name) =>
     name == 'extruder' ? 0 : int.tryParse(name.substring(8)) ?? 0;

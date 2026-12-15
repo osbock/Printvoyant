@@ -135,14 +135,23 @@ void main() {
     expect(cams.single.fromPrinter, isTrue);
   });
 
-  test('stock U1 chamber camera: monitor.jpg through Moonraker, only while fresh', () {
+  test('stock U1 chamber camera: monitor.jpg through Moonraker', () {
     final cam = monitorCamera(_api);
     expect(cam.kind, CameraKind.snapshot);
     expect(cam.url.toString(), 'http://printer.example:7125/server/files/camera/monitor.jpg');
-    final now = DateTime.utc(2026, 12, 15, 2, 5, 30);
-    expect(monitorIsFresh(now, now.subtract(const Duration(seconds: 2))), isTrue);
-    expect(monitorIsFresh(now, now.subtract(const Duration(minutes: 5))), isFalse);
-    expect(monitorIsFresh(null, now), isFalse);
+  });
+
+  test('K2 webcam entry (old Moonraker lists it as camera-streamer) becomes Creality WebRTC', () {
+    final cams = camerasFromWebcams([
+      {
+        'name': 'K2 Plus camera',
+        'service': 'webrtc-camerastreamer',
+        'stream_url': 'http://192.168.1.50:8000/call/webrtc_local',
+        'snapshot_url': '',
+      }
+    ], _web);
+    expect(cams.single.kind, CameraKind.crealityWebrtc);
+    expect(cams.single.url.toString(), 'http://192.168.1.50:8000/call/webrtc_local');
   });
 
   test('rgbaToArgb', () {

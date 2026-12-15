@@ -393,6 +393,7 @@ class _CameraViewState extends State<CameraView>
     _grabbing = true;
     try {
       final Uint8List bytes;
+      var takenAt = DateTime.now();
       if (_isRtsp && widget.camera.snapshotUrl == null) {
         bytes = await grabRtspFrame(widget.camera);
       } else {
@@ -403,11 +404,16 @@ class _CameraViewState extends State<CameraView>
             .timeout(const Duration(seconds: 8));
         if (r.statusCode != 200) throw CameraHttpError('HTTP ${r.statusCode}');
         bytes = r.bodyBytes;
+        // A file that isn't refreshed (the stock U1's monitor.jpg when idle)
+        // shows its real age: Date minus Last-Modified, both by the server's
+        // clock, so the phone's clock doesn't matter.
+        final age = stillAge(r.headers['date'], r.headers['last-modified']);
+        if (age != null) takenAt = takenAt.subtract(age);
       }
       if (gen != _generation || !mounted) return;
       setState(() {
         _frame = bytes;
-        _frameAt = DateTime.now();
+        _frameAt = takenAt;
         _phase = _Phase.live;
       });
     } catch (e) {
@@ -557,8 +563,7 @@ class _CameraViewState extends State<CameraView>
 
   String _age() {
     if (_frameAt == null) return '';
-    final s = DateTime.now().difference(_frameAt!).inSeconds;
-    return s < 2 ? 'just now' : '${s}s ago';
+    return ageLabel(DateTime.now().difference(_frameAt!));
   }
 
   @override
@@ -783,4 +788,24 @@ class _CameraFullscreenPageState extends State<CameraFullscreenPage> {
       ],
     ),
   );
+}
+
+/// How old a served still is, from its `Date` and `Last-Modified` headers;
+/// null when either is missing or the file is newer than a few seconds.
+Duration? stillAge(String? date, String? lastModified) {
+  if (date == null || lastModified == null) return null;
+  try {
+    final age = HttpDate.parse(date).difference(HttpDate.parse(lastModified));
+    return age > const Duration(seconds: 3) ? age : null;
+  } on HttpException {
+    return null; // HttpDate.parse's error for an unreadable date
+  }
+}
+
+String ageLabel(Duration d) {
+  if (d.inSeconds < 2) return 'just now';
+  if (d.inSeconds < 60) return '${d.inSeconds}s ago';
+  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+  if (d.inHours < 24) return '${d.inHours} h ago';
+  return '${d.inDays} d ago';
 }

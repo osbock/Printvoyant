@@ -361,26 +361,18 @@ class MoonrakerSession implements PrinterSession {
     }
   }
 
-  /// The stock U1's chamber camera, if its still is being kept up to date.
+  /// The stock U1's chamber camera, if the printer keeps its still. It may
+  /// stop being refreshed when idle; the view shows the picture's age.
   Future<CameraConfig?> _monitorCamera() async {
     final cam = monitorCamera(_apiBase);
     try {
       final r = await _http.head(cam.url, headers: _headers).timeout(const Duration(seconds: 5));
-      if (r.statusCode != 200) return null;
-      DateTime? date(String name) {
-        final v = r.headers[name];
-        if (v == null) return null;
-        try {
-          return HttpDate.parse(v);
-        } on FormatException {
-          return null;
-        }
-      }
-      return monitorIsFresh(date('date'), date('last-modified')) ? cam : null;
+      return r.statusCode == 200 ? cam : null;
     } catch (_) {
       return null;
     }
   }
+
 
   void _onClosed() {
     for (final c in _pending.values) {

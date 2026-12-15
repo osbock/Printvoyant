@@ -9,11 +9,17 @@ import 'camera_streamer_webrtc.dart';
 /// WebRTC from Creality K2-series printers (K2, K2 Plus, K2 Pro), whose
 /// camera has no MJPEG, snapshot or RTSP: only WebRTC on port 8000.
 ///
-/// Signalling, as go2rtc does it (`internal/webrtc/client_creality.go`):
+/// Signalling, as CrealityPrint does it (its source, via
+/// github.com/jscottdouglas/creality-cfs-bridge docs/CAMERA.md, and go2rtc):
 /// one POST to `http://<printer>:8000/call/webrtc_local` whose body is
 /// base64(JSON `{"type":"offer","sdp":…}`), with all ICE candidates in the
 /// offer (no trickle). The reply is base64(JSON) with the answer in `sdp`.
-/// Video only, receive only. No login.
+/// No login. The camera (libpeer) needs:
+/// - a **sendrecv** video transceiver: with recvonly it never sends a frame;
+/// - an offer carrying **one H264 codec**: it copies that payload type into
+///   its answer (next to a fixed 96), and reads garbage from anything else.
+///   Only the copy POSTed is cut down; the local description stays whole.
+/// - no stream id in its answer, so the track may come with no stream.
 class CrealityWebRtc implements WebRtcCamera {
   CrealityWebRtc(this.url);
 
@@ -57,16 +63,20 @@ class CrealityWebRtc implements WebRtcCamera {
         );
       }
     };
-    pc.onTrack = (event) {
-      if (event.track.kind == 'video' &&
-          event.streams.isNotEmpty &&
-          !_stream.isCompleted) {
+    pc.onTrack = (event) async {
+      if (event.track.kind != 'video' || _stream.isCompleted) return;
+      if (event.streams.isNotEmpty) {
         _stream.complete(event.streams.first);
+        return;
       }
+      // The answer has no a=msid: put the track in a stream of our own.
+      final stream = await createLocalMediaStream('creality');
+      await stream.addTrack(event.track);
+      if (!_stream.isCompleted) _stream.complete(stream);
     };
     await pc.addTransceiver(
       kind: RTCRtpMediaType.RTCRtpMediaTypeVideo,
-      init: RTCRtpTransceiverInit(direction: TransceiverDirection.RecvOnly),
+      init: RTCRtpTransceiverInit(direction: TransceiverDirection.SendRecv),
     );
     await pc.setLocalDescription(await pc.createOffer());
     // The printer takes no trickled candidates: wait until they are all in
@@ -74,13 +84,15 @@ class CrealityWebRtc implements WebRtcCamera {
     await gathered.future.timeout(const Duration(seconds: 3), onTimeout: () {});
     if (_closed) throw StateError('closed');
     final offer = (await pc.getLocalDescription())!;
+    final h264 = crealityOffer(offer.sdp!);
+    if (h264 == null) throw StateError('No H.264 video on this device');
 
     final r = await _http
         .post(
           url,
           // Sic: go2rtc sends this, and the printer is known to accept it.
           headers: const {'Content-Type': 'plain/text'},
-          body: crealityEncode(offer.sdp!),
+          body: crealityEncode(h264.sdp),
         )
         .timeout(const Duration(seconds: 8));
     if (r.statusCode != 200) {
@@ -91,10 +103,10 @@ class CrealityWebRtc implements WebRtcCamera {
     try {
       await pc.setRemoteDescription(RTCSessionDescription(answer, 'answer'));
     } catch (_) {
-      // go2rtc drops the answer's first video codec and an extra fmtp line
-      // its WebRTC library can't parse; try that before giving up.
+      // The answer also lists H264 at 96, which may clash with what 96 is
+      // in our offer: keep only the payload type we asked for.
       await pc.setRemoteDescription(
-        RTCSessionDescription(fixCrealitySdp(answer), 'answer'),
+        RTCSessionDescription(keepOnlyPayload(answer, h264.payloadType), 'answer'),
       );
     }
     return Future.any([
@@ -155,32 +167,50 @@ String crealityDecode(String body) {
   return sdp;
 }
 
-/// go2rtc's `fixCrealitySDP`: in the first media section, drop the first
-/// payload type with its rtpmap/fmtp lines, and any `x-google` fmtp line.
-String fixCrealitySdp(String sdp) {
+/// Our offer cut down to one H264 codec for the camera, and its payload
+/// type; null if the offer has no usable H264. Prefers packetization-mode=1
+/// and constrained baseline (42e01f), as the camera sends.
+({String sdp, String payloadType})? crealityOffer(String sdp) {
   final lines = sdp.split(RegExp(r'\r?\n'));
+  final h264 = <String>[];
+  for (final l in lines) {
+    final m = RegExp(r'^a=rtpmap:(\d+) H264/90000', caseSensitive: false).firstMatch(l);
+    if (m != null) {
+      final pt = int.parse(m[1]!);
+      if (pt >= 96 && pt <= 127) h264.add(m[1]!);
+    }
+  }
+  if (h264.isEmpty) return null;
+  String fmtp(String pt) => lines.firstWhere((l) => l.startsWith('a=fmtp:$pt '), orElse: () => '');
+  int score(String pt) {
+    final f = fmtp(pt).toLowerCase();
+    return (f.contains('packetization-mode=1') ? 2 : 0) + (f.contains('profile-level-id=42e01f') ? 1 : 0);
+  }
+  final best = h264.reduce((a, b) => score(b) > score(a) ? b : a);
+  return (sdp: keepOnlyPayload(sdp, best), payloadType: best);
+}
+
+/// [sdp] with only payload type [pt] in its first video section: the other
+/// formats leave the m= line, with their rtpmap, fmtp and rtcp-fb lines.
+String keepOnlyPayload(String sdp, String pt) {
   final out = <String>[];
-  var section = -1; // -1 session, 0 first media, 1+ later media
-  String? skip;
-  for (final line in lines) {
+  var inVideo = false;
+  var done = false;
+  for (final line in sdp.split(RegExp(r'\r?\n'))) {
     if (line.startsWith('m=')) {
-      section++;
-      if (section == 0) {
+      inVideo = !done && line.startsWith('m=video');
+      if (inVideo) {
+        done = true;
         final parts = line.split(' ');
-        // m=video <port> <proto> <pt> <pt>…
-        if (parts.length > 4) {
-          skip = parts[3];
-          out.add([...parts.take(3), ...parts.skip(4)].join(' '));
+        if (parts.length > 3) {
+          out.add([...parts.take(3), pt].join(' '));
           continue;
         }
       }
     }
-    if (section == 0 && skip != null) {
-      final rtp = line.startsWith('a=rtpmap:') || line.startsWith('a=fmtp:');
-      if (rtp) {
-        final value = line.substring(line.indexOf(':') + 1);
-        if (value.startsWith('$skip ') || value.contains('x-google')) continue;
-      }
+    if (inVideo) {
+      final m = RegExp(r'^a=(rtpmap|fmtp|rtcp-fb):(\d+)[ ]').firstMatch(line);
+      if (m != null && m[2] != pt) continue;
     }
     out.add(line);
   }

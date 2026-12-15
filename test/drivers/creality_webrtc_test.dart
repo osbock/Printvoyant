@@ -18,24 +18,62 @@ void main() {
     expect(() => crealityDecode(base64.encode(utf8.encode('{}'))), throwsFormatException);
   });
 
-  test('SDP fix drops the first video codec and x-google fmtp, like go2rtc', () {
+  // A libwebrtc offer: VP8 first, H264 further down (as iOS makes it).
+  const offer = 'v=0\r\n'
+      'a=group:BUNDLE 0\r\n'
+      'm=video 9 UDP/TLS/RTP/SAVPF 96 97 102 103 104 106\r\n'
+      'a=mid:0\r\n'
+      'a=sendrecv\r\n'
+      'a=rtpmap:96 VP8/90000\r\n'
+      'a=rtcp-fb:96 nack\r\n'
+      'a=rtpmap:97 rtx/90000\r\n'
+      'a=fmtp:97 apt=96\r\n'
+      'a=rtpmap:102 H264/90000\r\n'
+      'a=rtcp-fb:102 nack pli\r\n'
+      'a=fmtp:102 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42001f\r\n'
+      'a=rtpmap:103 rtx/90000\r\n'
+      'a=fmtp:103 apt=102\r\n'
+      'a=rtpmap:104 H264/90000\r\n'
+      'a=fmtp:104 level-asymmetry-allowed=1;packetization-mode=0;profile-level-id=42e01f\r\n'
+      'a=rtpmap:106 H264/90000\r\n'
+      'a=fmtp:106 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f\r\n'
+      'a=candidate:1 1 udp 2122260223 192.168.1.20 50000 typ host\r\n';
+
+  test('offer to the camera carries one H264: packetization-mode 1, baseline 42e01f', () {
+    final o = crealityOffer(offer)!;
+    expect(o.payloadType, '106');
+    expect(o.sdp, contains('m=video 9 UDP/TLS/RTP/SAVPF 106\r\n'));
+    expect(o.sdp, contains('a=rtpmap:106 H264/90000'));
+    expect(o.sdp, isNot(contains('VP8')));
+    expect(o.sdp, isNot(contains('a=rtpmap:102')));
+    expect(o.sdp, isNot(contains('apt=')));
+    expect(o.sdp, contains('a=candidate:1 1 udp'));
+    expect(o.sdp, contains('a=sendrecv'));
+    expect(crealityOffer(offer.replaceAll('H264', 'AV1')), isNull);
+  });
+
+  test('answer keeps only the payload type we offered', () {
+    // A K2 Plus answer to a PT 102 offer (creality-cfs-bridge docs/CAMERA.md).
     const answer = 'v=0\r\n'
+        'a=msid-semantic:WMS *\r\n'
         'a=group:BUNDLE 0\r\n'
         'm=video 9 UDP/TLS/RTP/SAVPF 96 102\r\n'
+        'a=rtcp-fb:102 nack\r\n'
+        'a=fmtp:96 profile-level-id=42e01f;level-asymmetry-allowed=1\r\n'
+        'a=fmtp:102 profile-level-id=42e01f;packetization-mode=1;level-asymmetry-allowed=1\r\n'
+        'a=fmtp:102 x-google-max-bitrate=6000;x-google-min-bitrate=2000\r\n'
         'a=rtpmap:96 H264/90000\r\n'
-        'a=fmtp:96 profile-level-id=42e01f\r\n'
         'a=rtpmap:102 H264/90000\r\n'
-        'a=fmtp:102 packetization-mode=1;profile-level-id=42e01f\r\n'
-        'a=fmtp:102 x-google-max-bitrate=2048\r\n'
-        'a=recvonly\r\n';
-    final fixed = fixCrealitySdp(answer);
+        'a=ssrc:1 cname:pear\r\n'
+        'a=sendonly\r\n'
+        'a=candidate:1 1 UDP 2015363327 192.168.1.50 56051 typ host\r\n';
+    final fixed = keepOnlyPayload(answer, '102');
     expect(fixed, contains('m=video 9 UDP/TLS/RTP/SAVPF 102\r\n'));
     expect(fixed, isNot(contains('a=rtpmap:96')));
     expect(fixed, isNot(contains('a=fmtp:96')));
-    expect(fixed, isNot(contains('x-google')));
     expect(fixed, contains('a=rtpmap:102 H264/90000'));
-    expect(fixed, contains('a=fmtp:102 packetization-mode=1'));
-    expect(fixed, contains('a=group:BUNDLE 0'));
+    expect(fixed, contains('a=ssrc:1 cname:pear'));
+    expect(fixed, contains('a=candidate:1 1 UDP'));
   });
 
   test('K2 is recognised by its prtouch probe; the U1 is not', () {
