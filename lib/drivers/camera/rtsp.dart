@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/models.dart';
 import '../../core/tls_pin.dart';
@@ -59,10 +61,10 @@ Future<Player> openRtspPlayer(CameraConfig c) async {
       logLevel: kDebugMode ? MPVLogLevel.v : MPVLogLevel.error,
     ),
   );
-  if (kDebugMode) {
-    // libmpv logs the play URL, login included: never let that through.
-    player.stream.log.listen((l) => debugPrint('mpv ${l.level} [${l.prefix}] ${redactLogin(l.text.trim())}'));
-  }
+  // Debug builds log everything; release builds only libmpv's errors, so a
+  // camera that fails on someone's device leaves a trace in its log.
+  // libmpv logs the play URL, login included: never let that through.
+  player.stream.log.listen((l) => debugPrint('mpv ${l.level} [${l.prefix}] ${redactLogin(l.text.trim())}'));
   final native = player.platform;
   if (native is NativePlayer) {
     await native.setProperty('demuxer-lavf-o', 'rtsp_transport=tcp');
@@ -73,6 +75,30 @@ Future<Player> openRtspPlayer(CameraConfig c) async {
   }
   return player;
 }
+
+/// The current video frame as JPEG, or null before there is one.
+///
+/// media_kit's own screenshot reads libmpv's byte array with a 64-bit
+/// layout, which garbles the length on 32-bit ARM (many Android TVs) and
+/// throws RangeError. There, libmpv writes the JPEG to a file instead.
+Future<Uint8List?> rtspScreenshot(Player p) async {
+  final native = p.platform;
+  if (native is! NativePlayer || !_is32Bit) return p.screenshot(format: 'image/jpeg');
+  final dir = await getTemporaryDirectory();
+  final file = File('${dir.path}/rtsp-${identityHashCode(p)}.jpg');
+  try {
+    await native.command(['screenshot-to-file', file.path, 'video']);
+    if (!await file.exists()) return null;
+    return await file.readAsBytes();
+  } catch (_) {
+    return null; // no frame yet
+  } finally {
+    if (await file.exists()) await file.delete();
+  }
+}
+
+final bool _is32Bit = const {Abi.androidArm, Abi.androidIA32, Abi.linuxArm, Abi.linuxIA32}
+    .contains(Abi.current());
 
 /// Estimated video bit rate in Mbit/s, from libmpv; null if unknown.
 Future<double?> rtspMbps(Player p) async {
@@ -106,7 +132,7 @@ Future<Uint8List> grabRtspFrame(CameraConfig c, {Duration timeout = const Durati
       throw await rtspFailure(c, lastError);
     }
     while (DateTime.now().isBefore(deadline)) {
-      final jpeg = await player.screenshot(format: 'image/jpeg');
+      final jpeg = await rtspScreenshot(player);
       if (jpeg != null && jpeg.isNotEmpty) return jpeg;
       await Future<void>.delayed(const Duration(milliseconds: 300));
     }

@@ -188,7 +188,7 @@ class _CameraViewState extends State<CameraView>
       if (tracks.isNotEmpty) return (await tracks.first.captureFrame()).asUint8List();
     }
     final player = _player;
-    if (_usingRtsp && player != null) return player.screenshot(format: 'image/jpeg');
+    if (_usingRtsp && player != null) return rtspScreenshot(player);
     return _frame;
   }
 
@@ -288,7 +288,7 @@ class _CameraViewState extends State<CameraView>
         // Keep the last picture while paused.
         if (wasLive) {
           try {
-            final jpeg = await player.screenshot(format: 'image/jpeg');
+            final jpeg = await rtspScreenshot(player);
             if (jpeg != null && jpeg.isNotEmpty && mounted && !_usingRtsp) {
               setState(() {
                 _frame = jpeg;
@@ -426,6 +426,7 @@ class _CameraViewState extends State<CameraView>
         _phase = _Phase.live;
       });
     } catch (e) {
+      debugPrint('camera ${widget.camera.name}: still failed: ${redactLogin('$e')}');
       if (gen != _generation || !mounted) return;
       setState(() {
         _phase = _Phase.error;
@@ -681,6 +682,17 @@ class _CameraViewState extends State<CameraView>
                 onPressed: _toggle,
                 icon: const Icon(Icons.play_arrow_rounded),
                 tooltip: 'Start video',
+              ),
+            ),
+          // Without the strip, still say why there is no picture.
+          if (!widget.showOverlay && _phase == _Phase.error)
+            Positioned(
+              left: 8,
+              top: 8,
+              right: 8,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: _OverlayLabel(_label(), small: small),
               ),
             ),
           if (widget.showOverlay)

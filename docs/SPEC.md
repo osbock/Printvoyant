@@ -521,6 +521,12 @@ name theirs too: `--flavor phone`.
 - Tested 2026-12-18 on the Google TV emulator (API 34, 1080p): pairing from
   the Mac, the wall and the printer page with the U1 (live WebRTC 1080p, both
   cameras). Not yet on a real TV, or the QR scan from a phone.
+- 2026-12-18 on a Sony Bravia (Android 9, **32-bit ARM**): media_kit's
+  `screenshot()` reads libmpv's byte array with a 64-bit layout and throws
+  RangeError there, so RTSP tiles (the X1C) had no picture though live video
+  played. On 32-bit, `rtspScreenshot` has libmpv write the JPEG to a file
+  (`screenshot-to-file`) instead. Release builds now log libmpv errors and
+  failed stills (logins redacted), and TV tiles show a camera's error.
 
 ---
 
