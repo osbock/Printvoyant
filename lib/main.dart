@@ -2,15 +2,20 @@
 // Copyright (C) 2026 Printvoyant contributors. GPL-3.0-or-later; see LICENSE.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'core/tv_pairing.dart';
 import 'features/dashboard/dashboard_page.dart';
+import 'features/send_to_tv/send_to_tv_page.dart';
+import 'features/tv/tv_app.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
-  runApp(const ProviderScope(child: PrintvoyantApp()));
+  // The Android TV build (`--flavor tv`) is a separate, watch-only app.
+  runApp(ProviderScope(child: appFlavor == 'tv' ? const TvApp() : const PrintvoyantApp()));
 }
 
 class PrintvoyantApp extends StatelessWidget {
@@ -25,6 +30,12 @@ class PrintvoyantApp extends StatelessWidget {
       theme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.light),
       darkTheme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.dark),
       home: const DashboardPage(),
+      // printvoyant://tv/pair?… from the TV app's QR code arrives as /pair?….
+      onGenerateRoute: (settings) {
+        final link = PairLink.tryParse(settings.name ?? '');
+        if (link == null) return null;
+        return MaterialPageRoute(builder: (_) => SendToTvPage(link: link));
+      },
     );
   }
 }

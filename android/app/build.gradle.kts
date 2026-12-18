@@ -40,6 +40,24 @@ android {
         versionName = flutter.versionName
     }
 
+    // phone: the phone and tablet app. tv: the Android TV wall, a separate
+    // listing with its own app ID (`flutter run --flavor tv`). Dart reads the
+    // flavor from appFlavor (lib/main.dart).
+    flavorDimensions += "device"
+    productFlavors {
+        create("phone") {
+            dimension = "device"
+            isDefault = true
+        }
+        create("tv") {
+            dimension = "device"
+            applicationIdSuffix = ".tv"
+            // Leanback devices run Android 5+, but the TV flavor targets
+            // current Google TV / Android TV OS.
+            minSdk = 28
+        }
+    }
+
     signingConfigs {
         if (hasReleaseKey) {
             create("release") {

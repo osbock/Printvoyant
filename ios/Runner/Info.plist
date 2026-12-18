@@ -4,6 +4,19 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.github.osbock.printvoyant.pair</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>printvoyant</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Printvoyant does not use this device's camera. It shows video from the cameras on your printers.</string>
 	<key>NSLocalNetworkUsageDescription</key>

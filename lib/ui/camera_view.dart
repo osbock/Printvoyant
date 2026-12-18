@@ -40,11 +40,16 @@ class CameraView extends StatefulWidget {
     this.onFullscreen,
     this.captureLabel,
     this.tileInterval = const Duration(seconds: 5),
+    this.showOverlay = true,
   });
 
   final CameraConfig camera;
   final CameraMode mode;
   final VoidCallback? onFullscreen;
+
+  /// The play/pause, status and full-screen strip over the picture. The TV
+  /// wall draws its own status there instead.
+  final bool showOverlay;
 
   /// When set, a camera button saves the picture to the photo gallery,
   /// named after this (the printer's name).
@@ -678,6 +683,7 @@ class _CameraViewState extends State<CameraView>
                 tooltip: 'Start video',
               ),
             ),
+          if (widget.showOverlay)
           Positioned(
             left: 4,
             bottom: 4,

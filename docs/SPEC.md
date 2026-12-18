@@ -59,6 +59,7 @@ Notes from conversations, newest last. Each later section points back here.
 | R19 | 2026-12-11 | Browse the files stored on each printer and start (play) one, where the printer allows it. Part of M3, U1 first (§6.3). Upload, delete and rename are not included. |
 | R20 | 2026-12-11 | Delete files on the printer: select several, then delete after a confirmation (§6.3.1). Save a camera picture to the device's photo gallery with a camera button on the printer screen (not dashboard tiles), with a flash (§5). Both on Android and iOS. |
 | R21 | 2026-12-12 | A macOS version of the app (same features as iOS; §6.3 FTPS and §9 secrets notes cover the differences). |
+| R22 | 2026-12-18 | An **Android TV** app: a watch-only wall of printers and cameras, a separate listing (`tv` flavor), with printers sent from the phone or Mac app instead of typed with a remote (§6.5). |
 
 ---
 
@@ -479,6 +480,47 @@ four printers (2026-12-11):
 - **Checked**: throwaway files deleted through the drivers on the U1,
   MK3.9S, A1 mini and X1C; selecting refused with Job controls off on
   the iPad simulator. The whole flow in the app not yet tried.
+
+### 6.5 Android TV (R22)
+
+A separate Android app for TVs, built from the same code:
+`flutter run --flavor tv` / `flutter build apk --flavor tv` (app ID
+`io.github.osbock.printvoyant.tv`, Leanback launcher entry, banner, no
+touchscreen needed, min SDK 28). Dart picks the TV UI from `appFlavor`
+(lib/main.dart, lib/features/tv/). Since Android has flavors, phone builds
+name theirs too: `--flavor phone`.
+
+- **Watch only**: a wall of printer tiles (camera picture every 2 s, name,
+  state, job progress, temperatures), up to 9 on one screen, more scroll.
+  Select opens one printer: live camera large, status beside it, its other
+  cameras to pick. No job controls, files, or add/edit form. A printer can
+  be removed from the TV. The screen stays on while the app is open.
+- **Remote**: everything is reachable with the D-pad; select/centre and
+  gamepad A press; Back goes back. Focus shows as a bright ring. Content
+  keeps clear of the screen edges (overscan).
+- **Getting printers onto the TV** (lib/core/tv_pairing.dart): Add printers
+  on the TV shows its address (port 47630), a 10-letter code and a QR code
+  (`printvoyant://tv/pair?h=…&c=…`). On the phone or Mac, Send to TV (the TV
+  button on the overview) takes the address and code; scanning the QR with
+  the phone's camera opens that screen filled in (Android intent filter in
+  the `phone` flavor, iOS URL scheme). The person picks which printers to
+  send.
+  - The TV makes a new X25519 key each time the screen opens; the code is
+    ~49 bits of SHA-256 of its public key. The phone checks the key against
+    the code before sending, so only that TV can read what it sends: the
+    printers' settings **and secrets**, sealed with AES-256-GCM under an
+    HKDF key from the X25519 shared secret. A passive listener on the LAN
+    gets nothing; posing as the TV needs a key matching the code.
+  - The code does not authenticate the phone, so the TV lists what came in
+    (names and addresses, "replaces" for a printer it already has) and adds
+    it only when someone at the TV accepts. The server runs only while
+    that screen is open and takes one request at a time.
+  - A QR code shown by someone else could point the phone at their own
+    "TV": the Send screen shows the address, and the help text says to send
+    only to your own TV.
+- Tested 2026-12-18 on the Google TV emulator (API 34, 1080p): pairing from
+  the Mac, the wall and the printer page with the U1 (live WebRTC 1080p, both
+  cameras). Not yet on a real TV, or the QR scan from a phone.
 
 ---
 

@@ -10,6 +10,7 @@ import '../../ui/status_widgets.dart';
 import '../about/about_page.dart';
 import '../printer_detail/printer_detail_page.dart';
 import '../printer_edit/printer_edit_page.dart';
+import '../send_to_tv/send_to_tv_page.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
@@ -21,6 +22,13 @@ class DashboardPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Printvoyant'),
         actions: [
+          if (printers.value?.isNotEmpty ?? false)
+            IconButton(
+              tooltip: 'Send printers to a TV',
+              icon: const Icon(Icons.tv),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const SendToTvPage())),
+            ),
           IconButton(
             tooltip: 'About',
             icon: const Icon(Icons.info_outline),

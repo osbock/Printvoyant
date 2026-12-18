@@ -6,6 +6,10 @@ Building for iOS or macOS needs Xcode and CocoaPods (`brew install cocoapods`).
 On a Mac: `flutter run -d macos`; `tool/macos_release.sh` makes a signed,
 notarized `.dmg` for other Macs (needs the developer team, see the script).
 
+Android has two flavors: `flutter run --flavor phone` for phones and
+tablets, `flutter run --flavor tv` for the Android TV wall (watch-only;
+printers are sent to it from the phone or Mac app with Send to TV).
+
 Status: early (v0.0.6). Works with Klipper (Moonraker), Prusa (PrusaLink) and
 Bambu Lab (LAN mode) printers: live status, cameras, job controls, browsing
 the printer's files and starting prints. Not yet: background monitoring and
