@@ -324,7 +324,7 @@ class _CameraViewState extends State<CameraView>
             }
           } catch (_) {}
         }
-        await player.dispose();
+        await closeRtspPlayer(player);
       }());
     }
     if (_usingRtc) {
@@ -471,7 +471,7 @@ class _CameraViewState extends State<CameraView>
     try {
       final player = await openRtspPlayer(widget.camera);
       if (gen != _generation || !mounted) {
-        unawaited(player.dispose());
+        unawaited(closeRtspPlayer(player));
         return;
       }
       _player = player;

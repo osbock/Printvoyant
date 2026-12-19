@@ -73,7 +73,25 @@ Future<Player> openRtspPlayer(CameraConfig c) async {
     await native.setProperty('network-timeout', '10');
     await native.setProperty('aid', 'no');
   }
+  _openPlayers.add(player);
   return player;
+}
+
+/// Players from [openRtspPlayer] that are not closed yet.
+final _openPlayers = <Player>{};
+
+/// Closes a player from [openRtspPlayer]; closing it again does nothing.
+Future<void> closeRtspPlayer(Player p) async {
+  if (_openPlayers.remove(p)) await p.dispose();
+}
+
+/// Closes every open player, for quitting the app. libmpv's thread calls
+/// back into Dart while a player is open, and if the app exits under it the
+/// process crashes on the way out (seen on macOS when closing the window).
+Future<void> closeAllRtspPlayers({Duration timeout = const Duration(seconds: 2)}) async {
+  final open = _openPlayers.toList();
+  _openPlayers.clear();
+  await Future.wait(open.map((p) => p.dispose())).timeout(timeout, onTimeout: () => const []);
 }
 
 /// The current video frame as JPEG, or null before there is one.
@@ -138,7 +156,7 @@ Future<Uint8List> grabRtspFrame(CameraConfig c, {Duration timeout = const Durati
     }
     throw const RtspError('No picture from camera');
   } finally {
-    await player.dispose();
+    await closeRtspPlayer(player);
   }
 }
 
