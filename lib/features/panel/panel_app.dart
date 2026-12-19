@@ -27,6 +27,12 @@ class PanelApp extends StatelessWidget {
       title: 'Printvoyant Panel',
       debugShowCheckedModeBanner: false,
       theme: panelDarkTheme(),
+      // Every page keeps clear of the status and navigation bars, which sit
+      // at the side when a phone is turned on its side.
+      builder: (context, child) => ColoredBox(
+        color: Colors.black,
+        child: SafeArea(child: child ?? const SizedBox.shrink()),
+      ),
       home: const PanelRoot(),
     );
   }

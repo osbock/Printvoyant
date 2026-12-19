@@ -69,11 +69,7 @@ class _ControlTab extends StatelessWidget {
         value: bed == null ? '—' : panelTemp(bed),
       ),
       const ValueCard(icon: Icons.speed, label: 'Printing speed', value: '—'),
-      const ValueCard(
-        icon: Icons.air,
-        label: 'Fan speed',
-        value: '—',
-      ),
+      const ValueCard(icon: Icons.air, label: 'Fan speed', value: '—'),
       ValueCard(
         icon: Icons.lightbulb_outline,
         label: 'LED strip',

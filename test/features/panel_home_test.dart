@@ -62,7 +62,13 @@ Future<void> _pump(
 }
 
 void main() {
-  for (final size in const [Size(1280, 800), Size(800, 1280), Size(915, 412)]) {
+  for (final size in const [
+    Size(1280, 800),
+    Size(800, 1280),
+    Size(915, 412),
+    // A phone on its side, less the status and navigation bars.
+    Size(800, 340),
+  ]) {
     testWidgets('home lays out without overflow at $size', (tester) async {
       await _pump(tester, const PanelHomePage(printerId: 'u1'), _u1(), size);
       expect(tester.takeException(), isNull);
@@ -93,6 +99,25 @@ void main() {
     expect(find.textContaining('42%'), findsOneWidget);
     // Start is only offered when the printer is idle.
     expect(find.text('Start'), findsNothing);
+  });
+
+  testWidgets('printing fits a phone on its side', (tester) async {
+    final status = _u1(
+      state: PrintState.printing,
+      job: const JobInfo(
+        fileName: 'bracket.gcode',
+        progress: 0.42,
+        remaining: Duration(minutes: 75),
+      ),
+    );
+    await _pump(
+      tester,
+      const PanelHomePage(printerId: 'u1'),
+      status,
+      const Size(800, 340),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('bracket.gcode'), findsOneWidget);
   });
 
   testWidgets('controls page shows its three tabs', (tester) async {

@@ -138,73 +138,94 @@ class _JobCard extends StatelessWidget {
     final job = status.job;
     final state = describeState(status);
     final idle = status.isOnline && !status.hasActiveJob;
+    // Only when the printer can start a print: a greyed-out button is hard
+    // to read (§6.0). Pause and stop go here in P-M1.
+    final start = idle
+        ? FilledButton(
+            onPressed: onStart,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(180, 64),
+              textStyle: const TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            child: const Text('Start'),
+          )
+        : null;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(state.icon, size: 32, color: theme.colorScheme.onSurface),
-                const SizedBox(width: 12),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // A phone on its side leaves a short card: Start moves up beside
+          // the state, and anything that still doesn't fit scrolls.
+          final short = c.maxHeight < 220;
+          final column = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    state.icon,
+                    size: 32,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      state.label,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (short && start != null) start,
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (status.hasActiveJob && job != null) ...[
                 Text(
-                  state.label,
-                  style: theme.textTheme.headlineMedium?.copyWith(
+                  job.fileName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: job.progress,
+                  minHeight: 14,
+                  borderRadius: BorderRadius.circular(7),
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  [
+                    if (job.progress != null)
+                      '${(job.progress! * 100).toStringAsFixed(0)}%',
+                    if (job.remaining != null)
+                      '${formatDuration(job.remaining!)} left',
+                  ].join('   '),
+                  style: theme.textTheme.displaySmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+              ] else if (status.message != null && status.message!.isNotEmpty)
+                Text(status.message!, style: theme.textTheme.titleLarge),
+              if (!short && start != null) ...[
+                const Spacer(),
+                Align(alignment: Alignment.bottomRight, child: start),
               ],
+            ],
+          );
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (c.maxHeight - 40).clamp(0, double.infinity),
+              ),
+              child: IntrinsicHeight(child: column),
             ),
-            const SizedBox(height: 12),
-            if (status.hasActiveJob && job != null) ...[
-              Text(
-                job.fileName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              LinearProgressIndicator(
-                value: job.progress,
-                minHeight: 14,
-                borderRadius: BorderRadius.circular(7),
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                [
-                  if (job.progress != null)
-                    '${(job.progress! * 100).toStringAsFixed(0)}%',
-                  if (job.remaining != null)
-                    '${formatDuration(job.remaining!)} left',
-                ].join('   '),
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ] else if (status.message != null && status.message!.isNotEmpty)
-              Text(status.message!, style: theme.textTheme.titleLarge),
-            const Spacer(),
-            // Only when the printer can start a print: a greyed-out button
-            // is hard to read (§6.0). Pause and stop go here in P-M1.
-            if (idle)
-              Align(
-                alignment: Alignment.bottomRight,
-                child: FilledButton(
-                  onPressed: onStart,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(200, 72),
-                    textStyle: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  child: const Text('Start'),
-                ),
-              ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
