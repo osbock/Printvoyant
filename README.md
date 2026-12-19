@@ -10,7 +10,7 @@ Android has two flavors: `flutter run --flavor phone` for phones and
 tablets, `flutter run --flavor tv` for the Android TV wall (watch-only;
 printers are sent to it from the phone or Mac app with Send to TV).
 
-Status: early (v0.0.6). Works with Klipper (Moonraker), Prusa (PrusaLink) and
+Status: early (v0.0.7). Works with Klipper (Moonraker), Prusa (PrusaLink) and
 Bambu Lab (LAN mode) printers: live status, cameras, job controls, browsing
 the printer's files and starting prints. Not yet: background monitoring and
 notifications. See the [spec](docs/SPEC.md).

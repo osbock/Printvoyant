@@ -1,7 +1,7 @@
 # Announcement post
 
 A starter for posts about Printvoyant. This is the first one, written for
-v0.0.4 (December 2026); the link now points to v0.0.6. Releases are marked
+v0.0.4 (December 2026); the link now points to v0.0.7. Releases are marked
 pre-release, so GitHub's /releases/latest link doesn't find them: link the
 version. Before reusing it, update the release link, the
 tested printers and the TestFlight status. Screenshots to attach are in
@@ -36,4 +36,4 @@ few days.
 It's free (if you'd like to buy me a coffee, there's a Ko-fi link on the About
 screen in the Android and Mac versions) and open source (GPL3)
 
-https://github.com/osbock/Printvoyant/releases/tag/v0.0.6
+https://github.com/osbock/Printvoyant/releases/tag/v0.0.7
