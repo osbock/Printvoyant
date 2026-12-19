@@ -27,6 +27,8 @@ from the same codebase.
   does that; it may come later.)
 - Full printer control (jogging axes, editing macros, config files).
   Mainsail, Fluidd, Bambu Handy and Prusa Connect already do this.
+  A separate control-panel app from this repo covers it: see
+  [PANEL_SPEC.md](PANEL_SPEC.md) (R23).
 - Our own cloud service or user accounts.
 - Supporting a new printer *type* without an app release (see §3).
 
@@ -60,6 +62,7 @@ Notes from conversations, newest last. Each later section points back here.
 | R20 | 2026-12-11 | Delete files on the printer: select several, then delete after a confirmation (§6.3.1). Save a camera picture to the device's photo gallery with a camera button on the printer screen (not dashboard tiles), with a flash (§5). Both on Android and iOS. |
 | R21 | 2026-12-12 | A macOS version of the app (same features as iOS; §6.3 FTPS and §9 secrets notes cover the differences). |
 | R22 | 2026-12-18 | An **Android TV** app: a watch-only wall of printers and cameras, a separate listing (`tv` flavor), with printers sent from the phone or Mac app instead of typed with a remote (§6.5). |
+| R23 | 2026-12-19 | A separate **control panel** app for Android phones and tablets that copies most of a printer's front panel over the LAN. Mounted at the printer, laid out like the **Snapmaker U1** screen at first. Same repo, shared drivers, own flavor and spec: [PANEL_SPEC.md](PANEL_SPEC.md). Printvoyant itself stays monitoring first. |
 
 ---
 
