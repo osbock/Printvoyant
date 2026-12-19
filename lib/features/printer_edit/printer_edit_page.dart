@@ -38,6 +38,9 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
   final Map<String, Object?> _learned = {};
   late List<CameraConfig> _cameras;
 
+  /// Ids of cameras the printer reports that are switched off.
+  late Set<String> _hiddenCameras;
+
   /// Camera passwords (`camera.<id>.password`), kept with the printer's
   /// secrets. An empty value deletes the stored one.
   final Map<String, String> _cameraSecrets = {};
@@ -52,6 +55,7 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
         (e == null ? null : driverById(e.driverId)) ?? printerDrivers.first;
     _name = TextEditingController(text: e?.name ?? '');
     _cameras = [...?e?.cameras];
+    _hiddenCameras = {...?e?.hiddenCameras};
     _controls = e?.controlsEnabled ?? false;
     _cameraSecrets.addAll({
       for (final s in (e?.secrets ?? const <String, String>{}).entries)
@@ -98,6 +102,11 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
     }
     settings.addAll(_learned);
     settings['controls'] = _controls;
+    if (_hiddenCameras.isEmpty) {
+      settings.remove('hiddenCameras');
+    } else {
+      settings['hiddenCameras'] = _hiddenCameras.toList();
+    }
     final secrets = <String, String>{};
     for (final f in _driver.configSchema) {
       final text = _fields[f.key]!.text.trim();
@@ -210,12 +219,19 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final e = widget.existing;
+    final reported = e == null || e.driverId != _driver.id
+        ? const <CameraConfig>[]
+        : ref.watch(printerCamerasProvider(e.id)).value ?? const <CameraConfig>[];
     return Scaffold(
       appBar: AppBar(title: Text(_isNew ? 'Add printer' : 'Edit printer')),
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          // Clear of the system navigation bar (edge-to-edge on Android),
+          // which otherwise covers the Save button.
+          padding: const EdgeInsets.all(16) +
+              EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
           children: [
             DropdownButtonFormField<String>(
               initialValue: _driver.id,
@@ -299,7 +315,7 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
                 ),
               ],
             ),
-            if (_cameras.isEmpty)
+            if (_cameras.isEmpty && reported.isEmpty)
               Text(
                 _driver.id == 'prusalink'
                     ? 'PrusaLink has no camera. Add a webcam by its MJPEG or snapshot address.'
@@ -325,6 +341,27 @@ class _PrinterEditPageState extends ConsumerState<PrinterEditPage> {
                     _cameraSecrets[c.passwordKey] = '';
                   }),
                 ),
+              ),
+            for (final c in reported)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.videocam_outlined),
+                title: Text(c.name),
+                subtitle: Text(
+                  'From the printer · ${c.url.replace(userInfo: '')}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                value: !_hiddenCameras.contains(c.id),
+                onChanged: (show) => setState(
+                  () => show ? _hiddenCameras.remove(c.id) : _hiddenCameras.add(c.id),
+                ),
+              ),
+            if (reported.isNotEmpty)
+              Text(
+                'To give a printer camera a login, turn it off and add it '
+                'with Add camera.',
+                style: theme.textTheme.bodySmall,
               ),
             const SizedBox(height: 24),
             Row(

@@ -147,6 +147,12 @@ must be confirmed by a spike against the real printer before coding on them.
   hls…), rotation and flip. Pre-fill CameraSources from this. The URLs are
   relative and served by the web server (port 80), not Moonraker's port, so
   the driver has a separate "web port" setting (default 80).
+  An IP camera in this list (`rtsp://…`) comes without its login, often by
+  a `.local` name phones can't resolve. Edit printer lists the cameras the
+  printer reports with a switch each (`settings.hiddenCameras`); the user
+  turns one off and adds it again with its login. A user camera at the same
+  stream (scheme, port, path, and host, with `.local` names resolved where
+  possible) replaces the printer's entry on its own.
 - **Multi-tool**: the U1 has 4 toolheads; show per-tool temps and filament.
   **Verified on the U1 (M0, paxx12 firmware):** temps in `extruder`,
   `extruder1..3`; active tool in `toolhead.extruder`; filament type and

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/models.dart';
@@ -66,12 +68,12 @@ final statusProvider = StreamProvider.autoDispose.family<PrinterStatus, String>(
   yield* session.status;
 });
 
-/// Cameras the printer reports plus the ones the user added.
-final camerasProvider =
+/// Cameras the printer itself reports (Moonraker's webcam list, Bambu's
+/// chamber camera), hidden ones included.
+final printerCamerasProvider =
     FutureProvider.autoDispose.family<List<CameraConfig>, String>((ref, id) async {
   final session = ref.watch(sessionProvider(id));
-  final config = ref.watch(printerConfigProvider(id));
-  if (session == null || config == null) return const [];
+  if (session == null) return const [];
   // Ask again when the printer comes online: a lookup made while it was
   // unreachable (asleep, or macOS still asking for Local Network access)
   // finds nothing, and would otherwise stay empty. Not when it goes
@@ -82,9 +84,22 @@ final camerasProvider =
       if (isOnline && wasOnline == false) ref.invalidateSelf();
     },
   );
-  final found = await session.discoverCameras();
+  return session.discoverCameras();
+});
+
+/// Cameras the printer reports plus the ones the user added.
+final camerasProvider =
+    FutureProvider.autoDispose.family<List<CameraConfig>, String>((ref, id) async {
+  final config = ref.watch(printerConfigProvider(id));
+  if (ref.watch(sessionProvider(id)) == null || config == null) return const [];
+  final found = await ref.watch(printerCamerasProvider(id).future);
+  final hidden = config.hiddenCameras;
   return [
-    ...found,
+    // A camera the user added for the same stream replaces the printer's
+    // entry: Moonraker lists an IP camera without its login, so the user
+    // adds it again with one, and it would otherwise show twice.
+    for (final f in found)
+      if (!hidden.contains(f.id) && !await _anySameStream(config.cameras, f.url)) f,
     // User cameras get their login from the printer's secure storage.
     for (final c in config.cameras)
       (c.username ?? '').isEmpty
@@ -95,3 +110,49 @@ final camerasProvider =
             }),
   ];
 });
+
+Future<bool> _anySameStream(List<CameraConfig> cameras, Uri url) async {
+  for (final c in cameras) {
+    if (await sameStreamResolved(c.url, url)) return true;
+  }
+  return false;
+}
+
+/// [sameStream], also when one names the camera by its `.local` name and
+/// the other by its address (Moonraker lists `wyze-guy.local`, the user
+/// typed the IP). Names that don't resolve only match themselves.
+Future<bool> sameStreamResolved(Uri a, Uri b, {Future<String> Function(String host)? resolve}) async {
+  if (sameStream(a, b)) return true;
+  if (!sameStream(a.replace(host: 'x'), b.replace(host: 'x'))) return false;
+  final r = resolve ?? _resolveHost;
+  return await r(a.host) == await r(b.host);
+}
+
+final _resolved = <String, Future<String>>{};
+
+/// The IPv4 address of a `.local` name, looked up once; other hosts as
+/// they are (lowercased). Failures stay unresolved for this run.
+Future<String> _resolveHost(String host) {
+  final h = host.toLowerCase();
+  if (!h.endsWith('.local')) return Future.value(h);
+  return _resolved[h] ??= InternetAddress.lookup(h, type: InternetAddressType.IPv4)
+      .timeout(const Duration(seconds: 3))
+      .then((found) => found.isEmpty ? h : found.first.address, onError: (Object _) => h);
+}
+
+/// Whether two camera addresses name the same stream: scheme, host, port
+/// and path, ignoring any login in the address and the host's case.
+bool sameStream(Uri a, Uri b) =>
+    a.scheme.toLowerCase() == b.scheme.toLowerCase() &&
+    a.host.toLowerCase() == b.host.toLowerCase() &&
+    _port(a) == _port(b) &&
+    (a.path.isEmpty ? '/' : a.path) == (b.path.isEmpty ? '/' : b.path) &&
+    a.query == b.query;
+
+int _port(Uri u) => u.hasPort
+    ? u.port
+    : switch (u.scheme.toLowerCase()) {
+        'rtsp' => 554,
+        'rtsps' => 322,
+        _ => u.port,
+      };

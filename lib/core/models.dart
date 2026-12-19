@@ -138,6 +138,11 @@ class PrinterConfig {
 
   String get host => (settings['host'] as String?)?.trim() ?? '';
 
+  /// Ids of cameras the printer reports that the user chose not to show.
+  Set<String> get hiddenCameras => {
+        for (final id in (settings['hiddenCameras'] as List? ?? const [])) '$id',
+      };
+
   /// Pause / resume / cancel are opt-in per printer (spec §8); off means
   /// monitor-only and the buttons are hidden.
   bool get controlsEnabled => settings['controls'] == true;

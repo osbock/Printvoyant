@@ -14,6 +14,9 @@ class _FakeSession implements PrinterSession {
   final _status = StreamController<PrinterStatus>.broadcast();
   PrinterStatus _current = const PrinterStatus(connection: PrinterConnection.connecting);
   int lookups = 0;
+  List<CameraConfig> reported = [
+    CameraConfig(id: 'cam', name: 'Camera', kind: CameraKind.mjpeg, url: Uri.parse('http://p/cam')),
+  ];
 
   void go(PrinterConnection c) {
     _current = PrinterStatus(connection: c);
@@ -29,7 +32,7 @@ class _FakeSession implements PrinterSession {
   Future<List<CameraConfig>> discoverCameras() async {
     lookups++;
     if (_current.connection != PrinterConnection.online) return const [];
-    return [CameraConfig(id: 'cam', name: 'Camera', kind: CameraKind.mjpeg, url: Uri.parse('http://p/cam'))];
+    return reported;
   }
 
   @override
@@ -82,5 +85,75 @@ void main() {
     await settle();
     await container.read(camerasProvider('p').future);
     expect(session.lookups, 3);
+  });
+
+  test('a camera the user added replaces the printer\'s entry for the same stream', () async {
+    final session = _FakeSession()
+      ..go(PrinterConnection.online)
+      ..reported = [
+        CameraConfig(
+            id: 'printer:ipcam',
+            name: 'IP camera',
+            kind: CameraKind.rtsp,
+            url: Uri.parse('rtsp://192.0.2.7/live'),
+            fromPrinter: true),
+        CameraConfig(
+            id: 'printer:case', name: 'Case', kind: CameraKind.mjpeg, url: Uri.parse('http://p/cam')),
+      ];
+    final config = PrinterConfig(id: 'p', name: 'P', driverId: 'fake', cameras: [
+      CameraConfig(
+          id: 'mine',
+          name: 'Mine',
+          kind: CameraKind.rtsp,
+          url: Uri.parse('rtsp://192.0.2.7:554/live'),
+          username: 'me'),
+    ], secrets: const {'camera.mine.password': 'pw'});
+    final container = ProviderContainer(overrides: [
+      sessionProvider('p').overrideWithValue(session),
+      printerConfigProvider('p').overrideWithValue(config),
+    ]);
+    addTearDown(container.dispose);
+    final cams = await container.read(camerasProvider('p').future);
+    expect(cams.map((c) => c.id), ['printer:case', 'mine']);
+    expect(cams.last.secrets, {'user': 'me', 'password': 'pw'});
+  });
+
+  test('sameStream ignores login, host case and default ports', () {
+    expect(sameStream(Uri.parse('rtsp://u:p@CAM.local/s'), Uri.parse('rtsp://cam.local:554/s')), isTrue);
+    expect(sameStream(Uri.parse('rtsp://cam/s1'), Uri.parse('rtsp://cam/s2')), isFalse);
+    expect(sameStream(Uri.parse('rtsp://cam:8554/s'), Uri.parse('rtsp://cam/s')), isFalse);
+  });
+
+  test('cameras the user switched off are not shown', () async {
+    final session = _FakeSession()..go(PrinterConnection.online);
+    const config = PrinterConfig(id: 'p', name: 'P', driverId: 'fake', settings: {
+      'hiddenCameras': ['cam'],
+    });
+    final container = ProviderContainer(overrides: [
+      sessionProvider('p').overrideWithValue(session),
+      printerConfigProvider('p').overrideWithValue(config),
+    ]);
+    addTearDown(container.dispose);
+    expect(await container.read(camerasProvider('p').future), isEmpty);
+    expect((await container.read(printerCamerasProvider('p').future)).map((c) => c.id), ['cam']);
+  });
+
+  test('sameStreamResolved matches a .local name to its address', () async {
+    Future<String> resolve(String h) async => h == 'wyze.local' ? '192.0.2.9' : h;
+    expect(
+        await sameStreamResolved(
+            Uri.parse('rtsp://192.0.2.9:554/ch0'), Uri.parse('rtsp://wyze.local:554/ch0'),
+            resolve: resolve),
+        isTrue);
+    expect(
+        await sameStreamResolved(
+            Uri.parse('rtsp://192.0.2.8/ch0'), Uri.parse('rtsp://wyze.local/ch0'),
+            resolve: resolve),
+        isFalse);
+    expect(
+        await sameStreamResolved(
+            Uri.parse('rtsp://192.0.2.9/ch1'), Uri.parse('rtsp://wyze.local/ch0'),
+            resolve: resolve),
+        isFalse);
   });
 }
