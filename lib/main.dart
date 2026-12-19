@@ -11,14 +11,23 @@ import 'package:media_kit/media_kit.dart';
 import 'core/tv_pairing.dart';
 import 'drivers/camera/rtsp.dart';
 import 'features/dashboard/dashboard_page.dart';
+import 'features/panel/panel_app.dart';
 import 'features/send_to_tv/send_to_tv_page.dart';
 import 'features/tv/tv_app.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
-  // The Android TV build (`--flavor tv`) is a separate, watch-only app.
-  runApp(ProviderScope(child: appFlavor == 'tv' ? const TvApp() : const PrintvoyantApp()));
+  // The Android TV build (`--flavor tv`) is a separate, watch-only app, and
+  // the panel (`--flavor panel`, or `--dart-define=PANEL=true` on platforms
+  // without flavors) a control panel at one printer.
+  final Widget app = switch (appFlavor) {
+    'tv' => const TvApp(),
+    'panel' => const PanelApp(),
+    _ when const bool.fromEnvironment('PANEL') => const PanelApp(),
+    _ => const PrintvoyantApp(),
+  };
+  runApp(ProviderScope(child: app));
   _exitListener = AppLifecycleListener(onExitRequested: _beforeExit);
 }
 

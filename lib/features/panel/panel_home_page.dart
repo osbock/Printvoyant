@@ -1,0 +1,211 @@
+// Printvoyant: watch 3D printers and their cameras.
+// Copyright (C) 2026 Printvoyant contributors. GPL-3.0-or-later; see LICENSE.
+
+/// The panel's home screen, arranged like the U1's (PANEL_SPEC §6.2): a top
+/// bar of temperatures, three main buttons down the left, the filament
+/// slots, and a card with the printer's state and Start. No camera (P5).
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/printer_status.dart';
+import '../../state/providers.dart';
+import '../../ui/format.dart';
+import '../files/files_page.dart';
+import 'panel_pages.dart';
+import 'panel_widgets.dart';
+
+class PanelHomePage extends ConsumerWidget {
+  const PanelHomePage({super.key, required this.printerId});
+  final String printerId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status =
+        ref.watch(statusProvider(printerId)).value ??
+        const PrinterStatus.connecting();
+
+    void open(Widget page) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+
+    final buttons = [
+      PanelMainButton(
+        icon: Icons.tune,
+        label: 'Controls',
+        onTap: () => open(PanelControlsPage(printerId: printerId)),
+      ),
+      PanelMainButton(
+        icon: Icons.settings_outlined,
+        label: 'Settings',
+        onTap: () => open(PanelSettingsPage(printerId: printerId)),
+      ),
+      PanelMainButton(
+        icon: Icons.inbox_outlined,
+        label: 'Messages',
+        onTap: () => open(PanelMessagesPage(printerId: printerId)),
+      ),
+    ];
+
+    final content = Column(
+      children: [
+        FilamentCard(
+          status: status,
+          onTap: () => open(PanelFilamentPage(printerId: printerId)),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: _JobCard(
+            status: status,
+            onStart: () => open(FilesPage(printerId: printerId)),
+          ),
+        ),
+      ],
+    );
+
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              PanelTopBar(status: status),
+              const SizedBox(height: 12),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    // Landscape as on the U1: buttons down the left. Portrait
+                    // (a phone on its side or not): buttons along the bottom.
+                    if (c.maxWidth >= c.maxHeight) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            width: (c.maxWidth * 0.2).clamp(120, 200),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final (i, b) in buttons.indexed) ...[
+                                  if (i > 0) const SizedBox(height: 12),
+                                  Expanded(child: b),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: content),
+                        ],
+                      );
+                    }
+                    return Column(
+                      children: [
+                        Expanded(child: content),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 110,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (i, b) in buttons.indexed) ...[
+                                if (i > 0) const SizedBox(width: 12),
+                                Expanded(child: b),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// State and job, and Start (U1 home's main card).
+class _JobCard extends StatelessWidget {
+  const _JobCard({required this.status, required this.onStart});
+  final PrinterStatus status;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final job = status.job;
+    final state = describeState(status);
+    final idle = status.isOnline && !status.hasActiveJob;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(state.icon, size: 32, color: theme.colorScheme.onSurface),
+                const SizedBox(width: 12),
+                Text(
+                  state.label,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (status.hasActiveJob && job != null) ...[
+              Text(
+                job.fileName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: job.progress,
+                minHeight: 14,
+                borderRadius: BorderRadius.circular(7),
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                [
+                  if (job.progress != null)
+                    '${(job.progress! * 100).toStringAsFixed(0)}%',
+                  if (job.remaining != null)
+                    '${formatDuration(job.remaining!)} left',
+                ].join('   '),
+                style: theme.textTheme.displaySmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ] else if (status.message != null && status.message!.isNotEmpty)
+              Text(status.message!, style: theme.textTheme.titleLarge),
+            const Spacer(),
+            // Only when the printer can start a print: a greyed-out button
+            // is hard to read (§6.0). Pause and stop go here in P-M1.
+            if (idle)
+              Align(
+                alignment: Alignment.bottomRight,
+                child: FilledButton(
+                  onPressed: onStart,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(200, 72),
+                    textStyle: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  child: const Text('Start'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

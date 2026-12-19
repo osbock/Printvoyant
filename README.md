@@ -6,9 +6,12 @@ Building for iOS or macOS needs Xcode and CocoaPods (`brew install cocoapods`).
 On a Mac: `flutter run -d macos`; `tool/macos_release.sh` makes a signed,
 notarized `.dmg` for other Macs (needs the developer team, see the script).
 
-Android has two flavors: `flutter run --flavor phone` for phones and
+Android has three flavors: `flutter run --flavor phone` for phones and
 tablets, `flutter run --flavor tv` for the Android TV wall (watch-only;
-printers are sent to it from the phone or Mac app with Send to TV).
+printers are sent to it from the phone or Mac app with Send to TV), and
+`flutter run --flavor panel` for a control panel mounted at one printer
+(early skeleton; see [docs/PANEL_SPEC.md](docs/PANEL_SPEC.md)). On macOS,
+`flutter run -d macos --dart-define=PANEL=true` shows the panel too.
 
 Status: early (v0.0.7). Works with Klipper (Moonraker), Prusa (PrusaLink) and
 Bambu Lab (LAN mode) printers: live status, cameras, job controls, browsing

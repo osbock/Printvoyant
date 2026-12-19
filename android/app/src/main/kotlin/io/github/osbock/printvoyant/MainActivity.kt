@@ -9,8 +9,9 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The TV app is a wall of printers: no screensaver while it is open.
-        if (packageName.endsWith(".tv")) {
+        // The TV app is a wall of printers, and the panel lives at its
+        // printer: no screensaver while either is open.
+        if (packageName.endsWith(".tv") || packageName.endsWith(".panel")) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }

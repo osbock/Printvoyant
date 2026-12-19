@@ -41,8 +41,9 @@ android {
     }
 
     // phone: the phone and tablet app. tv: the Android TV wall, a separate
-    // listing with its own app ID (`flutter run --flavor tv`). Dart reads the
-    // flavor from appFlavor (lib/main.dart).
+    // listing with its own app ID (`flutter run --flavor tv`). panel: a
+    // control panel mounted at one printer (docs/PANEL_SPEC.md). Dart reads
+    // the flavor from appFlavor (lib/main.dart).
     flavorDimensions += "device"
     productFlavors {
         create("phone") {
@@ -55,6 +56,10 @@ android {
             // Leanback devices run Android 5+, but the TV flavor targets
             // current Google TV / Android TV OS.
             minSdk = 28
+        }
+        create("panel") {
+            dimension = "device"
+            applicationIdSuffix = ".panel"
         }
     }
 

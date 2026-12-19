@@ -90,8 +90,22 @@ Newest last. `P` numbers are this app's own; `R` numbers refer to SPEC.md §2.
 | App shell | Theme, storage, secure storage | Panel UI under `lib/features/panel/`, chosen by `appFlavor` |
 
 **Build**: a `panel` Android flavor next to `phone` and `tv`:
-`flutter run --flavor panel`, app ID `io.github.osbock.printvoyant.panel`
-(verify the name is free on Play). If the panel later needs iOS/macOS, or
+`flutter run --flavor panel`, app ID `io.github.osbock.printvoyant.panel`,
+launcher name "Printvoyant Panel" (verify the name is free on Play). The
+screen stays on while it is open (MainActivity). On platforms without
+flavors, `--dart-define=PANEL=true` starts the panel instead of
+Printvoyant (for trying it on a Mac). Code: `lib/features/panel/`.
+
+**Skeleton (2026-12-19)**: the panel picks its printer (or adds one with
+Printvoyant's form) and remembers it in `panel.json`. Home has the U1
+arrangement: top bar (mounted toolhead with a dialog for all four, bed,
+chamber, Online/Offline in words), Controls, Settings and Messages down
+the left, the filament slots, and a state/job card with Start (opens the
+file list). Controls has the Control, Toolheads and Movement tabs showing
+the printer's values. Filament, Settings (printer, use a different
+printer) and Messages are there too. Nothing sends a command yet: that
+comes with §4 in P-M1. High-contrast dark theme only (amber accent);
+the light theme is still to do. If the panel later needs iOS/macOS, or
 the shared code gets crowded, move models and drivers into a package in a
 Dart pub workspace (`packages/printvoyant_core`) with two apps on top. Same
 repository either way.
