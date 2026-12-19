@@ -4,6 +4,7 @@
 
 import '../../../core/colors.dart';
 import '../../../core/models.dart';
+import '../../../core/printer_control.dart';
 
 export '../../../core/colors.dart' show rgbaToArgb;
 import '../../../core/printer_status.dart';
@@ -21,18 +22,32 @@ bool wantedObject(String name) {
     'pause_resume',
     'print_task_config',
     'machine_state_manager',
+    'gcode_move',
+    'fan',
   };
   if (exact.contains(name)) return true;
   if (RegExp(r'^extruder\d*$').hasMatch(name)) return true;
   return name.startsWith('temperature_sensor ') ||
-      name.startsWith('heater_generic ');
+      name.startsWith('heater_generic ') ||
+      name.startsWith('fan_generic ') ||
+      name.startsWith('led ');
 }
 
-/// Field lists for the subscription (null = all fields).
-Map<String, List<String>?> subscriptionFor(Iterable<String> available) => {
+/// Field lists for the subscription (null = all fields). [motion] adds the
+/// toolhead's position and limits, for the panel's Movement page: left out
+/// otherwise, as the position changes many times a second while printing.
+Map<String, List<String>?> subscriptionFor(Iterable<String> available, {bool motion = false}) => {
       for (final o in available.where(wantedObject))
         o: switch (o) {
-          'toolhead' => ['extruder'],
+          'toolhead' => [
+              'extruder',
+              'homed_axes',
+              if (motion) ...['position', 'axis_minimum', 'axis_maximum'],
+            ],
+          'gcode_move' => ['speed_factor'],
+          'fan' => ['speed'],
+          _ when o.startsWith('fan_generic ') => ['speed'],
+          _ when o.startsWith('led ') => ['color_data'],
           'virtual_sdcard' => ['progress', 'is_active', 'file_path'],
           'print_task_config' => [
               'filament_exist',
@@ -48,6 +63,9 @@ Map<String, List<String>?> subscriptionFor(Iterable<String> available) => {
 class MoonrakerState {
   /// Merged printer objects: name -> fields.
   final Map<String, Map<String, Object?>> objects = {};
+
+  /// Klipper's `configfile.settings` (limits), fetched once per connect.
+  Map<String, Object?> settings = const {};
 
   /// `server/files/metadata` result for the current file, if fetched.
   Map<String, Object?>? fileMetadata;
@@ -85,7 +103,134 @@ class MoonrakerState {
       tools: tools,
       message: message,
       updatedAt: now ?? DateTime.now(),
+      lightOn: _lightOn(),
+      fans: _fans(),
+      speedFactor: _num(obj('gcode_move')['speed_factor']),
+      homedAxes: obj('toolhead')['homed_axes'] as String?,
+      position: _xyz(obj('toolhead')['position']),
+      axisMin: _xyz(obj('toolhead')['axis_minimum']),
+      axisMax: _xyz(obj('toolhead')['axis_maximum']),
     );
+  }
+
+  /// The chamber light: a Klipper `led` with a light-like name (the U1's
+  /// `cavity_led`), or the only one there is.
+  String? get lightName {
+    final leds = objects.keys.where((k) => k.startsWith('led ')).toList();
+    final named = leds.where((k) => RegExp('cavity|chamber|light|case').hasMatch(k)).firstOrNull;
+    final name = named ?? (leds.length == 1 ? leds.single : null);
+    return name?.substring(4);
+  }
+
+  bool? _lightOn() {
+    final name = lightName;
+    if (name == null) return null;
+    final data = obj('led $name')['color_data'];
+    if (data is! List) return null;
+    return data.any((px) => px is List && px.any((c) => c is num && c > 0));
+  }
+
+  /// The part fan (`fan`) and `fan_generic`s, which G-code can set.
+  /// On the U1 `fan` cools toolhead 1 and `fan_generic eN_fan` toolhead N+1.
+  List<FanReading> _fans() {
+    final out = <FanReading>[];
+    final part = _num(obj('fan')['speed']);
+    if (part != null) {
+      out.add(FanReading(
+          id: 'fan', label: 'Part fan', speed: part, settable: true, toolTempId: 'extruder'));
+    }
+    for (final name in objects.keys.where((k) => k.startsWith('fan_generic '))) {
+      final speed = _num(obj(name)['speed']);
+      if (speed == null) continue;
+      final id = name.substring(12);
+      final tool = RegExp(r'^e(\d+)_fan$').firstMatch(id);
+      final index = tool == null ? null : int.parse(tool[1]!);
+      out.add(FanReading(
+        id: id,
+        label: index == null ? _words(id) : 'Part fan ${index + 1}',
+        speed: speed,
+        settable: true,
+        toolTempId: index == null ? null : (index == 0 ? 'extruder' : 'extruder$index'),
+      ));
+    }
+    return out;
+  }
+
+  /// [maxTemp] for a heater, from the printer's config.
+  double? _maxTemp(String object) {
+    final cfg = settings[object];
+    return cfg is Map ? _num(cfg['max_temp']) : null;
+  }
+
+  /// The G-code for [command], checked against what the printer reports.
+  /// Emergency stop and restart are JSON-RPC calls, not G-code (null).
+  String? gcodeFor(ControlCommand command) {
+    switch (command) {
+      case Home(:final axes):
+        if (axes.isEmpty) return 'G28';
+        final letters = [
+          for (final a in MotionAxis.values)
+            if (axes.contains(a)) a.name.toUpperCase()
+        ];
+        return 'G28 ${letters.join(' ')}';
+      case Jog(:final axis, :final mm):
+        final i = axis.index;
+        final letter = axis.name.toUpperCase();
+        final homed = obj('toolhead')['homed_axes'] as String? ?? '';
+        if (!homed.contains(axis.name)) throw ControlRejected('Home $letter first');
+        final pos = _xyz(obj('toolhead')['position']);
+        final lo = _xyz(obj('toolhead')['axis_minimum']);
+        final hi = _xyz(obj('toolhead')['axis_maximum']);
+        var move = mm;
+        if (pos != null && lo != null && hi != null) {
+          // Stop at the limit rather than let Klipper refuse the whole move.
+          move = (pos[i] + mm).clamp(lo[i], hi[i]) - pos[i];
+          if (move.abs() < 0.001) throw ControlRejected('$letter is at its limit');
+        }
+        final feed = axis == MotionAxis.z ? 600 : 6000;
+        return 'SAVE_GCODE_STATE NAME=printvoyant_jog\n'
+            'G91\n'
+            'G1 $letter${_fmt(move)} F$feed\n'
+            'RESTORE_GCODE_STATE NAME=printvoyant_jog';
+      case SetTarget(:final heaterId, :final celsius):
+        final heater = switch (heaterId) {
+          'bed' => 'heater_bed',
+          'chamber' => objects.keys
+              .where((k) => k.startsWith('heater_generic ') && RegExp('chamber|cavity').hasMatch(k))
+              .firstOrNull,
+          _ when RegExp(r'^extruder\d*$').hasMatch(heaterId) => heaterId,
+          _ => null,
+        };
+        if (heater == null || !objects.containsKey(heater)) {
+          throw ControlRejected('This printer has no heater "$heaterId"');
+        }
+        final max = _maxTemp(heater);
+        if (celsius < 0) throw const ControlRejected('A target can\'t be below 0°C');
+        if (max != null && celsius > max) {
+          throw ControlRejected('The highest it allows is ${max.round()}°C');
+        }
+        final name = heater.startsWith('heater_generic ') ? heater.substring(15) : heater;
+        return 'SET_HEATER_TEMPERATURE HEATER=$name TARGET=${_fmt(celsius)}';
+      case SetFan(:final fanId, :final speed):
+        final s = speed.clamp(0.0, 1.0);
+        if (fanId == 'fan') return 'M106 S${(s * 255).round()}';
+        if (!objects.containsKey('fan_generic $fanId')) {
+          throw ControlRejected('This printer has no fan "$fanId"');
+        }
+        return 'SET_FAN_SPEED FAN=$fanId SPEED=${_fmt(s)}';
+      case SetSpeedFactor(:final factor):
+        if (factor <= 0) throw const ControlRejected('Speed must be above 0 %');
+        return 'M220 S${(factor * 100).round()}';
+      case SetLight(:final on):
+        final name = lightName;
+        if (name == null) throw const ControlRejected('This printer has no light it reports');
+        final v = on ? 1 : 0;
+        return 'SET_LED LED=$name RED=$v GREEN=$v BLUE=$v WHITE=$v';
+      case MotorsOff():
+        return 'M84';
+      case EmergencyStop() || FirmwareRestart():
+        return null;
+    }
   }
 
   (PrintState, String?) _state() {
@@ -196,12 +341,18 @@ class MoonrakerState {
         label: extruders.length > 1 ? 'Tool ${i + 1}' : 'Nozzle',
         actual: t,
         target: _num(o['target']),
+        maxTemp: _maxTemp(e),
       ));
     }
     final bed = obj('heater_bed');
     final bt = _num(bed['temperature']);
     if (bt != null) {
-      out.add(TempReading(id: 'bed', label: 'Bed', actual: bt, target: _num(bed['target'])));
+      out.add(TempReading(
+          id: 'bed',
+          label: 'Bed',
+          actual: bt,
+          target: _num(bed['target']),
+          maxTemp: _maxTemp('heater_bed')));
     }
     for (final name in objects.keys) {
       final lower = name.toLowerCase();
@@ -216,6 +367,7 @@ class MoonrakerState {
         label: 'Chamber',
         actual: t,
         target: name.startsWith('heater_generic ') ? _num(obj(name)['target']) : null,
+        maxTemp: _maxTemp(name),
       ));
       break;
     }
@@ -365,6 +517,24 @@ CameraConfig crealityCamera(String host) => CameraConfig(
 
 int _extruderIndex(String name) =>
     name == 'extruder' ? 0 : int.tryParse(name.substring(8)) ?? 0;
+
+/// `cavity_fan` -> `Cavity fan`.
+String _words(String id) {
+  final s = id.replaceAll('_', ' ').trim();
+  return s.isEmpty ? id : s[0].toUpperCase() + s.substring(1);
+}
+
+/// [x, y, z] of a Klipper position list (which has e as a fourth).
+List<double>? _xyz(Object? v) {
+  if (v is! List || v.length < 3 || v.take(3).any((e) => e is! num)) return null;
+  return [for (final e in v.take(3)) (e as num).toDouble()];
+}
+
+/// A number for G-code: no trailing zeros, at most 3 decimals.
+String _fmt(num v) {
+  final s = v.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
+  return s == '-0' ? '0' : s;
+}
 
 double? _num(Object? v) => v is num ? v.toDouble() : null;
 int? _int(Object? v) => v is num ? v.toInt() : null;

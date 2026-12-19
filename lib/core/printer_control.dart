@@ -1,0 +1,73 @@
+// Printvoyant: watch 3D printers and their cameras.
+// Copyright (C) 2026 Printvoyant contributors. GPL-3.0-or-later; see LICENSE.
+
+/// Printer controls beyond pause / resume / cancel (PANEL_SPEC §4.2). One
+/// typed command per control, which each driver maps to its protocol.
+library;
+
+/// An axis to home or move.
+enum MotionAxis { x, y, z }
+
+sealed class ControlCommand {
+  const ControlCommand();
+}
+
+/// Home [axes]; all of them when empty.
+class Home extends ControlCommand {
+  const Home([this.axes = const {}]);
+  final Set<MotionAxis> axes;
+}
+
+/// Move [axis] by [mm] relative to where it is.
+class Jog extends ControlCommand {
+  const Jog(this.axis, this.mm);
+  final MotionAxis axis;
+  final double mm;
+}
+
+/// Set a heater's target; 0 turns it off. [heaterId] is a TempReading.id.
+class SetTarget extends ControlCommand {
+  const SetTarget(this.heaterId, this.celsius);
+  final String heaterId;
+  final double celsius;
+}
+
+/// Set a fan's speed, 0..1. [fanId] is a FanReading.id.
+class SetFan extends ControlCommand {
+  const SetFan(this.fanId, this.speed);
+  final String fanId;
+  final double speed;
+}
+
+/// Speed override, 1.0 = 100 %.
+class SetSpeedFactor extends ControlCommand {
+  const SetSpeedFactor(this.factor);
+  final double factor;
+}
+
+class SetLight extends ControlCommand {
+  const SetLight(this.on);
+  final bool on;
+}
+
+class MotorsOff extends ControlCommand {
+  const MotorsOff();
+}
+
+/// Stops the printer at once. Klipper then needs a firmware restart.
+class EmergencyStop extends ControlCommand {
+  const EmergencyStop();
+}
+
+class FirmwareRestart extends ControlCommand {
+  const FirmwareRestart();
+}
+
+/// The printer (or the app, before sending) refused a command. [message]
+/// is shown to the user as it is.
+class ControlRejected implements Exception {
+  const ControlRejected(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}

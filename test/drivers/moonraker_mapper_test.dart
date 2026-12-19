@@ -97,7 +97,7 @@ void main() {
     expect(sub.keys, containsAll(['print_stats', 'extruder3', 'temperature_sensor cavity']));
     expect(sub.keys, isNot(contains('idle_timeout')));
     expect(sub.keys.where((k) => k.startsWith('gcode_macro')), isEmpty);
-    expect(sub['toolhead'], ['extruder']);
+    expect(sub['toolhead'], ['extruder', 'homed_axes']);
   });
 
   test('thumbnail URL uses the largest thumbnail', () {

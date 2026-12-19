@@ -200,6 +200,15 @@ Moonraker client.
   macros and objects (`filament_feed`, `filament_detect`,
   `machine_state_manager`) **(verify)**: capture what the touchscreen sends
   on stock firmware and on paxx12 before building them.
+- **U1, read on the printer (2026-12-19)**: the light is `led cavity_led`
+  (white channel; on when any channel is above 0, set with `SET_LED`).
+  Part fans: `fan` cools toolhead 1, `fan_generic e1_fan..e3_fan` the
+  others; the panel sets the mounted toolhead's fan by name, not through
+  `M106`'s mapping. Other settable fans: `cavity_fan`, `exhaust_fan`,
+  `circulation_fan` (the purifier has its own object). `heater_fan`s run
+  themselves. Limits: nozzles 300°C, bed 100°C; travel X 0–271, Y 0–335,
+  Z −6–275. No `T0`–`T3` macros (tool change is Snapmaker's own command)
+  **(verify)** before offering it.
 - **Creality K2**: CFS filament probably in `box` (SPEC.md §4.1.2), and
   load/unload possibly through Creality macros or a separate service
   **(verify)**. Old Moonraker (API 1.0.5): check that everything above exists.
@@ -436,7 +445,7 @@ that:
 | M | Scope | Done when |
 |---|---|---|
 | P-M0 | **Capture the U1 screen** (§6.1): every page and dialog described in §6, what each control sends on stock and paxx12, screen size. | §6.2 replaced by the real pages; fixtures of the commands in the repo (no screenshots). **Idle pages done 2026-12-19**; still open: commands, Start, load/unload, pages during a print. |
-| P-M1 | `panel` flavor, `ControlCommand` and the new capabilities, Klipper mapping for the U1, the home page and controls page, emergency stop. | Home, jog and heat the U1 from a tablet mounted at it, laid out like the U1 screen. |
+| P-M1 | `panel` flavor, `ControlCommand` and the new capabilities, Klipper mapping for the U1, the home page and controls page, emergency stop. | Home, jog and heat the U1 from a tablet mounted at it, laid out like the U1 screen. **Built 2026-12-19** (heaters, speed, fans, light, home, jog, motors off, stop and firmware restart; off until turned on in the panel's Settings); still to try on the U1 itself. Toolhead change, extrude and top cover are not in it yet. |
 | P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. |
 | P-M3 | Polish, receive printers from the phone app, keep-screen-on and mounting, Play listing. | Used next to the U1 for a week. |
 | P-M4+ | Other printers on the same pages: other Klipper printers (K2 needs its own capture), then Bambu (§5.2), Prusa with job controls and files only (§5.3). | |

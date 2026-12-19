@@ -9,6 +9,7 @@ import '../../../core/digest_auth.dart';
 import '../../../core/host_resolver.dart';
 import '../../../core/models.dart';
 import '../../../core/print_files.dart';
+import '../../../core/printer_control.dart';
 import '../../../core/printer_driver.dart';
 import '../../../core/printer_status.dart';
 import 'prusalink_files.dart';
@@ -183,6 +184,10 @@ class PrusaLinkSession implements PrinterSession {
     if (r.statusCode != 200) throw StateError('HTTP ${r.statusCode} for $path');
     return r;
   }
+
+  @override
+  Future<void> control(ControlCommand command) async =>
+      throw const ControlRejected('Not available for this printer yet');
 
   @override
   Future<void> send(JobCommand command) async {

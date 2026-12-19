@@ -1,6 +1,7 @@
 import 'config_schema.dart';
 import 'models.dart';
 import 'print_files.dart';
+import 'printer_control.dart';
 import 'printer_status.dart';
 
 /// What a printer type can do; the UI shows or hides things from this.
@@ -24,6 +25,32 @@ enum Capability {
 
   /// Deletes stored files.
   deleteFiles,
+
+  // Panel controls (PANEL_SPEC §4.1), sent with PrinterSession.control.
+
+  /// Home all axes, or X/Y/Z separately.
+  home,
+
+  /// Relative moves on X/Y/Z.
+  jog,
+
+  /// Heater targets (nozzles, bed, chamber).
+  setTemps,
+
+  /// Fans the printer lets us set (PrinterStatus.fans, settable ones).
+  fans,
+
+  /// Speed override.
+  speedFactor,
+
+  /// Turn the steppers off.
+  motorsOff,
+
+  /// Stop at once.
+  emergencyStop,
+
+  /// Firmware restart after an emergency stop or error.
+  restart,
 }
 
 /// Job controls (R7). Only offered when the printer has a job and the user
@@ -74,6 +101,12 @@ abstract class PrinterSession {
   /// printers that don't answer commands, once it was sent); throws with a
   /// message for the user if it could not be sent or was refused.
   Future<void> send(JobCommand command);
+
+  /// Sends a panel control (PANEL_SPEC §4.2). Completes once the printer
+  /// accepted it; throws [ControlRejected] (or another error with a message
+  /// for the user) if it was refused. Only called for capabilities the
+  /// session reports.
+  Future<void> control(ControlCommand command);
 
   /// Files and folders in [folder] ('' for the top), newest first, folders
   /// first. Throws with a message for the user on failure.

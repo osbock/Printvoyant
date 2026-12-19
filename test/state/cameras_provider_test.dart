@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:printvoyant/core/models.dart';
 import 'package:printvoyant/core/print_files.dart';
+import 'package:printvoyant/core/printer_control.dart';
 import 'package:printvoyant/core/printer_driver.dart';
 import 'package:printvoyant/core/printer_status.dart';
 import 'package:printvoyant/state/providers.dart';
@@ -43,6 +44,8 @@ class _FakeSession implements PrinterSession {
   Map<String, String> get imageHeaders => const {};
   @override
   Future<void> send(JobCommand command) async {}
+  @override
+  Future<void> control(ControlCommand command) async {}
   @override
   Future<List<PrintFile>> listFiles([String folder = '']) async => const [];
   @override

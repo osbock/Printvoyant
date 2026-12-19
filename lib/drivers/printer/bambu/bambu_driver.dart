@@ -6,6 +6,7 @@ import 'dart:math';
 import '../../../core/config_schema.dart';
 import '../../../core/models.dart';
 import '../../../core/print_files.dart';
+import '../../../core/printer_control.dart';
 import '../../../core/printer_driver.dart';
 import '../../../core/printer_status.dart';
 import '../../../core/tls_pin.dart';
@@ -231,6 +232,10 @@ class BambuSession implements PrinterSession {
     _retry?.cancel();
     _retry = Timer(delay, _connect);
   }
+
+  @override
+  Future<void> control(ControlCommand command) async =>
+      throw const ControlRejected('Not available for this printer yet');
 
   @override
   Future<void> send(JobCommand command) async {

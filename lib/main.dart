@@ -12,6 +12,7 @@ import 'core/tv_pairing.dart';
 import 'drivers/camera/rtsp.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/panel/panel_app.dart';
+import 'drivers/printer/moonraker/moonraker_driver.dart';
 import 'features/send_to_tv/send_to_tv_page.dart';
 import 'features/tv/tv_app.dart';
 
@@ -27,6 +28,8 @@ void main() {
     _ when const bool.fromEnvironment('PANEL') => const PanelApp(),
     _ => const PrintvoyantApp(),
   };
+  // The panel's Movement page shows where the toolhead is.
+  if (app is PanelApp) MoonrakerSession.reportMotion = true;
   runApp(ProviderScope(child: app));
   _exitListener = AppLifecycleListener(onExitRequested: _beforeExit);
 }

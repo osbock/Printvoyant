@@ -21,7 +21,11 @@ class TempReading {
     required this.label,
     required this.actual,
     this.target,
+    this.maxTemp,
   });
+
+  /// Highest target the printer allows, if it says.
+  final double? maxTemp;
 
   /// Stable id from the driver, e.g. `extruder1`, `bed`, `chamber`.
   final String id;
@@ -32,6 +36,29 @@ class TempReading {
   final double? target;
 
   bool get heating => (target ?? 0) > 0;
+}
+
+class FanReading {
+  const FanReading({
+    required this.id,
+    required this.label,
+    required this.speed,
+    this.settable = false,
+    this.toolTempId,
+  });
+
+  /// Stable id from the driver, e.g. `fan`, `cavity_fan`.
+  final String id;
+  final String label;
+
+  /// 0..1
+  final double speed;
+
+  /// Whether SetFan works on it (heater fans run on their own).
+  final bool settable;
+
+  /// For a toolhead's part-cooling fan: that tool's TempReading.id.
+  final String? toolTempId;
 }
 
 class FilamentInfo {
@@ -105,6 +132,12 @@ class PrinterStatus {
     this.lightOn,
     this.message,
     this.updatedAt,
+    this.fans = const [],
+    this.speedFactor,
+    this.homedAxes,
+    this.position,
+    this.axisMin,
+    this.axisMax,
   });
 
   const PrinterStatus.connecting() : this(connection: PrinterConnection.connecting);
@@ -119,6 +152,20 @@ class PrinterStatus {
   /// The printer's own status or error text.
   final String? message;
   final DateTime? updatedAt;
+
+  final List<FanReading> fans;
+
+  /// Speed override, 1.0 = 100 %.
+  final double? speedFactor;
+
+  /// Homed axes as letters ("xyz", "" for none); null if not reported.
+  final String? homedAxes;
+
+  /// Toolhead position [x, y, z] and the travel limits, if reported
+  /// (the panel asks for them, see MoonrakerSession.reportMotion).
+  final List<double>? position;
+  final List<double>? axisMin;
+  final List<double>? axisMax;
 
   bool get isOnline => connection == PrinterConnection.online;
   bool get hasActiveJob =>
@@ -139,5 +186,11 @@ class PrinterStatus {
         lightOn: lightOn,
         message: message ?? this.message,
         updatedAt: updatedAt,
+        fans: fans,
+        speedFactor: speedFactor,
+        homedAxes: homedAxes,
+        position: position,
+        axisMin: axisMin,
+        axisMax: axisMax,
       );
 }

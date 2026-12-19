@@ -10,6 +10,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../core/config_schema.dart';
 import '../../../core/models.dart';
 import '../../../core/print_files.dart';
+import '../../../core/printer_control.dart';
 import '../../../core/printer_driver.dart';
 import '../../../core/printer_status.dart';
 import 'moonraker_files.dart';
@@ -85,6 +86,10 @@ class MoonrakerSession implements PrinterSession {
     _wsUri = Uri(scheme: 'ws', host: host, port: port, path: '/websocket');
     unawaited(_connect());
   }
+
+  /// Whether sessions follow the toolhead's position (the panel app sets
+  /// this; see subscriptionFor).
+  static bool reportMotion = false;
 
   final PrinterConfig config;
   final http.Client _http;
@@ -189,9 +194,35 @@ class MoonrakerSession implements PrinterSession {
     if (objects.any((o) => o.contains('chamber') || o.contains('cavity'))) {
       _caps.add(Capability.chamberTemp);
     }
-    final res = await _call('printer.objects.subscribe', {'objects': subscriptionFor(objects)}) as Map;
+    _caps.addAll(const {
+      Capability.home,
+      Capability.jog,
+      Capability.setTemps,
+      Capability.speedFactor,
+      Capability.motorsOff,
+      Capability.emergencyStop,
+      Capability.restart,
+    });
+    if (objects.contains('fan') || objects.any((o) => o.startsWith('fan_generic '))) {
+      _caps.add(Capability.fans);
+    }
+    try {
+      // Limits (max_temp), read once: they only change with the config.
+      final cfg = await _call('printer.objects.query', {
+        'objects': {
+          'configfile': ['settings']
+        }
+      }) as Map;
+      final settings = ((cfg['status'] as Map)['configfile'] as Map)['settings'];
+      if (settings is Map) _state.settings = settings.cast<String, Object?>();
+    } catch (_) {
+      // Without limits the printer still refuses targets that are too high.
+    }
+    final res = await _call('printer.objects.subscribe',
+        {'objects': subscriptionFor(objects, motion: reportMotion)}) as Map;
     _state.objects.clear();
     _state.merge((res['status'] as Map).cast<String, Object?>());
+    if (_state.lightName != null) _caps.add(Capability.light);
     _publish(_state.toStatus(apiBase: _apiBase));
     unawaited(_refreshMetadata());
   }
@@ -281,6 +312,34 @@ class MoonrakerSession implements PrinterSession {
       );
     } on TimeoutException {
       // Sent and queued.
+    }
+  }
+
+  @override
+  Future<void> control(ControlCommand command) async {
+    switch (command) {
+      case EmergencyStop():
+        await _call('printer.emergency_stop', {});
+        return;
+      case FirmwareRestart():
+        await _call('printer.firmware_restart', {});
+        return;
+      default:
+    }
+    final script = _state.gcodeFor(command);
+    if (script == null) return;
+    try {
+      // Klipper answers once the G-code has run: homing or a long move can
+      // take a while, and it queues behind anything else running. A slow
+      // answer is not a failure; the status shows when it took effect.
+      await _call('printer.gcode.script', {'script': script},
+          timeout: Duration(seconds: command is Home ? 120 : 30));
+    } on TimeoutException {
+      // Sent and queued.
+    } on StateError catch (e) {
+      // Klipper's own words ("Must home axis first", "Extrude below
+      // minimum temp"), without the JSON-RPC wrapping.
+      throw ControlRejected(e.message.replaceFirst(RegExp(r'^!!\s*'), ''));
     }
   }
 
