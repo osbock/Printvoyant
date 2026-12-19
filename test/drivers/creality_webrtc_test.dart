@@ -106,4 +106,57 @@ void main() {
     expect(cam.url.toString(), 'http://192.168.1.50:8000/call/webrtc_local');
     expect(cam.snapshotUrl, isNull);
   });
+
+  test('iPhone offer with audio: the answer gets the audio back, rejected', () {
+    // Shape of a tester's iPhone offer (build 10) and their K2 Pro's answer.
+    const offer = 'v=0\r\n'
+        'o=- 1 2 IN IP4 127.0.0.1\r\n'
+        's=-\r\n'
+        't=0 0\r\n'
+        'a=group:BUNDLE 0 1\r\n'
+        'm=video 55215 UDP/TLS/RTP/SAVPF 98\r\n'
+        'a=mid:0\r\n'
+        'a=sendrecv\r\n'
+        'a=rtpmap:98 H264/90000\r\n'
+        'm=audio 60291 UDP/TLS/RTP/SAVPF 111 63 9 0 8\r\n'
+        'a=mid:1\r\n'
+        'a=recvonly\r\n'
+        'a=rtpmap:111 opus/48000/2\r\n'
+        'a=rtpmap:0 PCMU/8000\r\n';
+    const answer = 'v=0\r\n'
+        'o=- 1495799811084970 1495799811084970 IN IP4 0.0.0.0\r\n'
+        's=-\r\n'
+        't=0 0\r\n'
+        'a=msid-semantic:WMS *\r\n'
+        'a=group:BUNDLE 0\r\n'
+        'm=video 9 UDP/TLS/RTP/SAVPF 96 98\r\n'
+        'a=rtpmap:98 H264/90000\r\n'
+        'a=ssrc:1 cname:pear\r\n'
+        'c=IN IP4 0.0.0.0\r\n'
+        'a=sendonly\r\n'
+        'a=mid:0\r\n'
+        'a=ice-ufrag:zqva\r\n'
+        'a=ice-pwd:orbX6rlppRe2cYLiT2D6aM\r\n'
+        'a=fingerprint:sha-256 C5:1A\r\n'
+        'a=setup:passive\r\n'
+        'a=candidate:1 1 UDP 2015363327 192.0.2.20 33733 typ host\r\n';
+    final fixed = answerEveryOfferSection(offer, answer);
+    final mLines = fixed.split('\r\n').where((l) => l.startsWith('m=')).toList();
+    expect(mLines, ['m=video 9 UDP/TLS/RTP/SAVPF 96 98', 'm=audio 0 UDP/TLS/RTP/SAVPF 111']);
+    final audio = fixed.substring(fixed.indexOf('m=audio'));
+    expect(audio, contains('a=mid:1\r\n'));
+    expect(audio, contains('a=inactive\r\n'));
+    expect(audio, contains('a=rtpmap:111 opus/48000/2\r\n'));
+    expect(audio, contains('a=ice-ufrag:zqva\r\n'));
+    expect(fixed, startsWith('v=0\r\n'));
+    expect(fixed, contains('a=candidate:1 1 UDP 2015363327 192.0.2.20 33733 typ host'));
+    // Still cut to one payload type for the fallback.
+    expect(keepOnlyPayload(fixed, '98'), contains('m=video 9 UDP/TLS/RTP/SAVPF 98\r\n'));
+  });
+
+  test('an answer that covers the offer is left alone', () {
+    const offer = 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 98\r\na=mid:0\r\n';
+    const answer = 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96 98\r\na=mid:0\r\n';
+    expect(answerEveryOfferSection(offer, answer), answer);
+  });
 }

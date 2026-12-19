@@ -233,6 +233,14 @@ Rules for the driver:
   iOS offers H264 High at 96 and baseline at 98; build 10 sends baseline
   (not 96, which the camera adds itself), and tapping a camera error shows
   the full text with the offer and the camera's answer, to copy.
+  Build 10 on the tester's iPhone: still refused, "order of m-lines". The
+  copied detail showed why: on a real iPhone the offer also has a
+  **recvonly audio section** (mid 1), which the app never asked for, and
+  the camera answers the video section only. The app now adds every
+  section the camera left out back into its answer, rejected (port 0,
+  inactive), in the offer's order. The tester's real answer, run through
+  libwebrtc on macOS against a video + audio offer, was refused as sent
+  (the same error) and accepted after this fix.
   **Not yet seen working in the app (verify).**
 - Some K2s list the camera in Moonraker as `webrtc-camerastreamer` with
   `stream_url` `http://<ip>:8000/call/webrtc_local`; the mapper turns that

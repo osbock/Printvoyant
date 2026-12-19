@@ -21,6 +21,10 @@ import 'frame_source.dart';
 ///   its answer (next to a fixed 96), and reads garbage from anything else.
 ///   Only the copy POSTed is cut down; the local description stays whole.
 /// - no stream id in its answer, so the track may come with no stream.
+/// - it answers the video section only. On an iPhone the offer also has a
+///   recvonly audio section, and libwebrtc refuses an answer that leaves
+///   one out ("order of m-lines"), so the answer gets that section back,
+///   rejected (port 0).
 class CrealityWebRtc implements WebRtcCamera {
   CrealityWebRtc(this.url);
 
@@ -99,8 +103,9 @@ class CrealityWebRtc implements WebRtcCamera {
     if (r.statusCode != 200) {
       throw StateError('WebRTC signalling: HTTP ${r.statusCode}');
     }
-    final answer = crealityDecode(r.body);
+    final reply = crealityDecode(r.body);
     if (_closed) throw StateError('closed');
+    final answer = answerEveryOfferSection(offer.sdp!, reply);
     try {
       await pc.setRemoteDescription(RTCSessionDescription(answer, 'answer'));
     } catch (first) {
@@ -117,7 +122,7 @@ class CrealityWebRtc implements WebRtcCamera {
               'As sent: $first\n\n'
               'Payload type ${h264.payloadType} only: $second\n\n'
               '--- Offer sent to the camera ---\n${h264.sdp}\n\n'
-              '--- Camera answer ---\n$answer',
+              '--- Camera answer ---\n$reply',
         );
       }
     }
@@ -232,4 +237,70 @@ String keepOnlyPayload(String sdp, String pt) {
     out.add(line);
   }
   return out.join('\r\n');
+}
+
+/// [answer] with a section for every section of [offer], in the offer's
+/// order: a camera that answers only its video leaves out the others (the
+/// iPhone's recvonly audio), and libwebrtc refuses such an answer. Those
+/// come back rejected: port 0, inactive.
+String answerEveryOfferSection(String offer, String answer) {
+  final o = _sdpSections(offer);
+  final a = _sdpSections(answer);
+  String? mid(List<String> section) {
+    for (final l in section) {
+      if (l.startsWith('a=mid:')) return l.substring(6).trim();
+    }
+    return null;
+  }
+
+  final byMid = {for (final s in a.sections) mid(s): s};
+  if (o.sections.length <= a.sections.length ||
+      a.sections.any((s) => mid(s) == null) ||
+      o.sections.any((s) => mid(s) == null)) {
+    return answer;
+  }
+  // ICE and DTLS lines from the camera's own section, so the rejected ones
+  // still read as complete to a strict parser.
+  final transport = [
+    for (final l in a.sections.first)
+      if (RegExp(r'^a=(ice-ufrag|ice-pwd|fingerprint|setup):').hasMatch(l)) l,
+  ];
+  final out = [...a.header];
+  for (final s in o.sections) {
+    final m = mid(s)!;
+    final answered = byMid[m];
+    if (answered != null) {
+      out.addAll(answered);
+      continue;
+    }
+    final mLine = s.first.split(' ');
+    final pt = mLine.length > 3 ? mLine[3] : '0';
+    out.addAll([
+      '${mLine[0]} 0 ${mLine.length > 2 ? mLine[2] : 'UDP/TLS/RTP/SAVPF'} $pt',
+      'c=IN IP4 0.0.0.0',
+      ...s.where((l) => l.startsWith('a=rtpmap:$pt ')),
+      ...transport,
+      'a=mid:$m',
+      'a=inactive',
+      'a=rtcp-mux',
+    ]);
+  }
+  return '${out.join('\r\n')}\r\n';
+}
+
+/// Session lines, then one list of lines per m= section; blank lines dropped.
+({List<String> header, List<List<String>> sections}) _sdpSections(String sdp) {
+  final header = <String>[];
+  final sections = <List<String>>[];
+  for (final l in sdp.split(RegExp(r'\r?\n'))) {
+    if (l.isEmpty) continue;
+    if (l.startsWith('m=')) {
+      sections.add([l]);
+    } else if (sections.isEmpty) {
+      header.add(l);
+    } else {
+      sections.last.add(l);
+    }
+  }
+  return (header: header, sections: sections);
 }
