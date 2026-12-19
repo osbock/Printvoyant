@@ -7,8 +7,9 @@ Working name: **Printvoyant Panel** (may change).
 An Android app that does most of what a printer's own touchscreen does,
 over the local network, so a phone or tablet mounted on or right next to
 the printer can serve as an extra control panel. To start with it is
-modelled on the **Snapmaker U1** front panel and looks as much like it as
-possible (P3). It shares the printer drivers and status model with
+modelled on the **Snapmaker U1** front panel: the same pages and the same
+way around them (P3, P7), but **made to be read easily** from where you
+stand (P6), which the U1's dim, low-contrast screen is not. It shares the printer drivers and status model with
 Printvoyant ([SPEC.md](SPEC.md)) and is built from the same repository as
 its own flavor and store listing, like the TV app (SPEC.md §6.5).
 
@@ -20,10 +21,15 @@ non-goal there (SPEC.md §1). Full control is the goal here.
 ## 1. Goals and non-goals
 
 ### Goals
-- **Look and work like the U1's own screen** (P3): the same screens, layout,
-  order of controls, flows and confirmations, so someone who knows the U1
-  panel needs nothing new to learn. Where the U1 screen and this spec's
-  general ideas disagree, the U1 screen wins.
+- **Work like the U1's own screen** (P3, P7): the same pages, the same
+  way to reach them, the same groups and order of controls, flows and
+  confirmations, so someone who knows the U1 panel needs nothing new to
+  learn. Where the U1's navigation and this spec's general ideas disagree,
+  the U1 wins.
+- **Readable first** (P6): legible at a glance from standing height, from
+  an angle and at arm's length, without bending down to the screen. Where
+  the U1's look (colours, contrast, type size, density) hurts that, the
+  panel departs from it (§6.0).
 - Control a printer from a phone or tablet the way its touchscreen does:
   home, jog, temperatures, fans, speed and flow, Z offset, extrude and
   retract, load and unload filament, light, macros, emergency stop.
@@ -31,8 +37,9 @@ non-goal there (SPEC.md §1). Full control is the goal here.
   screen kept on. The person using it can see the printer, so the main
   screen has **no camera view** (P5).
 - Work on the LAN with no cloud, like Printvoyant (Tailscale counts as LAN, R6).
-- A tablet or phone in the U1 screen's orientation, scaled up from it
-  **(verify the U1 screen's size and aspect)**.
+- Any tablet or phone size and aspect ratio (P7): the U1's 480×320 is not
+  a target. Pages reflow to the device, keeping the U1's arrangement where
+  it fits (left column of main buttons, tabs on top).
 - Reuse Printvoyant's drivers, so a printer that works in Printvoyant works
   here, and control code added for the panel can be used by Printvoyant's
   job controls (R7) too.
@@ -66,6 +73,8 @@ Newest last. `P` numbers are this app's own; `R` numbers refer to SPEC.md §2.
 | P3 | 2026-12-19 | At first, at least, it should look as much like the **Snapmaker U1** front panel as possible. |
 | P4 | 2026-12-19 | Meant to be attached to the printer or very near it. |
 | P5 | 2026-12-19 | No camera view on the front (main) screen. |
+| P6 | 2026-12-19 | **Optimise for readability.** The U1 panel is liked for its simplicity and is fairly intuitive, but very hard to read: the stock LCD is dim, and low-contrast choices like blue buttons on black can only be seen from straight in front, which means bending down. |
+| P7 | 2026-12-19 | Aspect ratio and resolution needn't match the U1. Navigation should stay much the same. |
 
 ---
 
@@ -206,48 +215,177 @@ plainly that the rest needs the printer's own screen.
 
 ## 6. Screens
 
-The screens **follow the U1 front panel** (P3): the same home screen, the
-same pages reached the same way, controls in the same places and order,
-the same wording where it reads well in English, and the same
-confirmations. This section is filled in from the real screen in P-M0
-(§8). Nothing below is meant to override what the U1 does.
+The screens **follow the U1 front panel's structure** (P3, P7): the same
+home screen, the same pages reached the same way, controls in the same
+groups and order, the same wording, and the same confirmations. They do
+**not** follow its look: colours, contrast, sizes and density are chosen for
+readability (P6, §6.0).
+
+### 6.0 Visual design: readable first (P6)
+What makes the U1 hard to read, from the capture (§6.1): a dim panel, grey
+labels on dark grey cards, a blue accent on black for selected and primary
+controls, small secondary text, and a 3.5-inch-class screen seen from
+above at an angle. The panel's rules:
+- **Contrast**: all text and icons at least **7:1** against their
+  background (WCAG AAA), status values included. No mid-grey text for
+  anything you need to read; labels are dimmer than values only by size or
+  weight, not by dropping contrast.
+- **Selected and primary are bold, not only coloured**: a selected tab or
+  step is a filled bright block with dark text (or an outlined one with a
+  thick border), never only a blue tint. Toggles show ON/OFF in words.
+- **Big values**: temperatures, progress and time left are the largest
+  text on screen, readable from about **1 m** on the chosen device. Labels
+  stay large enough to read at that distance too.
+- **Fewer, larger things per page** where the device is small: the U1's
+  groups stay together, but a page may scroll or split rather than shrink.
+- **Theme**: a high-contrast dark theme (true black background, near-white
+  text, a bright accent such as amber or light cyan) and a **light theme**
+  (dark text on white), which is often easier to read on a bright tablet
+  from an angle. Chosen in panel settings; light may become the default
+  after trying both at the printer.
+- **Brightness**: keep the screen on and allow full brightness while the
+  app is open (panel setting), since the device lives at the printer.
+- **Colour never alone**: states (heating, at target, error, disabled)
+  have a word or icon as well as a colour. Filament colour circles get a
+  contrasting outline so white, black and dark filaments show on any
+  background.
+- **Touch targets** at least 48 dp, larger for jog and temperature buttons,
+  with space between destructive and ordinary buttons.
+- **Viewing angle**: the device may be mounted below eye level. Prefer
+  devices with IPS or OLED screens, and design so nothing depends on
+  subtle shades that wash out at an angle.
+- Check every page on a real device at the printer, standing, before
+  calling a milestone done.
 
 ### 6.1 Capturing the U1 screen (P-M0)
-- **Screenshots of every page and dialog**: the paxx12 firmware mirrors the
-  touchscreen at `/screen/` (SPEC.md §4.1.1), so pages can be captured from
-  a computer; on stock firmware, photos of the screen. Kept locally for
-  reference only: **not committed** (they contain Snapmaker's artwork, §1).
-  The spec gets a written description of each page instead: what is on it,
-  where, and what each control does.
-- **What each control sends**: watch Moonraker while pressing each button
-  on the U1 screen (Moonraker's G-code store and `notify_gcode_response`,
-  or the WebSocket traffic), on stock and paxx12 firmware. This shows which
-  Snapmaker macros and objects the panel must use to do the same thing
-  (for example toolhead and filament actions).
-- **Screen size and aspect**, so the layout scales to tablets and phones
-  without moving things around.
+**Pages captured 2026-12-19** on Kevin's U1 (paxx12 firmware, idle, all
+heaters off) through paxx12's screen mirror. `/screen/snapshot` gives a
+PNG of the touchscreen, and `POST /screen/touch?a=down|move|up&x=…&y=…`
+sends real touches in screen pixels. Only navigation was pressed: nothing
+that homes, moves, heats, extrudes, calibrates, prints or changes a
+setting. Afterwards every heater target was 0, the fan was off, and no axes
+were homed. Screenshots are kept locally, **not committed** (§1).
 
-### 6.2 Pages (to be replaced by the capture)
-Expected from the capabilities in §4, **(verify)** every one against the
-U1:
-1. **Home**: printer state, job and progress, temperatures of the four
-   toolheads, bed and chamber, loaded filament per toolhead (shared with
-   Printvoyant's R8 display), and the entries to the other pages. No camera
-   (P5).
-2. **Print / files**: files on the printer and starting one (SPEC.md §6.3);
-   pause, resume and cancel during a print.
-3. **Controls**: home, jog with step choice, motors off; temperatures;
-   extrude and retract; fans; light.
-4. **Filament**: load and unload per toolhead, as the U1 screen does it.
-5. **Tune** during a print: speed, flow, Z offset, fans.
-6. **Calibration and maintenance** pages the U1 has, where they are run by
-   macros the panel can call **(verify)**.
-7. **Settings** of the U1 screen that map to something on the printer.
-   Panel settings of its own (printer address, receive printers from the
-   phone app, keep the screen on) are kept apart so they don't change the
-   U1's layout.
+- **Screen: 480×320, landscape (3:2)**, dark theme: black background,
+  dark grey rounded cards, white text, grey secondary text, one blue
+  accent (selected tab, primary buttons, toggles on). This look is what
+  §6.0 moves away from. Back is a `<` at the
+  top left of every page, with the page title centred.
+- **Still to do**:
+  - **What each control sends.** This needs a session where the owner
+    agrees to press action buttons (on stock and paxx12), while Moonraker's
+    G-code store and `notify_gcode_response` are watched.
+  - The **Start** page (file list), the **Loading/Unloading Mode** pages,
+    each calibration and maintenance page past its list, and every page
+    **during a print**.
+  - **Camera** and **LAN** icons in the top bar.
+  - **Screen dimming** after Screen Timeout.
 
-### 6.3 Not on the U1 screen
+### 6.2 U1 pages (as captured)
+Positions are for the 480×320 screen. They describe the U1's arrangement, which the panel keeps where it fits; sizes and colours follow §6.0.
+
+**Top bar** (every home view, about 45 px): toolhead badge (number of the
+mounted toolhead) with nozzle size and its temperature, e.g. `④ 0.4 | 23°C`,
+and a chevron. Then bed temperature, chamber temperature, and on the right
+camera, LAN and Wi-Fi icons. The chevron opens a dropdown listing all four
+toolheads (`① 0.4 | 23°C` …), the mounted one marked with a green dot.
+
+**Home**:
+- Left column, three square buttons: **Controls** (sliders icon),
+  **Settings** (hexagon icon), **Device Assistant** (tray icon).
+- Top right card: **filament**, four slots each with material (`PLA`) over a
+  coloured circle numbered 1–4. Tapping it opens Filament.
+- Main card: a message (idle: "Let's make something wonderful.") and a big
+  blue **Start** button bottom right. During a print this card presumably
+  shows the job (to capture). **No camera** (P5 matches the U1).
+
+**Controls**: three tabs, **Control | Toolheads | Movement**, with back at the
+left.
+- *Control*: 2-column grid of cards (icon, grey label, big value, chevron
+  when it opens a page), scrolling:
+  - **Heated Bed Temp** `22°C/0°C` opens Heated Bed Temperature.
+  - **Printing Speed** `100%` is greyed and doesn't open when idle; it's
+    for prints.
+  - **Fan Speed** `OFF` opens Fan Speed.
+  - **LED Strip** `ON` has a toggle on the card.
+  - **Top Cover** `OFF` opens Top Cover.
+- *Temperature page* (bed, and "Nozzle N Temperature" for a toolhead): big
+  `actual/target` with a pencil, and six buttons in two columns:
+  −5/+5, −20/+20, −50/+50 °C (minus ones greyed at target 0). The pencil
+  opens a number pad (1–9, 0, backspace) with **Done** at the top right.
+- *Fan Speed*: two sliders with 0/25/50/75/100% ticks: **Main Cooling Fan**
+  and **Assist Cooling Fan**, each with its % in the label.
+- *Top Cover* (top cover accessory): "Current Mode: Idle", then sliders
+  with 0–100% in 20% ticks: **Exhaust fan** and **Recirculation fan**.
+- *Toolheads*: left, a list Toolhead 1–4 (selected blue, mounted one with a
+  green dot). Middle, for the selected toolhead: nozzle type
+  ("Nozzle: Standard Flow | 0.4mm"), a **Nozzle Temp.** card that opens its
+  temperature page, and **Attach Toolhead** (or **Detach Toolhead** for the
+  mounted one). Right, two round buttons: **RETRACT** (up arrow) and
+  **EXTRUDE** (down arrow).
+- *Movement*: left, step choice **10mm / 1mm / 0.1mm** (selected blue) and
+  a **Home** button under it. Middle, a round XY pad (arrows on four sides,
+  "XY" in the middle). Right, round **Z up** and **Z down**. Bottom right,
+  position `X:227.5 Y:300.5 Z:275.0`.
+
+**Filament** (from the home filament card): four toolhead-shaped cards
+(colour circle with number, material, pencil) and two buttons: **Loading
+Mode** and **Unloading Mode**. The pencil opens **Filament Details**:
+**Type** (`Generic PLA`) and **Color**, each opening a picker, and **Save**
+at the top right.
+
+**Settings** (one scrolling list in grouped cards):
+- Account · Wi-Fi (network name) · LAN Mode
+- Print Preferences · Device Calibration · Maintenance · Screen Timeout
+  (`15minutes`)
+- Export Time-lapse
+- About · Language (`English`) · Terms of Service
+- **Factory Reset** (red)
+
+Within those:
+- *Print Preferences*: toggles with explanations. **Auto-Refill**, with a
+  checkbox "Allow auto-refill with different colors". **Filament Auto
+  Mapping**, **LED Off After Print** and **Air Printing Detection**
+  (pause on tangle or clog). Then pages **Auto Loading** and **AI
+  Monitoring**.
+- *Device Calibration*: toggles to choose **Multi-toolhead Offset
+  Calibration**, **Vibration Compensation** and **Heated Bed Leveling**.
+  How they are started is not captured yet.
+- *Maintenance*: Toolhead Info, Usage Statistics, Filament Feeder ("Use
+  only under the guidance of technical support"), Manual Leveling,
+  Advanced Mode, Root Access, Toolhead Attach/Detach Coordinate Adjustment,
+  Homing Calibration.
+
+**Device Assistant**: a messages inbox. Empty: tray picture and "No new
+messages. All systems normal."
+
+### 6.3 What the panel copies first
+- **P-M1**: top bar with the toolhead dropdown, home (with the Start card
+  showing state and job), Controls with all three tabs, and the
+  temperature, fan and top cover pages.
+- **P-M2**: Filament with details and the load/unload modes, Start (files),
+  the home card during a print, Printing Speed, Device Assistant (from the
+  printer's messages).
+- **Later or never**: Settings pages that set up the printer itself
+  (Account, Wi-Fi, LAN Mode, Language, Terms, Factory Reset, Root Access,
+  Advanced Mode, Filament Feeder). These stay on the printer's own screen.
+  Print Preferences and calibration only if their Moonraker side turns out
+  simple.
+- Panel settings of its own (printer address, keep screen on) go behind a
+  long press or a small corner entry, so the U1 layout stays as it is.
+
+### 6.4 A shortcut on paxx12
+On paxx12 firmware the panel could simply **show the mirror**: the real
+screen's picture, with touches sent back. That is pixel-for-pixel the U1
+with no copying, but works on paxx12 only. The picture is 480×320 (soft
+when scaled to a tablet), at about the speed the PNG can be fetched (the
+paxx12 page polls every 100 ms). The mirror's page is GPL-3.0 (paxx12
+`screen-apps`), the same licence as this project. It also
+copies the U1's hard-to-read look exactly, which P6 rules out, and it
+doesn't work on stock firmware or other printers. At most a debugging aid;
+the native pages are the plan.
+
+### 6.5 Not on the U1 screen
 Extra things (a G-code console, a list of all macros, a camera page) are
 left out at first. If added later, they go behind one menu entry so the
 U1 pages stay as they are. A camera page, if there is one, is never on the
@@ -267,9 +405,10 @@ that:
   that are not on the U1 screen are always confirmed.
 - **Limits from the printer** (Klipper `max_temp`, `position_max`) where
   reported; clamp inputs to them and leave the final say to the firmware.
-- **Emergency stop** where the U1 screen has it; if the U1 has none on its
-  main pages, one anyway on every page, apart from other buttons, without
-  a confirmation **(verify the U1's)**. Afterwards the panel offers a firmware
+- **Emergency stop**: none on the U1's idle pages (§6.2). The panel adds
+  one anyway on every page, apart from other buttons and without a
+  confirmation (the one deliberate addition to the U1 layout). Whether
+  the U1 shows one during a print is still to capture. Afterwards the panel offers a firmware
   restart. On Bambu, the closest equivalent is stop **(verify)**.
 - **No commands when the connection is down or stale**: controls grey out
   when status has not arrived for a few seconds.
@@ -282,7 +421,7 @@ that:
 
 | M | Scope | Done when |
 |---|---|---|
-| P-M0 | **Capture the U1 screen** (§6.1): every page and dialog described in §6, what each control sends on stock and paxx12, screen size. | §6.2 replaced by the real pages; fixtures of the commands in the repo (no screenshots). |
+| P-M0 | **Capture the U1 screen** (§6.1): every page and dialog described in §6, what each control sends on stock and paxx12, screen size. | §6.2 replaced by the real pages; fixtures of the commands in the repo (no screenshots). **Idle pages done 2026-12-19**; still open: commands, Start, load/unload, pages during a print. |
 | P-M1 | `panel` flavor, `ControlCommand` and the new capabilities, Klipper mapping for the U1, the home page and controls page, emergency stop. | Home, jog and heat the U1 from a tablet mounted at it, laid out like the U1 screen. |
 | P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. |
 | P-M3 | Polish, receive printers from the phone app, keep-screen-on and mounting, Play listing. | Used next to the U1 for a week. |
