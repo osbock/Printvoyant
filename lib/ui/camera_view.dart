@@ -29,6 +29,16 @@ enum CameraMode {
 
 enum _Phase { paused, connecting, live, error }
 
+final _isDesktop = Platform.isMacOS || Platform.isWindows || Platform.isLinux;
+
+/// Whether cameras keep streaming in this app state. On a desktop a window
+/// that loses focus is `inactive` but still on screen, so it keeps going
+/// until it is hidden or minimized; on a phone `inactive` means something
+/// covers the app (Control Center, a call), so it pauses.
+@visibleForTesting
+bool keepsStreaming(AppLifecycleState state, {required bool desktop}) =>
+    state == AppLifecycleState.resumed || desktop && state == AppLifecycleState.inactive;
+
 /// A camera with a play/pause button (spec §5, R10). Pausing closes the
 /// connection and keeps the last frame, dimmed. It only streams while its
 /// screen is the current one and the app is in the foreground.
@@ -172,7 +182,7 @@ class _CameraViewState extends State<CameraView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _appResumed = state == AppLifecycleState.resumed;
+    _appResumed = keepsStreaming(state, desktop: _isDesktop);
     _sync();
   }
 

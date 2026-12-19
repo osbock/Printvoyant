@@ -606,6 +606,12 @@ local first, then remote.
   never in the plain database or exports. On macOS that keychain needs the
   `keychain-access-groups` entitlement, so builds are signed with the
   developer team and a provisioned Mac (R21).
+- macOS release builds also need `com.apple.security.network.server`:
+  without it the sandbox drops the camera's incoming WebRTC (UDP) packets,
+  the connection never forms, and the view falls back to MJPEG after the
+  12 s timeout. Debug builds have it, so this only shows in release.
+- On a desktop, a window that loses focus keeps its cameras streaming;
+  they pause when it is hidden or minimized.
 - TLS: trust-on-first-use certificate pinning per printer for self-signed
   certs; show a warning if the certificate changes.
 - No analytics or third-party network calls by default. Everything stays on
