@@ -30,6 +30,7 @@ class CameraConfig {
     this.fromPrinter = false,
     this.secrets = const {},
     this.pinSha256,
+    this.keepAwake,
   });
 
   final String id;
@@ -65,6 +66,11 @@ class CameraConfig {
   /// SHA-256 of the camera's TLS certificate, for self-signed printers.
   final String? pinSha256;
 
+  /// For cameras that sleep unless asked (the stock Snapmaker U1's
+  /// monitor.jpg): call while the camera is watched, about once a minute.
+  /// Set by the driver at runtime; never written to the file.
+  final Future<void> Function()? keepAwake;
+
   CameraConfig withSecrets(Map<String, String> secrets) => CameraConfig(
         id: id,
         name: name,
@@ -80,6 +86,7 @@ class CameraConfig {
         fromPrinter: fromPrinter,
         secrets: secrets,
         pinSha256: pinSha256,
+        keepAwake: keepAwake,
       );
 
   Map<String, Object?> toJson() => {

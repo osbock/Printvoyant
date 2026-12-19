@@ -188,6 +188,22 @@ printer's own and the file exists. A tester's U1 showed no camera after a
 finished print with a one-minute freshness rule, so the file may stop
 being refreshed when idle: the view instead labels each still with its age
 (`Date` minus `Last-Modified`, both by the printer's clock).
+
+**Waking it (verified on Kevin's U1, stock 2.1.2, 2026-12-19):** the
+camera sleeps; `monitor.jpg` stops changing about 6 minutes (377 s
+measured) after the last wake. Snapmaker's agent wakes it with the
+WebSocket-only JSON-RPC method `camera.start_monitor`, params `{"domain":
+"lan", "interval": 0, "req_id": <n>}` (over HTTP Moonraker answers "Method
+not found for transport HTTP"); it replies `{"state": "success", "url":
+"/files/camera/monitor.jpg"}`. Awake, the file changes about 4.7 times a
+second (1080p, about 100–160 KB), with no half-written reads in 106
+fetches. Printer Tools (FixoLab) does the same, fetching about one frame a
+second, plus a connection to the printer's MQTT broker on port 1884 that
+the video doesn't need. The app sends the wake call when a view of this
+camera starts and every 60 s while it runs; live view polls every 200 ms
+and keeps the last frame if a read lacks the JPEG end marker. Measured
+from the phone after the camera slept: awake within seconds, 45 distinct
+frames in 10 s.
 Webcam entries with `service: rtsp` become RTSP cameras.
 
 Rules for the driver:

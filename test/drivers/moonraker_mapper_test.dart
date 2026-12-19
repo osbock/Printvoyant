@@ -141,6 +141,15 @@ void main() {
     expect(cam.url.toString(), 'http://printer.example:7125/server/files/camera/monitor.jpg');
   });
 
+  test('stock U1 chamber camera carries the wake call, also with its login', () async {
+    var woken = 0;
+    final cam = monitorCamera(_api, keepAwake: () async => woken++);
+    await cam.keepAwake!();
+    await cam.withSecrets(const {'user': 'x'}).keepAwake!();
+    expect(woken, 2);
+    expect(cam.toJson().containsKey('keepAwake'), isFalse);
+  });
+
   test('K2 webcam entry (old Moonraker lists it as camera-streamer) becomes Creality WebRTC', () {
     final cams = camerasFromWebcams([
       {

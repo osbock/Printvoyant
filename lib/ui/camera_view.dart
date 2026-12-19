@@ -95,6 +95,7 @@ class _CameraViewState extends State<CameraView>
   http.Client? _client;
   StreamSubscription<Uint8List>? _sub;
   Timer? _timer;
+  Timer? _wakeTimer;
   Timer? _ageTicker;
   int _generation = 0;
 
@@ -127,10 +128,14 @@ class _CameraViewState extends State<CameraView>
       widget.camera.kind == CameraKind.snapshot;
 
   /// An RTSP still means a new connection each time: poll less often. A
-  /// snapshot camera watched on its own (not a tile) refreshes every 2 s.
+  /// snapshot camera watched on its own (not a tile) refreshes every 2 s,
+  /// or 5 times a second if it is one that is kept awake (the stock U1
+  /// writes about 5 frames a second then).
   Duration get _stillInterval =>
       widget.mode == CameraMode.live && widget.camera.kind == CameraKind.snapshot
-      ? const Duration(seconds: 2)
+      ? (widget.camera.keepAwake != null
+            ? const Duration(milliseconds: 200)
+            : const Duration(seconds: 2))
       : _isRtsp &&
           widget.camera.snapshotUrl == null &&
           widget.tileInterval < const Duration(seconds: 10)
@@ -251,6 +256,7 @@ class _CameraViewState extends State<CameraView>
       _errorDetail = null;
     });
     if (_snapshotMode) {
+      _wake();
       _pollSnapshot(gen);
       _timer = Timer.periodic(_stillInterval, (_) => _pollSnapshot(gen));
     } else if (_isRtsp) {
@@ -262,10 +268,21 @@ class _CameraViewState extends State<CameraView>
     }
   }
 
+  /// Keeps a sleeping camera awake while it is watched; it sleeps again a
+  /// few minutes after the last call.
+  void _wake() {
+    final keepAwake = widget.camera.keepAwake;
+    if (keepAwake == null) return;
+    unawaited(keepAwake());
+    _wakeTimer = Timer.periodic(const Duration(seconds: 60), (_) => unawaited(keepAwake()));
+  }
+
   void _stop() {
     _generation++;
     _timer?.cancel();
     _timer = null;
+    _wakeTimer?.cancel();
+    _wakeTimer = null;
     _sub?.cancel();
     _sub = null;
     _client?.close();
@@ -413,6 +430,8 @@ class _CameraViewState extends State<CameraView>
             .timeout(const Duration(seconds: 8));
         if (r.statusCode != 200) throw CameraHttpError('HTTP ${r.statusCode}');
         bytes = r.bodyBytes;
+        // Caught while the printer rewrites it: keep the last frame.
+        if (widget.camera.keepAwake != null && _frame != null && !_isWholeJpeg(bytes)) return;
         // A file that isn't refreshed (the stock U1's monitor.jpg when idle)
         // shows its real age: Date minus Last-Modified, both by the server's
         // clock, so the phone's clock doesn't matter.
@@ -888,3 +907,7 @@ String ageLabel(Duration d) {
   if (d.inHours < 24) return '${d.inHours} h ago';
   return '${d.inDays} d ago';
 }
+
+/// A JPEG that ends with its end-of-image marker (FF D9).
+bool _isWholeJpeg(Uint8List b) =>
+    b.length > 4 && b[b.length - 2] == 0xFF && b[b.length - 1] == 0xD9;

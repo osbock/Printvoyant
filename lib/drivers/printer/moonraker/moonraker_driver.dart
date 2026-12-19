@@ -364,7 +364,7 @@ class MoonrakerSession implements PrinterSession {
   /// The stock U1's chamber camera, if the printer keeps its still. It may
   /// stop being refreshed when idle; the view shows the picture's age.
   Future<CameraConfig?> _monitorCamera() async {
-    final cam = monitorCamera(_apiBase);
+    final cam = monitorCamera(_apiBase, keepAwake: _startCameraMonitor);
     try {
       final r = await _http.head(cam.url, headers: _headers).timeout(const Duration(seconds: 5));
       return r.statusCode == 200 ? cam : null;
@@ -373,6 +373,17 @@ class MoonrakerSession implements PrinterSession {
     }
   }
 
+  /// Wakes the stock U1's camera (what Snapmaker's own apps do). Only over
+  /// the WebSocket: over HTTP Moonraker answers "Method not found for
+  /// transport HTTP". Snapmaker's agent wants a req_id of its own.
+  Future<void> _startCameraMonitor() async {
+    try {
+      await _call('camera.start_monitor',
+          {'domain': 'lan', 'interval': 0, 'req_id': DateTime.now().millisecondsSinceEpoch});
+    } catch (_) {
+      // Not connected, or not a stock U1: the still is still shown.
+    }
+  }
 
   void _onClosed() {
     for (final c in _pending.values) {

@@ -334,10 +334,11 @@ List<CameraConfig> camerasFromWebcams(List<Object?> webcams, Uri webBase) {
 }
 
 /// Stock Snapmaker U1 firmware runs no webcam server; its chamber camera
-/// writes a 1080p still to `camera/monitor.jpg` (about every 2 s, at least
-/// while active), which Moonraker serves. Only used when the printer
-/// reported no camera of its own.
-CameraConfig monitorCamera(Uri apiBase) {
+/// writes a 1080p still to `camera/monitor.jpg`, which Moonraker serves.
+/// Woken by [keepAwake] (`camera.start_monitor`), it rewrites the file
+/// about 5 times a second for about 6 minutes; otherwise it may not change
+/// for a long time. Only used when the printer reported no camera of its own.
+CameraConfig monitorCamera(Uri apiBase, {Future<void> Function()? keepAwake}) {
   final url = apiBase.replace(path: '/server/files/camera/monitor.jpg');
   return CameraConfig(
     id: 'printer:monitor',
@@ -346,6 +347,7 @@ CameraConfig monitorCamera(Uri apiBase) {
     url: url,
     snapshotUrl: url,
     fromPrinter: true,
+    keepAwake: keepAwake,
   );
 }
 
