@@ -204,6 +204,7 @@ class MoonrakerSession implements PrinterSession {
       Capability.emergencyStop,
       Capability.restart,
     });
+    if (objects.contains('exclude_object')) _caps.add(Capability.skipObjects);
     if (objects.contains('fan') || objects.any((o) => o.startsWith('fan_generic '))) {
       _caps.add(Capability.fans);
     }

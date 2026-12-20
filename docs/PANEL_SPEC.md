@@ -390,8 +390,18 @@ starts, `< Home` at the top left):
 - Pause and resume act at once, with no question: `printer.print.pause` and
   `printer.print.resume`. Pausing parks the toolhead and lets the nozzle cool
   to 40°C; resuming reheats it, about 25 s, with both buttons greyed.
-- *Skip Objects*: a map of the objects' outlines, a list with tick boxes and
-  **Skip**. Not in the panel yet.
+- *Skip Objects* (captured 2026-12-20): the whole bed with the objects'
+  outlines, small and unnumbered; a list of their raw names
+  (`MENORAH_CLASSIC.ST…`, cut short) with tick boxes; **Skip**, greyed until
+  one is ticked. A ticked object's outline and name turn red. The button is
+  greyed until the first layer starts. State is Klipper's `exclude_object`
+  (`objects` with `name`, `center`, `polygon`; `excluded_objects`;
+  `current_object`); skipping is `EXCLUDE_OBJECT NAME=…`.
+  The panel zooms the map to the objects, numbers them on the map and in
+  the list, names them plainly ("menorah classic"), marks the one printing
+  now and the skipped ones, and asks before skipping. Its Skip button on the
+  print page shows only when the print has more than one object. Skipping
+  one of four menorahs from a phone was tried on the U1 (2026-12-20).
 - *Printing Speed*: a slider that stops at 80, 100, 120 and 150% (its far
   left end was not tried).
 - **The U1 offers no flow or Z offset** on these pages.
@@ -547,7 +557,7 @@ that:
 |---|---|---|
 | P-M0 | **Capture the U1 screen** (§6.1): every page and dialog described in §6, what each control sends on stock and paxx12, screen size. | §6.2 replaced by the real pages; fixtures of the commands in the repo (no screenshots). **Idle pages done 2026-12-19**, and the filament Loading/Unloading pages and commands (§5.1, §6.2). Still open: other commands (extrude/retract, tool change, what ✕ on Loading/Unloading sends, whether Stop asks first, what flow calibration adds to a start). Start done 2026-12-20. Pages during a print done 2026-12-20 (§6.2). |
 | P-M1 | `panel` flavor, `ControlCommand` and the new capabilities, Klipper mapping for the U1, the home page and controls page, emergency stop. | Home, jog and heat the U1 from a tablet mounted at it, laid out like the U1 screen. **Built 2026-12-19** (heaters, speed, fans, light, home, jog, motors off, stop and firmware restart; off until turned on in the panel's Settings); tried on the U1 from a phone: readings, homing, jogging, a nozzle target, the light, toolhead 4's fan, motors off, and STOP with the firmware restart work. Toolhead change, extrude and top cover are not in it yet. |
-| P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. **Filament done 2026-12-19**: Filament, Loading Mode and Unloading Mode as on the U1 (tick toolheads, a page that follows the feeder's stages, "pull it out" at the end of an unload) and the filament editor; loaded/empty from the toolhead sensor and feeder state; fits a phone on its side; unload, load and edit tried on the U1 from a phone. **Print page and tuning done 2026-12-20**: opens when a print starts, with Tune, Pause/Resume and Cancel; speed, fans and temperatures during a print; tried on the U1 from a phone. No flow or Z offset, as the U1 offers neither there. **Start done 2026-12-20**: the files as a grid of pictures, Filament Setup with a toolhead per filament, Print Preferences (bed leveling, time-lapse) and Print, sent as the U1's screen sends it; delete from a file's page. Completed and Reprint on a finished print (2026-12-20). **Next**: Skip Objects, then calibration where possible. |
+| P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. **Filament done 2026-12-19**: Filament, Loading Mode and Unloading Mode as on the U1 (tick toolheads, a page that follows the feeder's stages, "pull it out" at the end of an unload) and the filament editor; loaded/empty from the toolhead sensor and feeder state; fits a phone on its side; unload, load and edit tried on the U1 from a phone. **Print page and tuning done 2026-12-20**: opens when a print starts, with Tune, Pause/Resume and Cancel; speed, fans and temperatures during a print; tried on the U1 from a phone. No flow or Z offset, as the U1 offers neither there. **Start done 2026-12-20**: the files as a grid of pictures, Filament Setup with a toolhead per filament, Print Preferences (bed leveling, time-lapse) and Print, sent as the U1's screen sends it; delete from a file's page. Completed and Reprint on a finished print (2026-12-20). **Skip Objects done 2026-12-20**: a numbered map and list, tried on the U1 from a phone. **Next**: calibration where possible. |
 | P-M3 | Polish, receive printers from the phone app, keep-screen-on and mounting, Play listing. | Used next to the U1 for a week. |
 | P-M4+ | Other printers on the same pages: other Klipper printers (K2 needs its own capture), then Bambu (§5.2), Prusa with job controls and files only (§5.3). | |
 

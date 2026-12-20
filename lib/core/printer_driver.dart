@@ -53,6 +53,9 @@ enum Capability {
   /// Clear a finished job (ClearJob).
   clearJob,
 
+  /// Skip objects of the running print (SkipObjects).
+  skipObjects,
+
   /// Stop at once.
   emergencyStop,
 

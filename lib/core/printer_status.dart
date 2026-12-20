@@ -61,6 +61,40 @@ class FanReading {
   final String? toolTempId;
 }
 
+/// One object of the print, as the slicer labelled it, for skipping it
+/// (Klipper's exclude_object).
+class PrintObject {
+  const PrintObject({
+    required this.name,
+    this.center,
+    this.outline = const [],
+    this.skipped = false,
+    this.current = false,
+  });
+
+  /// The printer's own name for it (what SkipObjects takes).
+  final String name;
+
+  /// Bed coordinates in mm.
+  final (double, double)? center;
+  final List<(double, double)> outline;
+  final bool skipped;
+
+  /// Being printed right now.
+  final bool current;
+
+  /// "menorah classic" for MENORAH_CLASSIC.STL_ID_0_COPY_0.
+  String get label {
+    final s = name
+        .replaceAll(RegExp(r'_ID_\d+_COPY_\d+$', caseSensitive: false), '')
+        .replaceAll(RegExp(r'\.(STL|3MF|OBJ|STEP)$', caseSensitive: false), '')
+        .replaceAll('_', ' ')
+        .trim()
+        .toLowerCase();
+    return s.isEmpty ? name : s;
+  }
+}
+
 /// A top cover with its own two fans (the Snapmaker U1's accessory).
 class TopCover {
   const TopCover({
@@ -197,6 +231,7 @@ class PrinterStatus {
     this.axisMin,
     this.axisMax,
     this.topCover,
+    this.objects = const [],
   });
 
   const PrinterStatus.connecting()
@@ -230,6 +265,10 @@ class PrinterStatus {
   /// Null when there is none, or the printer doesn't say.
   final TopCover? topCover;
 
+  /// The print's labelled objects, in the file's order; empty when the
+  /// file has none or the printer doesn't say.
+  final List<PrintObject> objects;
+
   bool get isOnline => connection == PrinterConnection.online;
   bool get hasActiveJob =>
       state == PrintState.preparing ||
@@ -253,5 +292,6 @@ class PrinterStatus {
         axisMin: axisMin,
         axisMax: axisMax,
         topCover: topCover,
+        objects: objects,
       );
 }

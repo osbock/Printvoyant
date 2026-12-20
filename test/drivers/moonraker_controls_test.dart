@@ -249,6 +249,54 @@ void main() {
       );
     });
 
+    test('objects to skip: outlines, skipped, current; EXCLUDE_OBJECT', () {
+      final s = _u1()
+        ..merge({
+          'print_stats': {'state': 'printing', 'filename': 'menorah.gcode'},
+          'exclude_object': {
+            'objects': [
+              {
+                'name': 'MENORAH_CLASSIC.STL_ID_0_COPY_0',
+                'center': [149.0, 137.8],
+                'polygon': [
+                  [136.5, 144.0],
+                  [161.5, 144.0],
+                  [149.0, 131.0],
+                ],
+              },
+              {
+                'name': 'MENORAH_MODERN.STL_ID_2_COPY_0',
+                'center': [122, 157],
+              },
+            ],
+            'excluded_objects': ['MENORAH_MODERN.STL_ID_2_COPY_0'],
+            'current_object': 'MENORAH_CLASSIC.STL_ID_0_COPY_0',
+          },
+        });
+      final objects = s.toStatus(apiBase: _api).objects;
+      expect(objects.map((o) => o.label), [
+        'menorah classic',
+        'menorah modern',
+      ]);
+      expect(objects.first.outline, hasLength(3));
+      expect(objects.first.center, (149.0, 137.8));
+      expect(objects.first.current, isTrue);
+      expect(objects.last.skipped, isTrue);
+      expect(
+        s.gcodeFor(const SkipObjects(['MENORAH_CLASSIC.STL_ID_0_COPY_0'])),
+        'EXCLUDE_OBJECT NAME=MENORAH_CLASSIC.STL_ID_0_COPY_0',
+      );
+      expect(
+        () => s.gcodeFor(const SkipObjects(['NOT_THERE'])),
+        throwsA(isA<ControlRejected>()),
+      );
+      expect(
+        subscriptionFor(['exclude_object'])['exclude_object'],
+        contains('excluded_objects'),
+      );
+      expect(_u1().toStatus(apiBase: _api).objects, isEmpty);
+    });
+
     test('speed, light, motors', () {
       expect(_u1().gcodeFor(const SetSpeedFactor(1.5)), 'M220 S150');
       expect(

@@ -50,6 +50,13 @@ class SetLight extends ControlCommand {
   final bool on;
 }
 
+/// Stops printing the named objects (PrintObject.name) for the rest of
+/// the print.
+class SkipObjects extends ControlCommand {
+  const SkipObjects(this.names);
+  final List<String> names;
+}
+
 /// Clears a finished job, so the printer shows idle again (the U1's
 /// Completed button).
 class ClearJob extends ControlCommand {

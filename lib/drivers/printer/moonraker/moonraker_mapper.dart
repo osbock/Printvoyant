@@ -26,6 +26,7 @@ bool wantedObject(String name) {
     'fan',
     // Snapmaker U1: the top cover's fans.
     'purifier',
+    'exclude_object',
   };
   if (exact.contains(name)) return true;
   if (RegExp(r'^extruder\d*$').hasMatch(name)) return true;
@@ -52,6 +53,7 @@ Map<String, List<String>?> subscriptionFor(Iterable<String> available, {bool mot
           'gcode_move' => ['speed_factor'],
           'fan' => ['speed'],
           'purifier' => ['power_detected', 'mode'],
+          'exclude_object' => ['objects', 'excluded_objects', 'current_object'],
           _ when o.startsWith('fan_generic ') => ['speed'],
           _ when o.startsWith('led ') => ['color_data'],
           _ when o.startsWith('filament_motion_sensor ') => ['filament_detected'],
@@ -132,6 +134,7 @@ class MoonrakerState {
       lightOn: _lightOn(),
       fans: fans,
       topCover: _topCover(fans),
+      objects: _objects(state),
       speedFactor: _num(obj('gcode_move')['speed_factor']),
       homedAxes: obj('toolhead')['homed_axes'] as String?,
       position: _xyz(obj('toolhead')['position']),
@@ -155,6 +158,35 @@ class MoonrakerState {
     final data = obj('led $name')['color_data'];
     if (data is! List) return null;
     return data.any((px) => px is List && px.any((c) => c is num && c > 0));
+  }
+
+  /// The running print's objects (exclude_object), none when idle.
+  List<PrintObject> _objects(PrintState state) {
+    if (state == PrintState.idle) return const [];
+    final ex = obj('exclude_object');
+    final skipped = {
+      for (final n in ex['excluded_objects'] as List? ?? const []) '$n',
+    };
+    (double, double)? point(Object? p) => p is List &&
+            p.length >= 2 &&
+            p[0] is num &&
+            p[1] is num
+        ? ((p[0] as num).toDouble(), (p[1] as num).toDouble())
+        : null;
+    return [
+      for (final o in (ex['objects'] as List? ?? const []).whereType<Map>())
+        if (o['name'] is String)
+          PrintObject(
+            name: o['name'] as String,
+            center: point(o['center']),
+            outline: [
+              for (final p in o['polygon'] as List? ?? const [])
+                ?point(p),
+            ],
+            skipped: skipped.contains(o['name']),
+            current: ex['current_object'] == o['name'],
+          ),
+    ];
   }
 
   /// The U1's top cover, when one is connected (`purifier.power_detected`).
@@ -290,6 +322,17 @@ class MoonrakerState {
         return 'M84';
       case ClearJob():
         return 'SDCARD_RESET_FILE';
+      case SkipObjects(:final names):
+        final known = {
+          for (final o in (obj('exclude_object')['objects'] as List? ?? const []).whereType<Map>())
+            '${o['name']}',
+        };
+        final unknown = names.where((n) => !known.contains(n) || n.contains(RegExp(r'\s')));
+        if (names.isEmpty || unknown.isNotEmpty) {
+          throw ControlRejected('The print has no object ${unknown.firstOrNull ?? ''}'.trim());
+        }
+        // As Mainsail and Fluidd send it.
+        return [for (final n in names) 'EXCLUDE_OBJECT NAME=$n'].join('\n');
       case SetFilament(:final tool, :final type, :final subtype, :final vendor, :final colorArgb):
         _checkTool(tool);
         String clean(String s) => s.replaceAll(RegExp(r"[^A-Za-z0-9 +._-]"), '');

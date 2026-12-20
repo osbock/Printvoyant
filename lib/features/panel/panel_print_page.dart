@@ -19,6 +19,7 @@ import '../../state/providers.dart';
 import '../../ui/format.dart';
 import 'panel_controls.dart';
 import 'panel_pages.dart';
+import 'panel_skip_page.dart';
 import 'panel_start_page.dart';
 import 'panel_widgets.dart';
 
@@ -256,6 +257,24 @@ class _PanelPrintPageState extends ConsumerState<PanelPrintPage> {
                       ),
                     ),
                   if (active) ...[
+                    // As the U1: only with something to skip.
+                    if (status.objects.length > 1 &&
+                        controlBlocked(
+                              ref,
+                              widget.printerId,
+                              Capability.skipObjects,
+                            ) ==
+                            null) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _JobButton(
+                          icon: Icons.layers_clear,
+                          label: 'Skip',
+                          onPressed: () =>
+                              openSkipObjects(context, widget.printerId),
+                        ),
+                      ),
+                    ],
                     const SizedBox(width: 12),
                     Expanded(
                       child: _JobButton(
