@@ -15,14 +15,45 @@ import '../../ui/format.dart';
 import '../files/files_page.dart';
 import 'panel_filament_page.dart';
 import 'panel_pages.dart';
+import 'panel_print_page.dart';
 import 'panel_widgets.dart';
 
-class PanelHomePage extends ConsumerWidget {
+class PanelHomePage extends ConsumerStatefulWidget {
   const PanelHomePage({super.key, required this.printerId});
   final String printerId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PanelHomePage> createState() => _PanelHomePageState();
+}
+
+class _PanelHomePageState extends ConsumerState<PanelHomePage> {
+  /// The print page opens by itself once per job, as on the U1; going back
+  /// to home stays home, also after the connection drops and returns.
+  bool _shownJob = false;
+
+  void _openPrint() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => PanelPrintPage(printerId: widget.printerId),
+    ),
+  );
+
+  void _onStatus(PrinterStatus status) {
+    if (!status.isOnline) return;
+    if (!status.hasActiveJob) {
+      _shownJob = false;
+    } else if (!_shownJob) {
+      _shownJob = true;
+      // Not over a page someone is using.
+      if (ModalRoute.of(context)?.isCurrent ?? false) _openPrint();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final printerId = widget.printerId;
+    ref.listen(statusProvider(printerId), (_, next) {
+      if (next.value case final status?) _onStatus(status);
+    });
     final status =
         ref.watch(statusProvider(printerId)).value ??
         const PrinterStatus.connecting();
@@ -59,6 +90,7 @@ class PanelHomePage extends ConsumerWidget {
           child: _JobCard(
             status: status,
             onStart: () => open(FilesPage(printerId: printerId)),
+            onOpen: _openPrint,
           ),
         ),
       ],
@@ -129,9 +161,16 @@ class PanelHomePage extends ConsumerWidget {
 
 /// State and job, and Start (U1 home's main card).
 class _JobCard extends StatelessWidget {
-  const _JobCard({required this.status, required this.onStart});
+  const _JobCard({
+    required this.status,
+    required this.onStart,
+    required this.onOpen,
+  });
   final PrinterStatus status;
   final VoidCallback onStart;
+
+  /// Opens the running print.
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +179,7 @@ class _JobCard extends StatelessWidget {
     final state = describeState(status);
     final idle = status.isOnline && !status.hasActiveJob;
     // Only when the printer can start a print: a greyed-out button is hard
-    // to read (§6.0). Pause and stop go here in P-M1.
+    // to read (§6.0). While one runs the card opens the print page.
     final start = idle
         ? FilledButton(
             onPressed: onStart,
@@ -154,7 +193,8 @@ class _JobCard extends StatelessWidget {
             child: const Text('Start'),
           )
         : null;
-    return Card(
+    final card = Card(
+      clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(
         builder: (context, c) {
           // A phone on its side leaves a short card: Start moves up beside
@@ -180,6 +220,8 @@ class _JobCard extends StatelessWidget {
                     ),
                   ),
                   if (short && start != null) start,
+                  if (status.hasActiveJob)
+                    const Icon(Icons.chevron_right, size: 36),
                 ],
               ),
               const SizedBox(height: 12),
@@ -229,5 +271,12 @@ class _JobCard extends StatelessWidget {
         },
       ),
     );
+    return status.hasActiveJob
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onOpen,
+            child: card,
+          )
+        : card;
   }
 }

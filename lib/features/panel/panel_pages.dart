@@ -124,9 +124,10 @@ class _ControlTab extends ConsumerWidget {
                 context,
                 title: 'Printing speed',
                 initial: status.speedFactor!,
-                presets: const [0.5, 0.75, 1.0, 1.25, 1.5],
-                min: 0.1,
-                max: 2.0,
+                // The U1's own steps and highest speed.
+                presets: const [0.8, 1.0, 1.2, 1.5],
+                min: 0.5,
+                max: 1.5,
                 send: (v) =>
                     sendControl(context, ref, printerId, SetSpeedFactor(v)),
               ),

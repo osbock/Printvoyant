@@ -332,9 +332,8 @@ were homed. Screenshots are kept locally, **not committed** (§1).
     tool change and the top cover were never pressed, so not yet known.
     The log also holds the printer's serial number and file names: read it
     locally, never commit it.
-  - The **Start** page (file list), the **Loading/Unloading Mode** pages,
-    each calibration and maintenance page past its list, and every page
-    **during a print**.
+  - The **Start** page (file list), and each calibration and maintenance
+    page past its list.
   - **Camera** and **LAN** icons in the top bar.
   - **Screen dimming** after Screen Timeout.
 
@@ -353,8 +352,34 @@ toolheads (`① 0.4 | 23°C` …), the mounted one marked with a green dot.
 - Top right card: **filament**, four slots each with material (`PLA`) over a
   coloured circle numbered 1–4. Tapping it opens Filament.
 - Main card: a message (idle: "Let's make something wonderful.") and a big
-  blue **Start** button bottom right. During a print this card presumably
-  shows the job (to capture). **No camera** (P5 matches the U1).
+  blue **Start** button bottom right. During a print the U1 shows its
+  Print page instead (below). **No camera** (P5 matches the U1).
+
+**Print** (captured 2026-12-20 during a print; opens by itself when a print
+starts, `< Home` at the top left):
+- Card: the file's picture, a ring with the percentage, file name, layer
+  (`2/21`), `Remaining 0h18m`, and under it the mounted toolhead, bed and
+  chamber temperatures. Messages such as "Bed detecting…" and "Resuming
+  print…" drop over the top.
+- Four buttons: **Skip Objects**, **Controls** (the same three tabs as when
+  idle), **Pause**/**Resume** (orange) and **Stop** (red). Stop was not
+  pressed, so whether it asks first is not known.
+- Pause and resume act at once, with no question: `printer.print.pause` and
+  `printer.print.resume`. Pausing parks the toolhead and lets the nozzle cool
+  to 40°C; resuming reheats it, about 25 s, with both buttons greyed.
+- *Skip Objects*: a map of the objects' outlines, a list with tick boxes and
+  **Skip**. Not in the panel yet.
+- *Printing Speed*: a slider that stops at 80, 100, 120 and 150% (its far
+  left end was not tried).
+- **The U1 offers no flow or Z offset** on these pages.
+- What its Controls send: `printer.control.print_speed {percentage}`,
+  `printer.control.extruder_temp {temp, index, map}`,
+  `printer.control.bed_temp {temp}`, `printer.control.generic_fan {name:
+  cavity_fan, speed: 0–100}` (Assist Cooling Fan).
+- `gcode_move.homing_origin` is not 0 when nothing was adjusted (Z 0.022
+  when idle), so a Z offset control must show its own change, not that value.
+- The panel has this page with **Tune**, **Pause**/**Resume** and **Cancel**
+  (which asks first); home's job card opens it too.
 
 **Controls**: three tabs, **Control | Toolheads | Movement**, with back at the
 left.
@@ -493,9 +518,9 @@ that:
 
 | M | Scope | Done when |
 |---|---|---|
-| P-M0 | **Capture the U1 screen** (§6.1): every page and dialog described in §6, what each control sends on stock and paxx12, screen size. | §6.2 replaced by the real pages; fixtures of the commands in the repo (no screenshots). **Idle pages done 2026-12-19**, and the filament Loading/Unloading pages and commands (§5.1, §6.2). Still open: other commands (extrude/retract, tool change, top cover, what ✕ on Loading/Unloading sends), Start, pages during a print. |
+| P-M0 | **Capture the U1 screen** (§6.1): every page and dialog described in §6, what each control sends on stock and paxx12, screen size. | §6.2 replaced by the real pages; fixtures of the commands in the repo (no screenshots). **Idle pages done 2026-12-19**, and the filament Loading/Unloading pages and commands (§5.1, §6.2). Still open: other commands (extrude/retract, tool change, top cover, what ✕ on Loading/Unloading sends, whether Stop asks first), Start. Pages during a print done 2026-12-20 (§6.2). |
 | P-M1 | `panel` flavor, `ControlCommand` and the new capabilities, Klipper mapping for the U1, the home page and controls page, emergency stop. | Home, jog and heat the U1 from a tablet mounted at it, laid out like the U1 screen. **Built 2026-12-19** (heaters, speed, fans, light, home, jog, motors off, stop and firmware restart; off until turned on in the panel's Settings); tried on the U1 from a phone: readings, homing, jogging, a nozzle target, the light, toolhead 4's fan, motors off, and STOP with the firmware restart work. Toolhead change, extrude and top cover are not in it yet. |
-| P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. **Filament done 2026-12-19**: Filament, Loading Mode and Unloading Mode as on the U1 (tick toolheads, a page that follows the feeder's stages, "pull it out" at the end of an unload) and the filament editor; loaded/empty from the toolhead sensor and feeder state; fits a phone on its side; unload, load and edit tried on the U1 from a phone. **Next**: tune a running print (speed, flow, Z offset, fans, temperatures during a print), then Start and the file list, then calibration where possible. |
+| P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. **Filament done 2026-12-19**: Filament, Loading Mode and Unloading Mode as on the U1 (tick toolheads, a page that follows the feeder's stages, "pull it out" at the end of an unload) and the filament editor; loaded/empty from the toolhead sensor and feeder state; fits a phone on its side; unload, load and edit tried on the U1 from a phone. **Print page and tuning done 2026-12-20**: opens when a print starts, with Tune, Pause/Resume and Cancel; speed, fans and temperatures during a print; tried on the U1 from a phone. No flow or Z offset, as the U1 offers neither there. **Next**: Start and the file list, then Skip Objects, then calibration where possible. |
 | P-M3 | Polish, receive printers from the phone app, keep-screen-on and mounting, Play listing. | Used next to the U1 for a week. |
 | P-M4+ | Other printers on the same pages: other Klipper printers (K2 needs its own capture), then Bambu (§5.2), Prusa with job controls and files only (§5.3). | |
 
