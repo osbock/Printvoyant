@@ -209,6 +209,11 @@ class MoonrakerSession implements PrinterSession {
     if (objects.contains('bed_mesh') && objects.contains('print_task_config')) {
       _caps.add(Capability.levelBed);
     }
+    // The U1's own SHAPER_CALIBRATE, which saves without restarting Klipper.
+    if (objects.contains('gcode_macro SHAPER_CALIBRATE') &&
+        objects.contains('print_task_config')) {
+      _caps.add(Capability.calibrateVibration);
+    }
     if (objects.contains('fan') || objects.any((o) => o.startsWith('fan_generic '))) {
       _caps.add(Capability.fans);
     }
@@ -351,7 +356,8 @@ class MoonrakerSession implements PrinterSession {
     // Probing the whole bed takes about ten minutes.
     if (steps != null) {
       return _runSteps(steps,
-          timeout: Duration(minutes: command is LevelBed ? 20 : 5));
+          timeout: Duration(
+              minutes: command is LevelBed || command is CalibrateVibration ? 20 : 5));
     }
     final script = _state.gcodeFor(command);
     if (script == null) return;

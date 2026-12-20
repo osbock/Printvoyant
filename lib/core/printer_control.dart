@@ -56,6 +56,12 @@ class LevelBed extends ControlCommand {
   const LevelBed();
 }
 
+/// Vibration compensation as the U1's Device Calibration runs it: fans off,
+/// home, then the printer's SHAPER_CALIBRATE, which keeps the result.
+class CalibrateVibration extends ControlCommand {
+  const CalibrateVibration();
+}
+
 /// Stops printing the named objects (PrintObject.name) for the rest of
 /// the print.
 class SkipObjects extends ControlCommand {

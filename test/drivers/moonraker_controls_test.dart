@@ -340,6 +340,27 @@ void main() {
       expect(subscriptionFor(['bed_mesh'])['bed_mesh'], ['progress']);
     });
 
+    test(
+      'vibration compensation: fans off, home if needed, SHAPER_CALIBRATE',
+      () {
+        final homed = _u1()
+          ..merge({
+            'toolhead': {'homed_axes': 'xyz'},
+          });
+        expect(homed.feedSteps(const CalibrateVibration()), [
+          'M107 P2\nM107',
+          'SHAPER_CALIBRATE',
+          'M400',
+        ]);
+        final notHomed = _u1()
+          ..merge({
+            'toolhead': {'homed_axes': ''},
+          });
+        expect(notHomed.feedSteps(const CalibrateVibration())![1], 'G28');
+        expect(homed.gcodeFor(const CalibrateVibration()), isNull);
+      },
+    );
+
     test('speed, light, motors', () {
       expect(_u1().gcodeFor(const SetSpeedFactor(1.5)), 'M220 S150');
       expect(

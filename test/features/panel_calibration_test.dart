@@ -20,6 +20,7 @@ class _Session extends Fake implements PrinterSession {
   Set<Capability> get capabilities => {
     Capability.emergencyStop,
     Capability.levelBed,
+    Capability.calibrateVibration,
   };
 
   @override
@@ -95,7 +96,7 @@ void main() {
     );
     await tester.tap(find.text('Device calibration'));
     await tester.pumpAndSettle();
-    expect(find.text('On the printer\'s screen for now'), findsNWidgets(2));
+    expect(find.text('On the printer\'s screen for now'), findsOneWidget);
     await tester.tap(find.text('Heated bed leveling'));
     await tester.pumpAndSettle();
     expect(find.byType(PanelBedLevelPage), findsOneWidget);
@@ -155,5 +156,33 @@ void main() {
     await tester.tap(find.text('Start'));
     await tester.pump();
     expect(session.sent, isEmpty);
+  });
+
+  testWidgets('vibration: no plate question, a clock while it runs', (
+    tester,
+  ) async {
+    final session = _Session();
+    await _pump(
+      tester,
+      session,
+      page: const PanelVibrationPage(printerId: 'u1'),
+    );
+    expect(find.text('The plate is clear'), findsNothing);
+    expect(tester.getRect(find.text('Start')).bottom, lessThan(360));
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(session.sent.single, isA<CalibrateVibration>());
+    expect(find.text('Measuring vibration… 0:00'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.textContaining('Measuring vibration… 0:0'), findsOneWidget);
+    // No way back while it runs; STOP stays.
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.text('STOP'), findsOneWidget);
+    session.running.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Vibration compensation done'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelVibrationPage), findsNothing);
   });
 }

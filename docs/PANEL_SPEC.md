@@ -138,6 +138,11 @@ type:
 | `restart` | Klipper and firmware restart |
 
 Light, pause, resume, cancel and start print already exist.
+Added since, as built: `clearJob` (Completed), `skipObjects`,
+`printOptions` (start with the U1's options), `filamentLoadUnload`,
+`filamentEdit`, `levelBed`, `calibrateVibration`. Not built yet:
+`zOffset`, `extrude`, `toolChange`, `macros`, `console`, `flowFactor`.
+§5.1.1 says when the Klipper driver offers each.
 
 ### 4.2 Commands
 Rather than one enum value per control, the session gets one entry point
@@ -150,6 +155,10 @@ sealed class ControlCommand
   BabystepZ(mm)  Extrude(mm, feed?)  LoadFilament(slot)  UnloadFilament(slot)
   SelectTool(i)  MotorsOff  RunMacro(name, params)  SendGcode(line)
   EmergencyStop  FirmwareRestart
+  As built (2026-12-20) also: SetLight(on)  ClearJob  SkipObjects(names)
+  SetFilament(tool, type, subtype, vendor, color)  LevelBed
+  CalibrateVibration; not built: BabystepZ, Extrude, SelectTool,
+  RunMacro, SendGcode, SetFlowFactor. Their Klipper mapping is §5.1.1.
 
 PrinterSession.control(ControlCommand) → Future<void>, throws a
 ControlRejected(reason) the UI shows as is
@@ -238,6 +247,113 @@ Moonraker client.
 - **Creality K2**: CFS filament probably in `box` (SPEC.md §4.1.2), and
   load/unload possibly through Creality macros or a separate service
   **(verify)**. Old Moonraker (API 1.0.5): check that everything above exists.
+
+### 5.1.1 What the panel sends on Klipper, command by command
+The reference for building the panel on another platform: everything the
+panel's Klipper/Moonraker driver sends, as built and tried on the U1
+(`moonraker_mapper.dart`, `moonraker_driver.dart`). Everything goes over
+Moonraker's WebSocket JSON-RPC (`/websocket`); `printer.gcode.script
+{script}` answers only once the G-code has run, or with an error whose
+message (less a leading `!! `) is shown as is. Where a U1 sequence is
+copied, §5.1 and §6.2 say what the U1's screen sent.
+
+**Status.** Subscribe with `printer.objects.subscribe` to these objects
+when `printer.objects.list` has them, with these fields (all fields where
+none are named): `webhooks`, `print_stats`, `display_status`,
+`virtual_sdcard` (`progress`, `is_active`, `file_path`), `toolhead`
+(`extruder`, `homed_axes`; plus `position`, `axis_minimum`,
+`axis_maximum` only while the Movement page is open), `heater_bed`,
+`extruder`…`extruderN`, `heater_generic *`, `temperature_sensor *`,
+`gcode_move` (`speed_factor`), `fan` (`speed`), `fan_generic *` (`speed`),
+`led *` (`color_data`), `pause_resume`, `machine_state_manager`,
+`print_task_config` (`filament_exist`, `filament_type`,
+`filament_sub_type`, `filament_color_rgba`, `filament_vendor`,
+`extruder_map_table`), `filament_motion_sensor *` (`filament_detected`),
+`filament_feed *`, `purifier` (`power_detected`, `mode`), `exclude_object`
+(`objects`, `excluded_objects`, `current_object`), `bed_mesh`
+(`progress`). Heater limits come once from `configfile.settings`
+(`max_temp`).
+
+**Capabilities**, decided from `printer.objects.list` on connect:
+
+| Capability | Offered when |
+|---|---|
+| home, jog, setTemps, speedFactor, motorsOff, clearJob, emergencyStop, restart | always on Klipper |
+| fans | `fan` or any `fan_generic *` |
+| skipObjects | `exclude_object` |
+| filamentLoadUnload | `gcode_macro AUTO_FEEDING_BATCH` |
+| filamentEdit, printOptions | `print_task_config` |
+| levelBed | `bed_mesh` and `print_task_config` (the U1's plate check and nozzle clean) |
+| calibrateVibration | `gcode_macro SHAPER_CALIBRATE` and `print_task_config` (the U1's macro saves without a restart) |
+
+No control is offered until "Allow controls" is on in the panel's Settings
+and the printer is connected. Home, jog, motors off, filament load, unload
+and edit, and both calibrations are also refused while a job is printing
+or paused ("Not while printing") and while the printer reports itself busy.
+Heaters, fans, speed, light, skip and the job buttons work during a print.
+
+**One G-code script each** (`printer.gcode.script`; a slow answer is not a
+failure: wait 120 s for Home, 30 s for the rest, then treat it as queued):
+
+| Command | Sent | Checked first |
+|---|---|---|
+| Home (all, or some of X/Y/Z) | `G28` or `G28 X Y` | |
+| Jog axis by mm | `SAVE_GCODE_STATE NAME=printvoyant_jog`, `G91`, `G1 X<mm> F6000` (Z: `F600`), `RESTORE_GCODE_STATE NAME=printvoyant_jog`, one script, lines joined by `\n` | axis homed, else "Home X first"; the move is cut short at `axis_minimum`/`axis_maximum`, and refused when already there ("X is at its limit") |
+| Set heater target | `SET_HEATER_TEMPERATURE HEATER=<name> TARGET=<°C>`; name is `extruder`…`extruderN`, `heater_bed`, or the `heater_generic` whose name has chamber or cavity (without the prefix) | 0 to `max_temp` |
+| Part fan of toolhead 1 | `M106 S<0–255>` | |
+| Other fans | `SET_FAN_SPEED FAN=<fan_generic name> SPEED=<0–1>` | the fan exists |
+| Top cover fans (U1, when `purifier.power_detected`) | not G-code: `printer.control.purifier {fan: exhaust\|inner, speed: 0–100}` for `exhaust_fan`/`circulation_fan` | |
+| Speed factor | `M220 S<percent>` | above 0 |
+| Light | `SET_LED LED=<name> RED=v GREEN=v BLUE=v WHITE=v`, v 1 or 0; the `led` whose name has cavity, chamber, light or case, else the only `led` | |
+| Motors off | `M84` | |
+| Clear a finished or cancelled job (Completed) | `SDCARD_RESET_FILE` | |
+| Skip objects | `EXCLUDE_OBJECT NAME=<name>` per object, one script; names exactly as `exclude_object.objects` lists them, unquoted | each name is in the list and has no spaces |
+| Filament settings (U1) | `SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=<0–3> VENDOR=<v> FILAMENT_TYPE=<t> FILAMENT_SUBTYPE='<s>'` then, in the same script, `SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=<n> FILAMENT_COLOR_RGBA=<RRGGBBFF>`; vendor, type and subtype keep only letters, digits, space and `+._-` | toolhead exists |
+
+**JSON-RPC calls, not G-code**: emergency stop `printer.emergency_stop`;
+firmware restart `printer.firmware_restart`; pause, resume, cancel
+`printer.print.pause` / `.resume` / `.cancel`; start without options
+`printer.print.start {filename}`; start with the U1's options
+`server.files.start_local_print {type: "gcode", path, print_plate: 0,
+options: {map_table: [[i, tool]] for i 0–31 (unmapped: i for i below the
+toolhead count, else 0), bed_level: 0|1, time_lapse_camera: 0|1,
+flow_calibrate: 0, flow_calibrate_extruders: [], end_unload_filament: [0]
+× toolheads}}` (WebSocket only; over HTTP Moonraker answers "Method not
+found for transport HTTP").
+
+**Step lists.** Each step is its own `printer.gcode.script`, sent once
+the one before has answered. The **last step is a clean-up that is also
+sent if a step fails** (then the failure is shown). If a step outlasts its
+wait (5 min for filament, 20 min for calibrations), nothing more is sent,
+since the clean-up would cut it short, and the panel says "Still going on
+the printer: check its screen".
+
+- *Load filament, toolhead n (0–3)*: `AUTO_FEEDING_BATCH ACTION=START`;
+  `AUTO_FEEDING_BATCH ACTION=DOING EXTRUDER=n LOAD=1`;
+  clean-up `AUTO_FEEDING_BATCH ACTION=STOP`.
+- *Unload filament*: `AUTO_FEEDING_BATCH ACTION=START`;
+  `AUTO_FEEDING_BATCH ACTION=DOING STAGE=prepare EXTRUDER=n UNLOAD=1`;
+  `AUTO_FEEDING_BATCH ACTION=DOING STAGE=doing EXTRUDER=n UNLOAD=1`;
+  clean-up `AUTO_FEEDING_BATCH ACTION=STOP`.
+- *Heated bed leveling*: `M140 S55`; `G28` unless `homed_axes` has x, y
+  and z; `T0 A0`; `DETECT_BED_PLATE PRESENCE=1`; one script of these lines:
+  `G90`, `G0 Z10 F10000`, `ROUGHLY_CLEAN_NOZZLE_WITH_DISCARD`,
+  `G0 Z5 F10000`, `FINELY_CLEAN_NOZZLE_STAGE_1`, `G0 Z5 F10000`,
+  `ROUGHLY_CLEAN_NOZZLE`, `G0 Z5 F10000`, `FINELY_CLEAN_NOZZLE_STAGE_2`,
+  `M83`, `M109 S130`, `M190 S55`, `M106 S0`, `G90`, `G0 Z5 F10000`,
+  `MOVE_TO_DISCARD_FILAMENT_POSITION`, `INNER_CUTOFF_BASE_DISCARD`,
+  `INNER_ROUGHLY_CLEAN_NOZZLE_BASE_DISCARD` (twice),
+  `MOVE_TO_XY_IDLE_POSITION_EXTRUDER`; `BED_MESH_CALIBRATE`; clean-up
+  `M140 S0` and `SET_HEATER_TEMPERATURE HEATER=extruder TARGET=0`.
+  Differences from the U1's screen: the bed goes on with `M140 S55`, not
+  `printer.control.bed_temp {temp: 55}`, and the heaters go off at once
+  (and after a failure) rather than when OK is pressed. Progress:
+  `bed_mesh.progress.probe_state`; a run counts as this run's only once it
+  shows preheating, prescanning or probing, since the last run's
+  `completed` stays until then.
+- *Vibration compensation*: `M107 P2` and `M107` (one script); `G28`
+  unless homed; `SHAPER_CALIBRATE`; clean-up `M400`. No progress is
+  reported besides G-code responses, so the panel shows elapsed time.
 
 ### 5.2 Bambu Lab, LAN (A1 mini, P1, X1, H2D)
 Most of the panel. Developer Mode is already required (R11, R18).
@@ -500,10 +616,26 @@ Within those:
   "Calibration completed" and **OK**, which turns the bed and nozzle 1
   heaters off (`printer.control.bed_temp {temp: 0}`,
   `printer.control.extruder_temp {temp: 0, index: 0, map: 0}`). No
-  SAVE_CONFIG. The other two were not run.
+  SAVE_CONFIG.
   The panel runs the same steps (heaters off by G-code, also after a
   failure), asks that the plate is clear first, and follows
-  `bed_mesh.progress`. The other two show "On the printer's screen for now".
+  `bed_mesh.progress`.
+  *Vibration Compensation* (captured 2026-12-20, run once from the U1's
+  screen): "Vibration Compensation is going to start. This will take about
+  5 minutes." and **Start**, which sends `M107 P2`, `M107`, `G28` if not
+  homed (about 45 s), then `SHAPER_CALIBRATE` (the U1's macro:
+  `SHAPER_CALIBRATE_BASE` and `SAVE_CONFIG RESTART=0`), about 4 minutes.
+  Progress shows only as G-code responses ("Calculating the best input
+  shaper parameters for x axis", "Recommended shaper_type_x = mzv,
+  shaper_freq_x = 53.8 Hz"). The result goes to the config root's
+  `snapmaker/input_shaper.json` (`axis_x`/`axis_y`: `type`, `freq`,
+  `damping_ratio`); printer.cfg's `[input_shaper]` is left as it was. Then
+  "Calibration completed" and **OK**, which sends nothing. That run gave
+  X mzv 53.8 Hz (was 54.0) and Y mzv 47.2 Hz (was 47.5), kept.
+  The panel sends the same, shows elapsed time while it runs, and says
+  when it is done; it doesn't show the new values yet.
+  *Multi-toolhead Offset Calibration* was not run; the panel shows "On the
+  printer's screen for now".
 - *Maintenance*: Toolhead Info, Usage Statistics, Filament Feeder ("Use
   only under the guidance of technical support"), Manual Leveling,
   Advanced Mode, Root Access, Toolhead Attach/Detach Coordinate Adjustment,
@@ -576,7 +708,7 @@ that:
 |---|---|---|
 | P-M0 | **Capture the U1 screen** (§6.1): every page and dialog described in §6, what each control sends on stock and paxx12, screen size. | §6.2 replaced by the real pages; fixtures of the commands in the repo (no screenshots). **Idle pages done 2026-12-19**, and the filament Loading/Unloading pages and commands (§5.1, §6.2). Still open: other commands (extrude/retract, tool change, what ✕ on Loading/Unloading sends, whether Stop asks first, what flow calibration adds to a start). Start done 2026-12-20. Pages during a print done 2026-12-20 (§6.2). |
 | P-M1 | `panel` flavor, `ControlCommand` and the new capabilities, Klipper mapping for the U1, the home page and controls page, emergency stop. | Home, jog and heat the U1 from a tablet mounted at it, laid out like the U1 screen. **Built 2026-12-19** (heaters, speed, fans, light, home, jog, motors off, stop and firmware restart; off until turned on in the panel's Settings); tried on the U1 from a phone: readings, homing, jogging, a nozzle target, the light, toolhead 4's fan, motors off, and STOP with the firmware restart work. Toolhead change, extrude and top cover are not in it yet. |
-| P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. **Filament done 2026-12-19**: Filament, Loading Mode and Unloading Mode as on the U1 (tick toolheads, a page that follows the feeder's stages, "pull it out" at the end of an unload) and the filament editor; loaded/empty from the toolhead sensor and feeder state; fits a phone on its side; unload, load and edit tried on the U1 from a phone. **Print page and tuning done 2026-12-20**: opens when a print starts, with Tune, Pause/Resume and Cancel; speed, fans and temperatures during a print; tried on the U1 from a phone. No flow or Z offset, as the U1 offers neither there. **Start done 2026-12-20**: the files as a grid of pictures, Filament Setup with a toolhead per filament, Print Preferences (bed leveling, time-lapse) and Print, sent as the U1's screen sends it; delete from a file's page. Completed and Reprint on a finished print (2026-12-20). **Skip Objects done 2026-12-20**: a numbered map and list, tried on the U1 from a phone. **Calibration started 2026-12-20**: Heated bed leveling as the U1 runs it, under Settings → Device calibration. **Next**: run it from a phone; multi-toolhead offset and vibration compensation once what they send is captured. |
+| P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. **Filament done 2026-12-19**: Filament, Loading Mode and Unloading Mode as on the U1 (tick toolheads, a page that follows the feeder's stages, "pull it out" at the end of an unload) and the filament editor; loaded/empty from the toolhead sensor and feeder state; fits a phone on its side; unload, load and edit tried on the U1 from a phone. **Print page and tuning done 2026-12-20**: opens when a print starts, with Tune, Pause/Resume and Cancel; speed, fans and temperatures during a print; tried on the U1 from a phone. No flow or Z offset, as the U1 offers neither there. **Start done 2026-12-20**: the files as a grid of pictures, Filament Setup with a toolhead per filament, Print Preferences (bed leveling, time-lapse) and Print, sent as the U1's screen sends it; delete from a file's page. Completed and Reprint on a finished print (2026-12-20). **Skip Objects done 2026-12-20**: a numbered map and list, tried on the U1 from a phone. **Calibration started 2026-12-20**: Heated bed leveling and vibration compensation as the U1 runs them, under Settings → Device calibration. **Next**: run both from a phone; multi-toolhead offset once what it sends is captured. |
 | P-M3 | Polish, receive printers from the phone app, keep-screen-on and mounting, Play listing. | Used next to the U1 for a week. |
 | P-M4+ | Other printers on the same pages: other Klipper printers (K2 needs its own capture), then Bambu (§5.2), Prusa with job controls and files only (§5.3). | |
 

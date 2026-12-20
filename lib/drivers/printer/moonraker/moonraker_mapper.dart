@@ -356,7 +356,7 @@ class MoonrakerState {
         return 'SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=$tool VENDOR=${clean(vendor)} '
             "FILAMENT_TYPE=${clean(type)} FILAMENT_SUBTYPE='${clean(subtype)}'\n"
             'SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=$tool FILAMENT_COLOR_RGBA=$rgba';
-      case EmergencyStop() || FirmwareRestart() || LoadFilament() || UnloadFilament() || LevelBed():
+      case EmergencyStop() || FirmwareRestart() || LoadFilament() || UnloadFilament() || LevelBed() || CalibrateVibration():
         return null;
     }
   }
@@ -380,6 +380,17 @@ class MoonrakerState {
           'AUTO_FEEDING_BATCH ACTION=DOING STAGE=prepare EXTRUDER=$tool UNLOAD=1',
           'AUTO_FEEDING_BATCH ACTION=DOING STAGE=doing EXTRUDER=$tool UNLOAD=1',
           'AUTO_FEEDING_BATCH ACTION=STOP',
+        ];
+      case CalibrateVibration():
+        final homed = obj('toolhead')['homed_axes'] as String? ?? '';
+        // As the U1's screen sends them (PANEL_SPEC §6.2). The U1's
+        // SHAPER_CALIBRATE macro saves without a restart.
+        return [
+          'M107 P2\nM107',
+          if (!(homed.contains('x') && homed.contains('y') && homed.contains('z'))) 'G28',
+          'SHAPER_CALIBRATE',
+          // Nothing to undo afterwards; waits for the moves to finish.
+          'M400',
         ];
       case LevelBed():
         final homed = obj('toolhead')['homed_axes'] as String? ?? '';

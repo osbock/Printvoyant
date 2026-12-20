@@ -59,6 +59,9 @@ enum Capability {
   /// Heated bed leveling (LevelBed), Snapmaker U1.
   levelBed,
 
+  /// Vibration compensation (CalibrateVibration), Snapmaker U1.
+  calibrateVibration,
+
   /// Stop at once.
   emergencyStop,
 
