@@ -205,6 +205,10 @@ class MoonrakerSession implements PrinterSession {
       Capability.restart,
     });
     if (objects.contains('exclude_object')) _caps.add(Capability.skipObjects);
+    // Snapmaker U1's plate check and nozzle cleaning.
+    if (objects.contains('bed_mesh') && objects.contains('print_task_config')) {
+      _caps.add(Capability.levelBed);
+    }
     if (objects.contains('fan') || objects.any((o) => o.startsWith('fan_generic '))) {
       _caps.add(Capability.fans);
     }
@@ -344,7 +348,11 @@ class MoonrakerSession implements PrinterSession {
       return;
     }
     final steps = _state.feedSteps(command);
-    if (steps != null) return _runSteps(steps);
+    // Probing the whole bed takes about ten minutes.
+    if (steps != null) {
+      return _runSteps(steps,
+          timeout: Duration(minutes: command is LevelBed ? 20 : 5));
+    }
     final script = _state.gcodeFor(command);
     if (script == null) return;
     try {
@@ -365,12 +373,13 @@ class MoonrakerSession implements PrinterSession {
   /// Runs [steps] one after the other; the last one (STOP) also after a
   /// failure. A step that outlasts its wait is still running on the
   /// printer, so nothing more is sent: STOP would cut it short.
-  Future<void> _runSteps(List<String> steps) async {
+  Future<void> _runSteps(List<String> steps,
+      {Duration timeout = const Duration(minutes: 5)}) async {
     try {
       for (final step in steps.take(steps.length - 1)) {
         // Heating and feeding take a minute or two.
         await _call('printer.gcode.script', {'script': step},
-            timeout: const Duration(minutes: 5));
+            timeout: timeout);
       }
     } on TimeoutException {
       throw const ControlRejected('Still going on the printer: check its screen');

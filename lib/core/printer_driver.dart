@@ -56,6 +56,9 @@ enum Capability {
   /// Skip objects of the running print (SkipObjects).
   skipObjects,
 
+  /// Heated bed leveling (LevelBed), Snapmaker U1.
+  levelBed,
+
   /// Stop at once.
   emergencyStop,
 

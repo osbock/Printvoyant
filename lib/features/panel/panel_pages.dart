@@ -14,6 +14,7 @@ import '../../core/printer_status.dart';
 import '../../state/providers.dart';
 import '../printer_edit/printer_edit_page.dart';
 import 'panel_app.dart';
+import 'panel_calibration_page.dart';
 import 'panel_controls.dart';
 import 'panel_widgets.dart';
 
@@ -642,6 +643,17 @@ class PanelSettingsPage extends ConsumerWidget {
                                 settings: {...config.settings, 'controls': on},
                               ),
                             ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.straighten, size: 30),
+                  title: const Text('Device calibration'),
+                  trailing: const Icon(Icons.chevron_right, size: 32),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          PanelCalibrationPage(printerId: printerId),
+                    ),
+                  ),
                 ),
                 ListTile(
                   leading: const Icon(Icons.swap_horiz, size: 30),

@@ -50,6 +50,12 @@ class SetLight extends ControlCommand {
   final bool on;
 }
 
+/// Heated bed leveling as the U1's Device Calibration runs it: heat the
+/// bed, home, check the plate, clean the nozzle, probe the bed, heaters off.
+class LevelBed extends ControlCommand {
+  const LevelBed();
+}
+
 /// Stops printing the named objects (PrintObject.name) for the rest of
 /// the print.
 class SkipObjects extends ControlCommand {

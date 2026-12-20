@@ -61,6 +61,26 @@ class FanReading {
   final String? toolTempId;
 }
 
+/// How far a bed leveling has got, as the printer reports it (the U1's
+/// bed_mesh.progress).
+class BedLevelProgress {
+  const BedLevelProgress({
+    required this.stage,
+    this.point,
+    this.points,
+    this.preheatLeft,
+  });
+
+  /// preheating, prescanning, probing or completed.
+  final String stage;
+  final int? point;
+  final int? points;
+  final Duration? preheatLeft;
+
+  bool get running =>
+      const {'preheating', 'prescanning', 'probing'}.contains(stage);
+}
+
 /// One object of the print, as the slicer labelled it, for skipping it
 /// (Klipper's exclude_object).
 class PrintObject {
@@ -232,6 +252,7 @@ class PrinterStatus {
     this.axisMax,
     this.topCover,
     this.objects = const [],
+    this.bedLevel,
   });
 
   const PrinterStatus.connecting()
@@ -269,6 +290,9 @@ class PrinterStatus {
   /// file has none or the printer doesn't say.
   final List<PrintObject> objects;
 
+  /// The last bed leveling, where the printer says.
+  final BedLevelProgress? bedLevel;
+
   bool get isOnline => connection == PrinterConnection.online;
   bool get hasActiveJob =>
       state == PrintState.preparing ||
@@ -293,5 +317,6 @@ class PrinterStatus {
         axisMax: axisMax,
         topCover: topCover,
         objects: objects,
+        bedLevel: bedLevel,
       );
 }

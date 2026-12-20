@@ -297,6 +297,49 @@ void main() {
       expect(_u1().toStatus(apiBase: _api).objects, isEmpty);
     });
 
+    test('bed leveling: as the U1 screen runs it, progress from bed_mesh', () {
+      final homed = _u1()
+        ..merge({
+          'toolhead': {'homed_axes': 'xyz'},
+        });
+      final steps = homed.feedSteps(const LevelBed())!;
+      expect(steps.first, 'M140 S55');
+      expect(steps, isNot(contains('G28')));
+      expect(steps.sublist(1, 3), ['T0 A0', 'DETECT_BED_PLATE PRESENCE=1']);
+      expect(steps[3], contains('FINELY_CLEAN_NOZZLE_STAGE_2'));
+      expect(steps[3], contains('M109 S130'));
+      expect(steps[4], 'BED_MESH_CALIBRATE');
+      expect(steps.last, contains('M140 S0'));
+      expect(steps.last, contains('HEATER=extruder TARGET=0'));
+      expect(homed.gcodeFor(const LevelBed()), isNull);
+
+      final notHomed = _u1()
+        ..merge({
+          'toolhead': {'homed_axes': 'y'},
+        });
+      expect(notHomed.feedSteps(const LevelBed())![1], 'G28');
+
+      final s = _u1()
+        ..merge({
+          'bed_mesh': {
+            'progress': {
+              'current_point': 57,
+              'total_points': 169,
+              'probe_state': 'probing',
+              'preheat_total_duration': 60,
+              'preheat_remaining_time': 0,
+            },
+          },
+        });
+      final p = s.toStatus(apiBase: _api).bedLevel!;
+      expect(
+        (p.stage, p.point, p.points, p.running),
+        ('probing', 57, 169, true),
+      );
+      expect(_u1().toStatus(apiBase: _api).bedLevel, isNull);
+      expect(subscriptionFor(['bed_mesh'])['bed_mesh'], ['progress']);
+    });
+
     test('speed, light, motors', () {
       expect(_u1().gcodeFor(const SetSpeedFactor(1.5)), 'M220 S150');
       expect(

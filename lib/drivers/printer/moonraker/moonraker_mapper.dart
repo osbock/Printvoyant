@@ -27,6 +27,7 @@ bool wantedObject(String name) {
     // Snapmaker U1: the top cover's fans.
     'purifier',
     'exclude_object',
+    'bed_mesh',
   };
   if (exact.contains(name)) return true;
   if (RegExp(r'^extruder\d*$').hasMatch(name)) return true;
@@ -54,6 +55,7 @@ Map<String, List<String>?> subscriptionFor(Iterable<String> available, {bool mot
           'fan' => ['speed'],
           'purifier' => ['power_detected', 'mode'],
           'exclude_object' => ['objects', 'excluded_objects', 'current_object'],
+          'bed_mesh' => ['progress'],
           _ when o.startsWith('fan_generic ') => ['speed'],
           _ when o.startsWith('led ') => ['color_data'],
           _ when o.startsWith('filament_motion_sensor ') => ['filament_detected'],
@@ -135,6 +137,7 @@ class MoonrakerState {
       fans: fans,
       topCover: _topCover(fans),
       objects: _objects(state),
+      bedLevel: _bedLevel(),
       speedFactor: _num(obj('gcode_move')['speed_factor']),
       homedAxes: obj('toolhead')['homed_axes'] as String?,
       position: _xyz(obj('toolhead')['position']),
@@ -158,6 +161,18 @@ class MoonrakerState {
     final data = obj('led $name')['color_data'];
     if (data is! List) return null;
     return data.any((px) => px is List && px.any((c) => c is num && c > 0));
+  }
+
+  BedLevelProgress? _bedLevel() {
+    final p = obj('bed_mesh')['progress'];
+    if (p is! Map || p['probe_state'] is! String) return null;
+    final left = _num(p['preheat_remaining_time']);
+    return BedLevelProgress(
+      stage: p['probe_state'] as String,
+      point: _int(p['current_point']),
+      points: _int(p['total_points']),
+      preheatLeft: left == null ? null : Duration(seconds: left.round()),
+    );
   }
 
   /// The running print's objects (exclude_object), none when idle.
@@ -341,7 +356,7 @@ class MoonrakerState {
         return 'SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=$tool VENDOR=${clean(vendor)} '
             "FILAMENT_TYPE=${clean(type)} FILAMENT_SUBTYPE='${clean(subtype)}'\n"
             'SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=$tool FILAMENT_COLOR_RGBA=$rgba';
-      case EmergencyStop() || FirmwareRestart() || LoadFilament() || UnloadFilament():
+      case EmergencyStop() || FirmwareRestart() || LoadFilament() || UnloadFilament() || LevelBed():
         return null;
     }
   }
@@ -365,6 +380,40 @@ class MoonrakerState {
           'AUTO_FEEDING_BATCH ACTION=DOING STAGE=prepare EXTRUDER=$tool UNLOAD=1',
           'AUTO_FEEDING_BATCH ACTION=DOING STAGE=doing EXTRUDER=$tool UNLOAD=1',
           'AUTO_FEEDING_BATCH ACTION=STOP',
+        ];
+      case LevelBed():
+        final homed = obj('toolhead')['homed_axes'] as String? ?? '';
+        // As the U1's screen sends them (PANEL_SPEC §6.2).
+        return [
+          'M140 S55',
+          if (!(homed.contains('x') && homed.contains('y') && homed.contains('z'))) 'G28',
+          'T0 A0',
+          'DETECT_BED_PLATE PRESENCE=1',
+          [
+            'G90',
+            'G0 Z10 F10000',
+            'ROUGHLY_CLEAN_NOZZLE_WITH_DISCARD',
+            'G0 Z5 F10000',
+            'FINELY_CLEAN_NOZZLE_STAGE_1',
+            'G0 Z5 F10000',
+            'ROUGHLY_CLEAN_NOZZLE',
+            'G0 Z5 F10000',
+            'FINELY_CLEAN_NOZZLE_STAGE_2',
+            'M83',
+            'M109 S130',
+            'M190 S55',
+            'M106 S0',
+            'G90',
+            'G0 Z5 F10000',
+            'MOVE_TO_DISCARD_FILAMENT_POSITION',
+            'INNER_CUTOFF_BASE_DISCARD',
+            'INNER_ROUGHLY_CLEAN_NOZZLE_BASE_DISCARD',
+            'INNER_ROUGHLY_CLEAN_NOZZLE_BASE_DISCARD',
+            'MOVE_TO_XY_IDLE_POSITION_EXTRUDER',
+          ].join('\n'),
+          'BED_MESH_CALIBRATE',
+          // Heaters off, also after a failure.
+          'M140 S0\nSET_HEATER_TEMPERATURE HEATER=extruder TARGET=0',
         ];
       default:
         return null;
