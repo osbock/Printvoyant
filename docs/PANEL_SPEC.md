@@ -376,6 +376,10 @@ starts, `< Home` at the top left):
   `printer.control.extruder_temp {temp, index, map}`,
   `printer.control.bed_temp {temp}`, `printer.control.generic_fan {name:
   cavity_fan, speed: 0–100}` (Assist Cooling Fan).
+- *Top Cover* (2026-12-20): `ON` and the mode on the card. Its sliders step
+  by 20% and send `printer.control.purifier {fan: exhaust|inner, speed:
+  0–100}`; state is in `purifier` (`power_detected`, `mode` 0 Idle, 1
+  External Circulation) and `fan_generic exhaust_fan|circulation_fan`.
 - `gcode_move.homing_origin` is not 0 when nothing was adjusted (Z 0.022
   when idle), so a Z offset control must show its own change, not that value.
 - The panel has this page with **Tune**, **Pause**/**Resume** and **Cancel**

@@ -61,6 +61,23 @@ class FanReading {
   final String? toolTempId;
 }
 
+/// A top cover with its own two fans (the Snapmaker U1's accessory).
+class TopCover {
+  const TopCover({
+    required this.exhaust,
+    required this.recirculation,
+    this.mode,
+  });
+  final FanReading exhaust;
+  final FanReading recirculation;
+
+  /// What the printer's screen calls its mode ("External circulation"), if
+  /// known.
+  final String? mode;
+
+  bool get on => exhaust.speed > 0 || recirculation.speed > 0;
+}
+
 class FilamentInfo {
   const FilamentInfo({this.type, this.colorArgb, this.name, this.vendor});
   final String? type;
@@ -170,6 +187,7 @@ class PrinterStatus {
     this.position,
     this.axisMin,
     this.axisMax,
+    this.topCover,
   });
 
   const PrinterStatus.connecting()
@@ -200,6 +218,9 @@ class PrinterStatus {
   final List<double>? axisMin;
   final List<double>? axisMax;
 
+  /// Null when there is none, or the printer doesn't say.
+  final TopCover? topCover;
+
   bool get isOnline => connection == PrinterConnection.online;
   bool get hasActiveJob =>
       state == PrintState.preparing ||
@@ -222,5 +243,6 @@ class PrinterStatus {
         position: position,
         axisMin: axisMin,
         axisMax: axisMax,
+        topCover: topCover,
       );
 }

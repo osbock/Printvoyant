@@ -96,8 +96,11 @@ class _ControlTab extends ConsumerWidget {
     final speedOff = controlBlocked(ref, printerId, Capability.speedFactor);
     final fansOff = controlBlocked(ref, printerId, Capability.fans);
     final lightOff = controlBlocked(ref, printerId, Capability.light);
+    final cover = status.topCover;
     final otherFans = status.fans
         .where((f) => f.settable && f.toolTempId == null)
+        .where((f) => f.id != cover?.exhaust.id)
+        .where((f) => f.id != cover?.recirculation.id)
         .toList();
     final cards = [
       ValueCard(
@@ -170,7 +173,17 @@ class _ControlTab extends ConsumerWidget {
           value: f.speed == 0 ? 'OFF' : _percent(f.speed),
           onTap: fansOff != null ? null : () => _fanDialog(context, ref, f),
         ),
-      const ValueCard(icon: Icons.roofing, label: 'Top cover', value: '—'),
+      if (cover != null)
+        ValueCard(
+          icon: Icons.roofing,
+          label: ['Top cover', ?cover.mode].join(', '),
+          value: cover.on ? 'ON' : 'OFF',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => PanelTopCoverPage(printerId: printerId),
+            ),
+          ),
+        ),
     ];
     return ListView(
       padding: const EdgeInsets.all(12),
@@ -207,6 +220,118 @@ class _ControlTab extends ConsumerWidget {
     zeroIsOff: true,
     send: (v) => sendControl(context, ref, printerId, SetFan(fan.id, v)),
   );
+}
+
+/// The top cover's two fans in the U1's 20% steps. A step lights up once
+/// the printer reports it.
+class PanelTopCoverPage extends ConsumerWidget {
+  const PanelTopCoverPage({super.key, required this.printerId});
+  final String printerId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final cover = _status(ref, printerId).topCover;
+    final off = controlBlocked(ref, printerId, Capability.fans);
+    Widget row(String name, FanReading fan) => Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$name  ${fan.speed == 0 ? 'Off' : _percent(fan.speed)}',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final p in const [0, 20, 40, 60, 80, 100]) ...[
+                if (p > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: SizedBox(
+                    height: 64,
+                    child: _StepButton(
+                      text: p == 0 ? 'Off' : '$p%',
+                      selected: (fan.speed * 100).round() == p,
+                      onPressed: off != null
+                          ? null
+                          : () => sendControl(
+                              context,
+                              ref,
+                              printerId,
+                              SetFan(fan.id, p / 100),
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Top cover'),
+        actions: [EmergencyStopButton(printerId: printerId)],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        children: [
+          _BlockedNote(off),
+          if (cover == null)
+            const NotYetNote('The printer reports no top cover.')
+          else ...[
+            if (cover.mode case final mode?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text('Mode: $mode', style: theme.textTheme.titleLarge),
+              ),
+            row('Exhaust fan', cover.exhaust),
+            row('Recirculation fan', cover.recirculation),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StepButton extends StatelessWidget {
+  const _StepButton({
+    required this.text,
+    required this.selected,
+    required this.onPressed,
+  });
+  final String text;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    const padding = EdgeInsets.symmetric(horizontal: 4);
+    final child = FittedBox(
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+      ),
+    );
+    return Semantics(
+      selected: selected,
+      child: selected
+          ? FilledButton(
+              style: FilledButton.styleFrom(padding: padding),
+              onPressed: onPressed,
+              child: child,
+            )
+          : OutlinedButton(
+              style: OutlinedButton.styleFrom(padding: padding),
+              onPressed: onPressed,
+              child: child,
+            ),
+    );
+  }
 }
 
 class _ToolheadsTab extends ConsumerStatefulWidget {

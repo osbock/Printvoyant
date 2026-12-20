@@ -24,6 +24,8 @@ bool wantedObject(String name) {
     'machine_state_manager',
     'gcode_move',
     'fan',
+    // Snapmaker U1: the top cover's fans.
+    'purifier',
   };
   if (exact.contains(name)) return true;
   if (RegExp(r'^extruder\d*$').hasMatch(name)) return true;
@@ -49,6 +51,7 @@ Map<String, List<String>?> subscriptionFor(Iterable<String> available, {bool mot
             ],
           'gcode_move' => ['speed_factor'],
           'fan' => ['speed'],
+          'purifier' => ['power_detected', 'mode'],
           _ when o.startsWith('fan_generic ') => ['speed'],
           _ when o.startsWith('led ') => ['color_data'],
           _ when o.startsWith('filament_motion_sensor ') => ['filament_detected'],
@@ -116,6 +119,7 @@ class MoonrakerState {
     final temps = _temps();
     final tools = _tools();
     final (state, message) = _state();
+    final fans = _fans();
     return PrinterStatus(
       connection: connection,
       state: state,
@@ -125,7 +129,8 @@ class MoonrakerState {
       message: message,
       updatedAt: now ?? DateTime.now(),
       lightOn: _lightOn(),
-      fans: _fans(),
+      fans: fans,
+      topCover: _topCover(fans),
       speedFactor: _num(obj('gcode_move')['speed_factor']),
       homedAxes: obj('toolhead')['homed_axes'] as String?,
       position: _xyz(obj('toolhead')['position']),
@@ -149,6 +154,39 @@ class MoonrakerState {
     final data = obj('led $name')['color_data'];
     if (data is! List) return null;
     return data.any((px) => px is List && px.any((c) => c is num && c > 0));
+  }
+
+  /// The U1's top cover, when one is connected (`purifier.power_detected`).
+  TopCover? _topCover(List<FanReading> fans) {
+    final p = obj('purifier');
+    if (p['power_detected'] != true) return null;
+    FanReading? fan(String id) => fans.where((f) => f.id == id).firstOrNull;
+    final exhaust = fan('exhaust_fan');
+    final recirculation = fan('circulation_fan');
+    if (exhaust == null || recirculation == null) return null;
+    return TopCover(
+      exhaust: exhaust,
+      recirculation: recirculation,
+      // Only the modes seen on the U1's screen (PANEL_SPEC §6.2).
+      mode: switch (p['mode']) {
+        0 => 'Idle',
+        1 => 'External circulation',
+        _ => null,
+      },
+    );
+  }
+
+  /// The top cover's fans go through Snapmaker's own call, as the U1's
+  /// screen sends it, not G-code. Null for every other command.
+  Map<String, Object?>? purifierParams(ControlCommand command) {
+    if (command is! SetFan || obj('purifier')['power_detected'] != true) return null;
+    final fan = switch (command.fanId) {
+      'exhaust_fan' => 'exhaust',
+      'circulation_fan' => 'inner',
+      _ => null,
+    };
+    if (fan == null) return null;
+    return {'fan': fan, 'speed': (command.speed.clamp(0.0, 1.0) * 100).round()};
   }
 
   /// The part fan (`fan`) and `fan_generic`s, which G-code can set.

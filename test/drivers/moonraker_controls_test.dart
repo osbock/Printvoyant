@@ -102,6 +102,40 @@ void main() {
     });
   });
 
+  group('U1 top cover', () {
+    MoonrakerState cover({bool detected = true}) => _u1()
+      ..merge({
+        'purifier': {'power_detected': detected, 'mode': 1},
+        'fan_generic exhaust_fan': {'speed': 0.6},
+        'fan_generic circulation_fan': {'speed': 0.0},
+      });
+
+    test('both fans and the mode come through', () {
+      final c = cover().toStatus(apiBase: _api).topCover!;
+      expect(c.exhaust.speed, 0.6);
+      expect(c.recirculation.speed, 0);
+      expect(c.mode, 'External circulation');
+      expect(c.on, isTrue);
+      expect(cover(detected: false).toStatus(apiBase: _api).topCover, isNull);
+      expect(_u1().toStatus(apiBase: _api).topCover, isNull);
+      expect(subscriptionFor(['purifier'])['purifier'], contains('mode'));
+    });
+
+    test('its fans use the call the screen sends, others do not', () {
+      final s = cover();
+      expect(s.purifierParams(const SetFan('exhaust_fan', 0.8)), {
+        'fan': 'exhaust',
+        'speed': 80,
+      });
+      expect(s.purifierParams(const SetFan('circulation_fan', 0.2)), {
+        'fan': 'inner',
+        'speed': 20,
+      });
+      expect(s.purifierParams(const SetFan('cavity_fan', 0.2)), isNull);
+      expect(s.purifierParams(const MotorsOff()), isNull);
+    });
+  });
+
   group('G-code for commands', () {
     test('home all or some axes', () {
       expect(_u1().gcodeFor(const Home()), 'G28');

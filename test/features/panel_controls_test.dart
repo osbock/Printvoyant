@@ -241,6 +241,64 @@ void main() {
     expect(session.sent, isEmpty);
   });
 
+  testWidgets('top cover: opens, shows both fans, one tap sets one', (
+    tester,
+  ) async {
+    const exhaust = FanReading(
+      id: 'exhaust_fan',
+      label: 'Exhaust fan',
+      speed: 0.6,
+      settable: true,
+    );
+    const inner = FanReading(
+      id: 'circulation_fan',
+      label: 'Circulation fan',
+      speed: 0,
+      settable: true,
+    );
+    final base = _status(state: PrintState.printing);
+    final session = _Session();
+    await _pump(
+      tester,
+      session: session,
+      status: PrinterStatus(
+        connection: base.connection,
+        state: base.state,
+        temps: base.temps,
+        tools: base.tools,
+        fans: const [exhaust, inner],
+        topCover: const TopCover(
+          exhaust: exhaust,
+          recirculation: inner,
+          mode: 'External circulation',
+        ),
+      ),
+    );
+    // One card for the cover, not one per fan as well.
+    expect(find.text('Exhaust fan'), findsNothing);
+    await tester.tap(find.text('Top cover, External circulation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exhaust fan  60%'), findsOneWidget);
+    expect(find.text('Recirculation fan  Off'), findsOneWidget);
+    tester.view.physicalSize = const Size(853, 360);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('20%').last).bottom, lessThan(360));
+    await tester.tap(find.text('80%').first);
+    await tester.tap(find.text('20%').last);
+    await tester.pump();
+    final sent = session.sent.cast<SetFan>();
+    expect(
+      [for (final f in sent) (f.fanId, f.speed)],
+      [('exhaust_fan', 0.8), ('circulation_fan', 0.2)],
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no top cover card without a top cover', (tester) async {
+    await _pump(tester, session: _Session());
+    expect(find.textContaining('Top cover'), findsNothing);
+  });
+
   group('filament pages', () {
     const page = PanelFilamentPage(printerId: 'u1');
     PrinterStatus withTools(List<ToolInfo> tools) {

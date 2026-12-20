@@ -330,6 +330,15 @@ class MoonrakerSession implements PrinterSession {
         return;
       default:
     }
+    final purifier = _state.purifierParams(command);
+    if (purifier != null) {
+      try {
+        await _call('printer.control.purifier', purifier);
+      } on StateError catch (e) {
+        throw ControlRejected(e.message);
+      }
+      return;
+    }
     final steps = _state.feedSteps(command);
     if (steps != null) return _runSteps(steps);
     final script = _state.gcodeFor(command);
