@@ -297,6 +297,46 @@ void main() {
       expect(_u1().toStatus(apiBase: _api).objects, isEmpty);
     });
 
+    test('offset calibration: as the U1 screen sends it, and its step', () {
+      final s = _u1();
+      String g(OffsetAction a, [int t = 0]) =>
+          s.gcodeFor(OffsetCalibration(a, t))!;
+      expect(g(OffsetAction.prestart), 'EXTRUDER_OFFSET_ACTION_PRESTART');
+      expect(g(OffsetAction.heat, 2), 'EXTRUDER_OFFSET_ACTION_HEAT TOOL_ID=T2');
+      expect(
+        g(OffsetAction.autoClean, 1),
+        'EXTRUDER_OFFSET_ACTION_AUTO_CLEAN TOOL_ID=T1 SAFE_MOVE_Y_POS=250',
+      );
+      expect(
+        g(OffsetAction.manualClean, 3),
+        'EXTRUDER_OFFSET_ACTION_MANUAL_CLEAN TOOL_ID=T3',
+      );
+      expect(
+        g(OffsetAction.waitCool),
+        'EXTRUDER_OFFSET_ACTION_WAIT_COOL TOOL_ID=T0 TEMP=140',
+      );
+      expect(
+        g(OffsetAction.detectPlate),
+        'EXTRUDER_OFFSET_ACTION_DETECT_PLATE PRESENCE=0',
+      );
+      expect(
+        g(OffsetAction.probe, 1),
+        'EXTRUDER_OFFSET_ACTION_PROBE_CALIBRATE TOOL_ID=T1',
+      );
+      expect(g(OffsetAction.exit), 'EXTRUDER_OFFSET_ACTION_EXIT');
+      expect(() => g(OffsetAction.heat, 4), throwsA(isA<ControlRejected>()));
+      s.merge({
+        'extruder_offset_calibration': {'calibration_step': 'extruder1_heated'},
+      });
+      expect(s.toStatus(apiBase: _api).offsetStep, 'extruder1_heated');
+      expect(
+        subscriptionFor([
+          'extruder_offset_calibration',
+        ])['extruder_offset_calibration'],
+        ['calibration_step'],
+      );
+    });
+
     test('bed leveling: as the U1 screen runs it, progress from bed_mesh', () {
       final homed = _u1()
         ..merge({

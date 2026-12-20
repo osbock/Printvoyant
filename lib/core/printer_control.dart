@@ -50,6 +50,27 @@ class SetLight extends ControlCommand {
   final bool on;
 }
 
+/// One step of the U1's multi-toolhead offset calibration
+/// (`EXTRUDER_OFFSET_ACTION_*`, PANEL_SPEC §6.2). Each answers at once; the
+/// printer reports the step done in `PrinterStatus.offsetStep`. [tool] is
+/// 0–3 where the action takes one.
+class OffsetCalibration extends ControlCommand {
+  const OffsetCalibration(this.action, [this.tool = 0]);
+  final OffsetAction action;
+  final int tool;
+}
+
+enum OffsetAction {
+  prestart,
+  heat,
+  autoClean,
+  manualClean,
+  waitCool,
+  detectPlate,
+  probe,
+  exit,
+}
+
 /// Heated bed leveling as the U1's Device Calibration runs it: heat the
 /// bed, home, check the plate, clean the nozzle, probe the bed, heaters off.
 class LevelBed extends ControlCommand {

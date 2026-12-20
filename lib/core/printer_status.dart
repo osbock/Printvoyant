@@ -253,6 +253,7 @@ class PrinterStatus {
     this.topCover,
     this.objects = const [],
     this.bedLevel,
+    this.offsetStep,
   });
 
   const PrinterStatus.connecting()
@@ -293,6 +294,11 @@ class PrinterStatus {
   /// The last bed leveling, where the printer says.
   final BedLevelProgress? bedLevel;
 
+  /// The U1's multi-toolhead offset calibration step
+  /// (`extruder_offset_calibration.calibration_step`, e.g. `idle`,
+  /// `extruder1_heated`), where the printer reports one.
+  final String? offsetStep;
+
   bool get isOnline => connection == PrinterConnection.online;
   bool get hasActiveJob =>
       state == PrintState.preparing ||
@@ -318,5 +324,6 @@ class PrinterStatus {
         topCover: topCover,
         objects: objects,
         bedLevel: bedLevel,
+        offsetStep: offsetStep,
       );
 }

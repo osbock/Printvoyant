@@ -140,7 +140,7 @@ type:
 Light, pause, resume, cancel and start print already exist.
 Added since, as built: `clearJob` (Completed), `skipObjects`,
 `printOptions` (start with the U1's options), `filamentLoadUnload`,
-`filamentEdit`, `levelBed`, `calibrateVibration`. Not built yet:
+`filamentEdit`, `levelBed`, `calibrateVibration`, `calibrateOffsets`. Not built yet:
 `zOffset`, `extrude`, `toolChange`, `macros`, `console`, `flowFactor`.
 §5.1.1 says when the Klipper driver offers each.
 
@@ -157,7 +157,7 @@ sealed class ControlCommand
   EmergencyStop  FirmwareRestart
   As built (2026-12-20) also: SetLight(on)  ClearJob  SkipObjects(names)
   SetFilament(tool, type, subtype, vendor, color)  LevelBed
-  CalibrateVibration; not built: BabystepZ, Extrude, SelectTool,
+  CalibrateVibration  OffsetCalibration(action, tool); not built: BabystepZ, Extrude, SelectTool,
   RunMacro, SendGcode, SetFlowFactor. Their Klipper mapping is §5.1.1.
 
 PrinterSession.control(ControlCommand) → Future<void>, throws a
@@ -271,7 +271,7 @@ none are named): `webhooks`, `print_stats`, `display_status`,
 `extruder_map_table`), `filament_motion_sensor *` (`filament_detected`),
 `filament_feed *`, `purifier` (`power_detected`, `mode`), `exclude_object`
 (`objects`, `excluded_objects`, `current_object`), `bed_mesh`
-(`progress`). Heater limits come once from `configfile.settings`
+(`progress`), `extruder_offset_calibration` (`calibration_step`). Heater limits come once from `configfile.settings`
 (`max_temp`).
 
 **Capabilities**, decided from `printer.objects.list` on connect:
@@ -285,6 +285,7 @@ none are named): `webhooks`, `print_stats`, `display_status`,
 | filamentEdit, printOptions | `print_task_config` |
 | levelBed | `bed_mesh` and `print_task_config` (the U1's plate check and nozzle clean) |
 | calibrateVibration | `gcode_macro SHAPER_CALIBRATE` and `print_task_config` (the U1's macro saves without a restart) |
+| calibrateOffsets | `extruder_offset_calibration` and `gcode_macro _EXTRUDER_OFFSET_ACTION_PRESTART` |
 
 No control is offered until "Allow controls" is on in the panel's Settings
 and the printer is connected. Home, jog, motors off, filament load, unload
@@ -354,6 +355,14 @@ the printer: check its screen".
 - *Vibration compensation*: `M107 P2` and `M107` (one script); `G28`
   unless homed; `SHAPER_CALIBRATE`; clean-up `M400`. No progress is
   reported besides G-code responses, so the panel shows elapsed time.
+- *Multi-toolhead offset* is not a step list: each
+  `EXTRUDER_OFFSET_ACTION_*` command (§6.2) answers at once and the page
+  sends the next when `extruder_offset_calibration.calibration_step`
+  reaches the step that ends it, or when the user presses Next. Commands:
+  `_PRESTART`; `_HEAT TOOL_ID=Tn`; `_AUTO_CLEAN TOOL_ID=Tn
+  SAFE_MOVE_Y_POS=250`; `_MANUAL_CLEAN TOOL_ID=Tn`; `_WAIT_COOL TOOL_ID=Tn
+  TEMP=140`; `_DETECT_PLATE PRESENCE=0`; `_PROBE_CALIBRATE TOOL_ID=Tn`;
+  `_EXIT`, each prefixed `EXTRUDER_OFFSET_ACTION`. Refused while printing.
 
 ### 5.2 Bambu Lab, LAN (A1 mini, P1, X1, H2D)
 Most of the panel. Developer Mode is already required (R11, R18).
@@ -635,8 +644,8 @@ Within those:
   The panel sends the same, shows elapsed time while it runs, and says
   when it is done; it doesn't show the new values yet.
   *Multi-toolhead Offset Calibration* (captured 2026-12-20, run once from
-  the U1's screen, about 19 minutes, not built in the panel yet; it shows
-  "On the printer's screen for now"). Unlike the other two there is no
+  the U1's screen, about 19 minutes; built in the panel 2026-12-20, not
+  yet run from it). Unlike the other two there is no
   Start: **opening the page starts it**. Each step below is one
   `printer.gcode.script`, sent when the printer reports the step before
   as done in the Klipper object `extruder_offset_calibration`
@@ -681,6 +690,14 @@ Within those:
   plate back. The printer offers it when `extruder_offset_calibration` and
   `gcode_macro _EXTRUDER_OFFSET_ACTION_PRESTART` exist. Where the offsets
   are saved and what a failed step reports were not seen.
+  The panel, as built: an intro with **Start** (the panel doesn't start
+  on opening, unlike the U1), then the stages above, each showing its line
+  ("Heating toolhead 2…") and overall progress; pauses "Brush nozzle n"
+  and "Remove the build plate" with **Next**; a step containing `fail` or
+  `error` stops it with the step shown and **Exit**; the close button asks
+  "Stop the calibration?" and sends EXIT; at the end "Offsets saved. Put
+  the build plate back on." and **OK**, which sends EXIT. Toolheads: as
+  many as the printer reports, four if none.
 - *Maintenance*: Toolhead Info, Usage Statistics, Filament Feeder ("Use
   only under the guidance of technical support"), Manual Leveling,
   Advanced Mode, Root Access, Toolhead Attach/Detach Coordinate Adjustment,
@@ -753,7 +770,7 @@ that:
 |---|---|---|
 | P-M0 | **Capture the U1 screen** (§6.1): every page and dialog described in §6, what each control sends on stock and paxx12, screen size. | §6.2 replaced by the real pages; fixtures of the commands in the repo (no screenshots). **Idle pages done 2026-12-19**, and the filament Loading/Unloading pages and commands (§5.1, §6.2). Still open: other commands (extrude/retract, tool change, what ✕ on Loading/Unloading sends, whether Stop asks first, what flow calibration adds to a start). Start done 2026-12-20. Pages during a print done 2026-12-20 (§6.2). |
 | P-M1 | `panel` flavor, `ControlCommand` and the new capabilities, Klipper mapping for the U1, the home page and controls page, emergency stop. | Home, jog and heat the U1 from a tablet mounted at it, laid out like the U1 screen. **Built 2026-12-19** (heaters, speed, fans, light, home, jog, motors off, stop and firmware restart; off until turned on in the panel's Settings); tried on the U1 from a phone: readings, homing, jogging, a nozzle target, the light, toolhead 4's fan, motors off, and STOP with the firmware restart work. Toolhead change, extrude and top cover are not in it yet. |
-| P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. **Filament done 2026-12-19**: Filament, Loading Mode and Unloading Mode as on the U1 (tick toolheads, a page that follows the feeder's stages, "pull it out" at the end of an unload) and the filament editor; loaded/empty from the toolhead sensor and feeder state; fits a phone on its side; unload, load and edit tried on the U1 from a phone. **Print page and tuning done 2026-12-20**: opens when a print starts, with Tune, Pause/Resume and Cancel; speed, fans and temperatures during a print; tried on the U1 from a phone. No flow or Z offset, as the U1 offers neither there. **Start done 2026-12-20**: the files as a grid of pictures, Filament Setup with a toolhead per filament, Print Preferences (bed leveling, time-lapse) and Print, sent as the U1's screen sends it; delete from a file's page. Completed and Reprint on a finished print (2026-12-20). **Skip Objects done 2026-12-20**: a numbered map and list, tried on the U1 from a phone. **Calibration started 2026-12-20**: Heated bed leveling and vibration compensation as the U1 runs them, under Settings → Device calibration. Multi-toolhead offset captured (§6.2), not built. **Next**: build multi-toolhead offset from §6.2; run all three from a phone. |
+| P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. **Filament done 2026-12-19**: Filament, Loading Mode and Unloading Mode as on the U1 (tick toolheads, a page that follows the feeder's stages, "pull it out" at the end of an unload) and the filament editor; loaded/empty from the toolhead sensor and feeder state; fits a phone on its side; unload, load and edit tried on the U1 from a phone. **Print page and tuning done 2026-12-20**: opens when a print starts, with Tune, Pause/Resume and Cancel; speed, fans and temperatures during a print; tried on the U1 from a phone. No flow or Z offset, as the U1 offers neither there. **Start done 2026-12-20**: the files as a grid of pictures, Filament Setup with a toolhead per filament, Print Preferences (bed leveling, time-lapse) and Print, sent as the U1's screen sends it; delete from a file's page. Completed and Reprint on a finished print (2026-12-20). **Skip Objects done 2026-12-20**: a numbered map and list, tried on the U1 from a phone. **Calibration started 2026-12-20**: Heated bed leveling and vibration compensation as the U1 runs them, under Settings → Device calibration. Multi-toolhead offset captured (§6.2) and built. **Next**: run all three calibrations from a phone. |
 | P-M3 | Polish, receive printers from the phone app, keep-screen-on and mounting, Play listing. | Used next to the U1 for a week. |
 | P-M4+ | Other printers on the same pages: other Klipper printers (K2 needs its own capture), then Bambu (§5.2), Prusa with job controls and files only (§5.3). | |
 

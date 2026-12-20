@@ -29,10 +29,6 @@ class PanelCalibrationPage extends ConsumerWidget {
     final caps =
         ref.watch(sessionProvider(printerId))?.capabilities ??
         const <Capability>{};
-    const onPrinter = Text(
-      'On the printer\'s screen for now',
-      style: TextStyle(fontSize: 18),
-    );
     return Scaffold(
       appBar: AppBar(title: const Text('Device calibration')),
       body: ListView(
@@ -60,14 +56,27 @@ class PanelCalibrationPage extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const ListTile(
-                  enabled: false,
-                  leading: Icon(Icons.join_inner, size: 30),
-                  title: Text(
+                ListTile(
+                  leading: const Icon(Icons.join_inner, size: 30),
+                  title: const Text(
                     'Multi-toolhead offset calibration',
                     style: _bigText,
                   ),
-                  subtitle: onPrinter,
+                  subtitle: caps.contains(Capability.calibrateOffsets)
+                      ? null
+                      : const Text(
+                          'This printer doesn\'t offer it',
+                          style: TextStyle(fontSize: 18),
+                        ),
+                  trailing: const Icon(Icons.chevron_right, size: 32),
+                  enabled: caps.contains(Capability.calibrateOffsets),
+                  onTap: () => unawaited(
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PanelOffsetPage(printerId: printerId),
+                      ),
+                    ),
+                  ),
                 ),
                 ListTile(
                   leading: const Icon(Icons.vibration, size: 30),
@@ -321,6 +330,303 @@ class _RunState extends ConsumerState<_RunPage> {
         appBar: AppBar(
           title: Text(widget.title),
           automaticallyImplyLeading: _phase != _Phase.running,
+          actions: [EmergencyStopButton(printerId: widget.printerId)],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          children: body,
+        ),
+      ),
+    );
+  }
+}
+
+/// One stage of the offset calibration: a command and the steps that say
+/// it is done, or a pause for the user ([pause] set).
+class _Stage {
+  const _Stage(this.text, {this.command, this.done = const {}, this.pause});
+  final String text;
+  final ControlCommand? command;
+  final Set<String> done;
+  final String? pause;
+}
+
+/// The U1's run, as its screen sends it (PANEL_SPEC §6.2), for [tools]
+/// toolheads.
+List<_Stage> _offsetStages(int tools) {
+  String p(int t) => t == 0 ? 'extruder_' : 'extruder${t}_';
+  OffsetCalibration c(OffsetAction a, [int t = 0]) => OffsetCalibration(a, t);
+  return [
+    _Stage(
+      'Homing and measuring the plate…',
+      command: c(OffsetAction.prestart),
+      done: {'prehoming_done'},
+    ),
+    for (var t = 0; t < tools; t++) ...[
+      _Stage(
+        'Heating toolhead ${t + 1}…',
+        command: c(OffsetAction.heat, t),
+        done: {'${p(t)}heated'},
+      ),
+      _Stage(
+        'Wiping nozzle ${t + 1}…',
+        command: c(OffsetAction.autoClean, t),
+        done: {'${p(t)}nozzle_auto_cleaned'},
+      ),
+      _Stage(
+        'Bringing toolhead ${t + 1} to the front…',
+        command: c(OffsetAction.manualClean, t),
+        done: {'${p(t)}nozzle_clean'},
+      ),
+      _Stage(
+        'Brush nozzle ${t + 1}',
+        pause:
+            'Brush the tip of nozzle ${t + 1} clean with the wire brush. '
+            'It is hot. Then press Next.',
+      ),
+      _Stage(
+        'Cooling nozzle ${t + 1} to 140 °C…',
+        command: c(OffsetAction.waitCool, t),
+        done: {'${p(t)}wait_cooled'},
+      ),
+    ],
+    const _Stage(
+      'Remove the build plate',
+      pause:
+          'Take the build plate off: the nozzles touch a sensor in a '
+          'recess under it. Then press Next.',
+    ),
+    _Stage(
+      'Checking the plate is off…',
+      command: c(OffsetAction.detectPlate),
+      done: {'plate_detected'},
+    ),
+    for (var t = 0; t < tools; t++)
+      _Stage(
+        'Calibrating toolhead ${t + 1} of $tools…',
+        command: c(OffsetAction.probe, t),
+        done: {
+          if (t < tools - 1) '${p(t)}calibration_done',
+          if (t == tools - 1) 'save_result_completed',
+        },
+      ),
+  ];
+}
+
+/// Multi-toolhead offset calibration: about 20 minutes, with the user
+/// brushing each nozzle and taking the plate off partway.
+class PanelOffsetPage extends ConsumerStatefulWidget {
+  const PanelOffsetPage({super.key, required this.printerId});
+  final String printerId;
+
+  @override
+  ConsumerState<PanelOffsetPage> createState() => _OffsetState();
+}
+
+class _OffsetState extends ConsumerState<PanelOffsetPage> {
+  List<_Stage>? _stages;
+  int _at = 0;
+  bool _done = false;
+  String? _error;
+
+  /// The steps that end the stage being waited on.
+  Completer<void>? _waiting;
+
+  bool get _started => _stages != null;
+
+  Future<bool> _send(ControlCommand command) =>
+      sendControl(context, ref, widget.printerId, command);
+
+  Future<void> _start() async {
+    final status = ref.read(statusProvider(widget.printerId)).value;
+    // The U1 has four; fewer only where the printer reports fewer.
+    final tools = status?.tools.length ?? 0;
+    setState(() {
+      _stages = _offsetStages(tools == 0 ? 4 : tools.clamp(1, 4));
+      _at = 0;
+      _error = null;
+    });
+    await _run();
+  }
+
+  /// Runs stages from [_at] until a pause, the end or a failure.
+  Future<void> _run() async {
+    final stages = _stages!;
+    while (_at < stages.length) {
+      final stage = stages[_at];
+      if (stage.pause != null) {
+        if (mounted) setState(() {});
+        return;
+      }
+      _waiting = Completer<void>();
+      if (!await _send(stage.command!)) {
+        _waiting = null;
+        if (mounted) setState(() => _error = 'The printer refused a step');
+        return;
+      }
+      if (!mounted) return;
+      _check(ref.read(statusProvider(widget.printerId)).value?.offsetStep);
+      await _waiting?.future;
+      if (!mounted || _error != null) return;
+      setState(() => _at++);
+    }
+    setState(() => _done = true);
+  }
+
+  /// Called with each step the printer reports.
+  void _check(String? step) {
+    final w = _waiting;
+    if (w == null || w.isCompleted || step == null || _stages == null) return;
+    if (_stages![_at].done.contains(step)) {
+      _waiting = null;
+      w.complete();
+    } else if (step.contains('fail') || step.contains('error')) {
+      _waiting = null;
+      setState(() => _error = 'The printer reports "$step"');
+      w.complete();
+    }
+  }
+
+  void _next() {
+    setState(() => _at++);
+    unawaited(_run());
+  }
+
+  /// Leaves the printer's calibration mode, as closing the U1's page does.
+  Future<void> _exit() async {
+    if (_started) {
+      await _send(const OffsetCalibration(OffsetAction.exit));
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _askExit() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Stop the calibration?'),
+        content: const Text(
+          'The offsets stay as they were. Put the build plate back on.',
+          style: TextStyle(fontSize: 18),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep going'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Stop'),
+          ),
+        ],
+      ),
+    );
+    if (ok ?? false) await _exit();
+  }
+
+  Widget _bigButton(String text, VoidCallback? onPressed, {IconData? icon}) =>
+      SizedBox(
+        height: 72,
+        child: FilledButton.icon(
+          onPressed: onPressed,
+          icon: Icon(icon ?? Icons.arrow_forward, size: 36),
+          label: Text(
+            text,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(
+      statusProvider(widget.printerId),
+      (_, next) => _check(next.value?.offsetStep),
+    );
+    final theme = Theme.of(context);
+    final heading = theme.textTheme.headlineSmall?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+    final blocked = motionBlocked(
+      ref,
+      widget.printerId,
+      Capability.calibrateOffsets,
+    );
+    final stages = _stages;
+    final stage = stages != null && _at < stages.length ? stages[_at] : null;
+
+    final List<Widget> body;
+    if (!_started) {
+      body = [
+        if (blocked != null) NotYetNote(blocked),
+        const Text(
+          'About 20 minutes. Have the wire brush ready: you brush each '
+          'nozzle, then take the build plate off partway.',
+          style: TextStyle(fontSize: 20),
+        ),
+        const SizedBox(height: 16),
+        _bigButton(
+          'Start',
+          blocked != null ? null : _start,
+          icon: Icons.play_arrow,
+        ),
+      ];
+    } else if (_error != null) {
+      body = [
+        Text(_error!, style: heading),
+        const SizedBox(height: 16),
+        _bigButton('Exit', _exit, icon: Icons.close),
+      ];
+    } else if (_done) {
+      body = [
+        Text('Offsets saved', style: heading),
+        const Text(
+          'Put the build plate back on.',
+          style: TextStyle(fontSize: 20),
+        ),
+        const SizedBox(height: 16),
+        _bigButton('OK', _exit, icon: Icons.check),
+      ];
+    } else if (stage?.pause != null) {
+      body = [
+        Text(stage!.text, style: heading),
+        const SizedBox(height: 8),
+        Text(stage.pause!, style: const TextStyle(fontSize: 20)),
+        const SizedBox(height: 16),
+        _bigButton('Next', _next),
+      ];
+    } else {
+      body = [
+        Text(stage?.text ?? '', style: heading),
+        const SizedBox(height: 16),
+        LinearProgressIndicator(
+          value: (_at + 1) / stages!.length,
+          minHeight: 14,
+          borderRadius: BorderRadius.circular(7),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'STOP at the top halts the printer at once.',
+          style: TextStyle(fontSize: 18),
+        ),
+      ];
+    }
+
+    return PopScope(
+      canPop: !_started,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_done ? _exit() : _askExit());
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Multi-toolhead offset'),
+          leading: _started
+              ? IconButton(
+                  icon: const Icon(Icons.close),
+                  tooltip: 'Exit',
+                  onPressed: _done || _error != null ? _exit : _askExit,
+                )
+              : null,
           actions: [EmergencyStopButton(printerId: widget.printerId)],
         ),
         body: ListView(

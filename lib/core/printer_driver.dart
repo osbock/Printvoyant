@@ -62,6 +62,9 @@ enum Capability {
   /// Vibration compensation (CalibrateVibration), Snapmaker U1.
   calibrateVibration,
 
+  /// Multi-toolhead offset calibration (OffsetCalibration), Snapmaker U1.
+  calibrateOffsets,
+
   /// Stop at once.
   emergencyStop,
 

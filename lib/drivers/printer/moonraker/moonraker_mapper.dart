@@ -28,6 +28,7 @@ bool wantedObject(String name) {
     'purifier',
     'exclude_object',
     'bed_mesh',
+    'extruder_offset_calibration',
   };
   if (exact.contains(name)) return true;
   if (RegExp(r'^extruder\d*$').hasMatch(name)) return true;
@@ -56,6 +57,7 @@ Map<String, List<String>?> subscriptionFor(Iterable<String> available, {bool mot
           'purifier' => ['power_detected', 'mode'],
           'exclude_object' => ['objects', 'excluded_objects', 'current_object'],
           'bed_mesh' => ['progress'],
+          'extruder_offset_calibration' => ['calibration_step'],
           _ when o.startsWith('fan_generic ') => ['speed'],
           _ when o.startsWith('led ') => ['color_data'],
           _ when o.startsWith('filament_motion_sensor ') => ['filament_detected'],
@@ -138,6 +140,7 @@ class MoonrakerState {
       topCover: _topCover(fans),
       objects: _objects(state),
       bedLevel: _bedLevel(),
+      offsetStep: obj('extruder_offset_calibration')['calibration_step'] as String?,
       speedFactor: _num(obj('gcode_move')['speed_factor']),
       homedAxes: obj('toolhead')['homed_axes'] as String?,
       position: _xyz(obj('toolhead')['position']),
@@ -337,6 +340,20 @@ class MoonrakerState {
         return 'M84';
       case ClearJob():
         return 'SDCARD_RESET_FILE';
+      case OffsetCalibration(:final action, :final tool):
+        _checkTool(tool);
+        // As the U1's screen sends them (PANEL_SPEC §6.2).
+        const a = 'EXTRUDER_OFFSET_ACTION';
+        return switch (action) {
+          OffsetAction.prestart => '${a}_PRESTART',
+          OffsetAction.heat => '${a}_HEAT TOOL_ID=T$tool',
+          OffsetAction.autoClean => '${a}_AUTO_CLEAN TOOL_ID=T$tool SAFE_MOVE_Y_POS=250',
+          OffsetAction.manualClean => '${a}_MANUAL_CLEAN TOOL_ID=T$tool',
+          OffsetAction.waitCool => '${a}_WAIT_COOL TOOL_ID=T$tool TEMP=140',
+          OffsetAction.detectPlate => '${a}_DETECT_PLATE PRESENCE=0',
+          OffsetAction.probe => '${a}_PROBE_CALIBRATE TOOL_ID=T$tool',
+          OffsetAction.exit => '${a}_EXIT',
+        };
       case SkipObjects(:final names):
         final known = {
           for (final o in (obj('exclude_object')['objects'] as List? ?? const []).whereType<Map>())

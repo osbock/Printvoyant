@@ -214,6 +214,10 @@ class MoonrakerSession implements PrinterSession {
         objects.contains('print_task_config')) {
       _caps.add(Capability.calibrateVibration);
     }
+    if (objects.contains('extruder_offset_calibration') &&
+        objects.contains('gcode_macro _EXTRUDER_OFFSET_ACTION_PRESTART')) {
+      _caps.add(Capability.calibrateOffsets);
+    }
     if (objects.contains('fan') || objects.any((o) => o.startsWith('fan_generic '))) {
       _caps.add(Capability.fans);
     }
