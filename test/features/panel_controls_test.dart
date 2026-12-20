@@ -6,6 +6,7 @@ import 'package:printvoyant/core/printer_control.dart';
 import 'package:printvoyant/core/printer_driver.dart';
 import 'package:printvoyant/core/printer_status.dart';
 import 'package:printvoyant/features/panel/panel_app.dart';
+import 'package:printvoyant/features/panel/panel_filament_page.dart';
 import 'package:printvoyant/features/panel/panel_pages.dart';
 import 'package:printvoyant/state/providers.dart';
 
@@ -25,6 +26,8 @@ class _Session extends Fake implements PrinterSession {
     Capability.motorsOff,
     Capability.emergencyStop,
     Capability.restart,
+    Capability.filamentLoadUnload,
+    Capability.filamentEdit,
   };
 
   @override
@@ -87,6 +90,7 @@ Future<void> _pump(
   required _Session session,
   PrinterStatus? status,
   bool controls = true,
+  Widget? page,
 }) async {
   tester.view.physicalSize = const Size(1280, 800);
   tester.view.devicePixelRatio = 1;
@@ -104,7 +108,7 @@ Future<void> _pump(
       ],
       child: MaterialApp(
         theme: panelDarkTheme(),
-        home: const PanelControlsPage(printerId: 'u1'),
+        home: page ?? const PanelControlsPage(printerId: 'u1'),
       ),
     ),
   );
@@ -235,5 +239,163 @@ void main() {
     await tester.tap(find.text('Z+'));
     await tester.pumpAndSettle();
     expect(session.sent, isEmpty);
+  });
+
+  group('filament pages', () {
+    const page = PanelFilamentPage(printerId: 'u1');
+    PrinterStatus withTools(List<ToolInfo> tools) {
+      final s = _status();
+      return PrinterStatus(
+        connection: s.connection,
+        state: s.state,
+        temps: s.temps,
+        tools: tools,
+      );
+    }
+
+    testWidgets('unloading mode: tick, Unload, then pull it out and OK', (
+      tester,
+    ) async {
+      final session = _Session();
+      await _pump(tester, session: session, page: page);
+      await tester.tap(find.text('Unloading Mode'));
+      await tester.pumpAndSettle();
+      final unload = find.widgetWithText(FilledButton, 'Unload');
+      expect(tester.widget<FilledButton>(unload).onPressed, isNull);
+      await tester.tap(find.byIcon(Icons.radio_button_unchecked).at(1));
+      await tester.pump();
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      await tester.tap(unload);
+      await tester.pumpAndSettle();
+      expect((session.sent.single as UnloadFilament).tool, 1);
+      expect(
+        find.text('All toolheads unloaded. Pull the filament out by hand.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unloading Mode'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsNothing);
+    });
+
+    testWidgets('loading mode: loaded heads say so, the rest can be loaded', (
+      tester,
+    ) async {
+      final session = _Session();
+      await _pump(
+        tester,
+        session: session,
+        page: page,
+        status: withTools(const [
+          ToolInfo(index: 0, active: true, loaded: true),
+          ToolInfo(index: 1, active: false, loaded: false),
+        ]),
+      );
+      await tester.tap(find.text('Loading Mode'));
+      await tester.pumpAndSettle();
+      expect(find.text('Loaded'), findsOneWidget);
+      expect(find.byIcon(Icons.radio_button_unchecked), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.radio_button_unchecked));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Load'));
+      await tester.pumpAndSettle();
+      expect((session.sent.single as LoadFilament).tool, 1);
+      // Back by itself once loaded, as on the U1.
+      expect(find.text('Loading Mode'), findsOneWidget);
+    });
+
+    testWidgets('a refused unload says so and can be closed', (tester) async {
+      final session = _Session(refuse: 'Feeder busy');
+      await _pump(tester, session: session, page: page);
+      await tester.tap(find.text('Unloading Mode'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.radio_button_unchecked).first);
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Unload'));
+      await tester.pumpAndSettle();
+      expect(find.text('Feeder busy'), findsOneWidget);
+      expect(
+        find.text("Toolhead 1 didn't finish. Check the printer's screen."),
+        findsOneWidget,
+      );
+    });
+
+    test('step text follows the printer, not the last run', () {
+      expect(
+        feedStepText('load_finish', 3, load: false).$1,
+        'Starting toolhead 3…',
+      );
+      expect(
+        feedStepText('unload_picking', 3, load: false).$1,
+        'Attaching toolhead 3…',
+      );
+      expect(feedStepText('unload_heating', 3, load: false), (
+        'Nozzle 3 heating…',
+        true,
+      ));
+      expect(
+        feedStepText('load_flushing', 3, load: true).$1,
+        'Toolhead 3: purging old filament…',
+      );
+    });
+
+    testWidgets('edit sends material, kind, brand and colour', (tester) async {
+      final session = _Session();
+      await _pump(tester, session: session, page: page);
+      await tester.tap(find.byIcon(Icons.edit_outlined).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('PETG'));
+      await tester.pump();
+      await tester.tap(find.text('HF'));
+      await tester.tap(find.text('Snapmaker'));
+      await tester.ensureVisible(find.text('Red'));
+      await tester.tap(find.text('Red'));
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      final f = session.sent.single as SetFilament;
+      expect(
+        (f.tool, f.type, f.subtype, f.vendor, f.colorArgb),
+        (0, 'PETG', 'HF', 'Snapmaker', 0xFFE72F1D),
+      );
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('not while printing', (tester) async {
+      final session = _Session();
+      await _pump(
+        tester,
+        session: session,
+        page: page,
+        status: _status(state: PrintState.printing),
+      );
+      expect(find.text('Not while printing'), findsOneWidget);
+      await tester.tap(find.text('Unloading Mode'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.radio_button_unchecked).first);
+      await tester.pump();
+      expect(find.byIcon(Icons.check_circle), findsNothing);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Unload'))
+            .onPressed,
+        isNull,
+      );
+      expect(session.sent, isEmpty);
+    });
+
+    testWidgets('fits a phone on its side', (tester) async {
+      final session = _Session();
+      await _pump(tester, session: session, page: page);
+      tester.view.physicalSize = const Size(800, 380);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Loading Mode'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.widgetWithText(FilledButton, 'Load'),
+        100,
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 }

@@ -30,7 +30,10 @@ bool wantedObject(String name) {
   return name.startsWith('temperature_sensor ') ||
       name.startsWith('heater_generic ') ||
       name.startsWith('fan_generic ') ||
-      name.startsWith('led ');
+      name.startsWith('led ') ||
+      // Snapmaker U1: toolhead filament sensors and the feeders' state.
+      name.startsWith('filament_motion_sensor ') ||
+      name.startsWith('filament_feed ');
 }
 
 /// Field lists for the subscription (null = all fields). [motion] adds the
@@ -48,12 +51,14 @@ Map<String, List<String>?> subscriptionFor(Iterable<String> available, {bool mot
           'fan' => ['speed'],
           _ when o.startsWith('fan_generic ') => ['speed'],
           _ when o.startsWith('led ') => ['color_data'],
+          _ when o.startsWith('filament_motion_sensor ') => ['filament_detected'],
           'virtual_sdcard' => ['progress', 'is_active', 'file_path'],
           'print_task_config' => [
               'filament_exist',
               'filament_type',
               'filament_sub_type',
               'filament_color_rgba',
+              'filament_vendor',
             ],
           _ when o.startsWith('extruder') => ['temperature', 'target'],
           _ => null,
@@ -75,10 +80,26 @@ class MoonrakerState {
   void merge(Map<String, Object?> status) {
     status.forEach((name, fields) {
       if (fields is! Map) return;
-      final target = objects.putIfAbsent(name, () => {});
-      fields.forEach((k, v) => target[k as String] = v);
+      _mergeInto(objects.putIfAbsent(name, () => {}), fields);
     });
   }
+
+  /// Deltas only carry what changed, also inside nested fields (the U1's
+  /// `filament_feed left: {extruder1: {channel_state: …}}`).
+  static void _mergeInto(Map<String, Object?> target, Map fields) {
+    fields.forEach((k, v) {
+      final old = target[k];
+      if (v is Map && old is Map<String, Object?>) {
+        _mergeInto(old, v);
+      } else {
+        target[k as String] = v is Map ? _deepCopy(v) : v;
+      }
+    });
+  }
+
+  static Map<String, Object?> _deepCopy(Map m) => {
+        for (final e in m.entries) e.key as String: e.value is Map ? _deepCopy(e.value as Map) : e.value,
+      };
 
   Map<String, Object?> obj(String name) => objects[name] ?? const {};
 
@@ -228,8 +249,47 @@ class MoonrakerState {
         return 'SET_LED LED=$name RED=$v GREEN=$v BLUE=$v WHITE=$v';
       case MotorsOff():
         return 'M84';
-      case EmergencyStop() || FirmwareRestart():
+      case SetFilament(:final tool, :final type, :final subtype, :final vendor, :final colorArgb):
+        _checkTool(tool);
+        String clean(String s) => s.replaceAll(RegExp(r"[^A-Za-z0-9 +._-]"), '');
+        final rgba = (((colorArgb & 0xFFFFFF) << 8) | 0xFF).toRadixString(16).padLeft(8, '0').toUpperCase();
+        // Two lines, as the U1's own filament editor sends them.
+        return 'SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=$tool VENDOR=${clean(vendor)} '
+            "FILAMENT_TYPE=${clean(type)} FILAMENT_SUBTYPE='${clean(subtype)}'\n"
+            'SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=$tool FILAMENT_COLOR_RGBA=$rgba';
+      case EmergencyStop() || FirmwareRestart() || LoadFilament() || UnloadFilament():
         return null;
+    }
+  }
+
+  /// The steps of a filament load or unload, each sent once the one before
+  /// has finished, as the U1's screen does (PANEL_SPEC §5.1). The last one
+  /// (STOP) also goes out if a step fails. Null for other commands.
+  List<String>? feedSteps(ControlCommand command) {
+    switch (command) {
+      case LoadFilament(:final tool):
+        _checkTool(tool);
+        return [
+          'AUTO_FEEDING_BATCH ACTION=START',
+          'AUTO_FEEDING_BATCH ACTION=DOING EXTRUDER=$tool LOAD=1',
+          'AUTO_FEEDING_BATCH ACTION=STOP',
+        ];
+      case UnloadFilament(:final tool):
+        _checkTool(tool);
+        return [
+          'AUTO_FEEDING_BATCH ACTION=START',
+          'AUTO_FEEDING_BATCH ACTION=DOING STAGE=prepare EXTRUDER=$tool UNLOAD=1',
+          'AUTO_FEEDING_BATCH ACTION=DOING STAGE=doing EXTRUDER=$tool UNLOAD=1',
+          'AUTO_FEEDING_BATCH ACTION=STOP',
+        ];
+      default:
+        return null;
+    }
+  }
+
+  void _checkTool(int tool) {
+    if (tool < 0 || tool >= _extruders.length) {
+      throw ControlRejected('This printer has no toolhead ${tool + 1}');
     }
   }
 
@@ -383,27 +443,59 @@ class MoonrakerState {
     final exist = list('filament_exist');
     final types = list('filament_type');
     final subTypes = list('filament_sub_type');
+    final vendors = list('filament_vendor');
     final colors = list('filament_color_rgba');
+    // U1 feeders: `filament_feed left|right` -> {extruderN: {channel_state}}.
+    final feed = <int, String>{};
+    for (final name in objects.keys.where((k) => k.startsWith('filament_feed '))) {
+      obj(name).forEach((k, v) {
+        final n = RegExp(r'^extruder(\d+)$').firstMatch(k);
+        final state = v is Map ? v['channel_state'] : null;
+        if (n != null && state is String) feed[int.parse(n.group(1)!)] = state;
+      });
+    }
     return [
       for (final e in extruders)
         () {
           final i = _extruderIndex(e);
-          final loaded = exist != null && i < exist.length ? exist[i] == true : null;
+          final sensor = obj('filament_motion_sensor e${i}_filament')['filament_detected'];
+          final feedState = feed[i];
+          // What the U1's own screen shows: the toolhead's sensor, except
+          // that an unload that has finished counts as out even before the
+          // filament is pulled clear. print_task_config's filament_exist is
+          // the editor's setting and stays true after an unload.
+          final bool? loaded;
+          if (sensor == false || _feedEmpty(feedState)) {
+            loaded = false;
+          } else if (sensor == true) {
+            loaded = true;
+          } else {
+            loaded = exist != null && i < exist.length ? exist[i] == true : null;
+          }
           FilamentInfo? filament;
-          if (types != null && i < types.length && loaded != false) {
+          if (types != null && i < types.length) {
             filament = FilamentInfo(
               type: types[i] as String?,
               name: subTypes != null && i < subTypes.length ? subTypes[i] as String? : null,
+              vendor: vendors != null && i < vendors.length ? vendors[i] as String? : null,
               colorArgb: colors != null && i < colors.length
                   ? rgbaToArgb(colors[i] as String?)
                   : null,
             );
           }
           return ToolInfo(
-              index: i, active: e == active, filament: filament, loaded: loaded, tempId: e);
+              index: i,
+              active: e == active,
+              filament: filament,
+              loaded: loaded,
+              feedState: feedState,
+              tempId: e);
         }(),
     ];
   }
+
+  static bool _feedEmpty(String? s) =>
+      s == 'unload_finish' || s == 'wait_insert' || (s != null && s.startsWith('preload_'));
 }
 
 /// Moonraker's `server/webcams/list` entries -> cameras we can show.

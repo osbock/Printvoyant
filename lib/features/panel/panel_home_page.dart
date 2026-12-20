@@ -13,6 +13,7 @@ import '../../core/printer_status.dart';
 import '../../state/providers.dart';
 import '../../ui/format.dart';
 import '../files/files_page.dart';
+import 'panel_filament_page.dart';
 import 'panel_pages.dart';
 import 'panel_widgets.dart';
 

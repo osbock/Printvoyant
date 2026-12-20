@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:printvoyant/core/printer_control.dart';
+import 'package:printvoyant/core/printer_status.dart';
 import 'package:printvoyant/drivers/printer/moonraker/moonraker_mapper.dart';
 
 final _api = Uri.parse('http://printer.example:7125');
@@ -21,6 +22,8 @@ MoonrakerState _u1({
     },
     'gcode_move': {'speed_factor': 1.25},
     'extruder': {'temperature': 23.0, 'target': 0.0},
+    'extruder1': {'temperature': 23.0, 'target': 0.0},
+    'extruder2': {'temperature': 23.0, 'target': 0.0},
     'extruder3': {'temperature': 24.0, 'target': 0.0},
     'heater_bed': {'temperature': 22.0, 'target': 60.0},
     'temperature_sensor cavity': {'temperature': 21.0},
@@ -205,6 +208,152 @@ void main() {
       );
       expect(_u1().gcodeFor(const MotorsOff()), 'M84');
       expect(_u1().gcodeFor(const EmergencyStop()), isNull);
+    });
+  });
+
+  group('filament, as the U1 screen sends it', () {
+    test('load: start, load that toolhead, stop', () {
+      expect(_u1().feedSteps(const LoadFilament(0)), [
+        'AUTO_FEEDING_BATCH ACTION=START',
+        'AUTO_FEEDING_BATCH ACTION=DOING EXTRUDER=0 LOAD=1',
+        'AUTO_FEEDING_BATCH ACTION=STOP',
+      ]);
+    });
+
+    test('unload: start, prepare (heat), doing, stop', () {
+      expect(_u1().feedSteps(const UnloadFilament(3)), [
+        'AUTO_FEEDING_BATCH ACTION=START',
+        'AUTO_FEEDING_BATCH ACTION=DOING STAGE=prepare EXTRUDER=3 UNLOAD=1',
+        'AUTO_FEEDING_BATCH ACTION=DOING STAGE=doing EXTRUDER=3 UNLOAD=1',
+        'AUTO_FEEDING_BATCH ACTION=STOP',
+      ]);
+      expect(
+        () => _u1().feedSteps(const UnloadFilament(4)),
+        throwsA(isA<ControlRejected>()),
+      );
+      expect(_u1().feedSteps(const MotorsOff()), isNull);
+    });
+
+    test('edit: type line, then colour line', () {
+      expect(
+        _u1().gcodeFor(
+          const SetFilament(
+            3,
+            type: 'PLA',
+            subtype: 'Silk',
+            vendor: 'Generic',
+            colorArgb: 0xFFF4C032,
+          ),
+        ),
+        "SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=3 VENDOR=Generic FILAMENT_TYPE=PLA FILAMENT_SUBTYPE='Silk'\n"
+        'SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=3 FILAMENT_COLOR_RGBA=F4C032FF',
+      );
+      expect(
+        _u1().gcodeFor(
+          const SetFilament(0, type: 'PETG', colorArgb: 0xFF000000),
+        ),
+        contains("FILAMENT_TYPE=PETG FILAMENT_SUBTYPE=''"),
+      );
+      // Nothing from a name can break out of the quotes or add a line.
+      expect(
+        _u1().gcodeFor(
+          const SetFilament(
+            0,
+            type: 'PLA',
+            subtype: "x'\nM84",
+            colorArgb: 0xFF000000,
+          ),
+        ),
+        contains("FILAMENT_SUBTYPE='xM84'"),
+      );
+    });
+
+    test('vendor comes through to the status', () {
+      final s =
+          (_u1()..merge({
+                'print_task_config': {
+                  'filament_exist': [true, true, true, true],
+                  'filament_type': ['PLA', 'PLA', 'PLA', 'PLA'],
+                  'filament_sub_type': ['', 'SnapSpeed', 'SnapSpeed', 'Silk'],
+                  'filament_vendor': [
+                    'Generic',
+                    'Snapmaker',
+                    'Snapmaker',
+                    'Generic',
+                  ],
+                  'filament_color_rgba': [
+                    '1E88E5FF',
+                    'FFFFFFFF',
+                    'E72F1DFF',
+                    'F4C032FF',
+                  ],
+                },
+              }))
+              .toStatus(apiBase: _api);
+      expect(s.tools[1].filament?.vendor, 'Snapmaker');
+      expect(s.tools[3].filament?.name, 'Silk');
+    });
+
+    test(
+      'loaded follows the toolhead sensor and the feeder, as the screen',
+      () {
+        Map<String, Object?> ch(String state) => {
+          'filament_detected': true,
+          'channel_state': state,
+        };
+        final st = _u1()
+          ..merge({
+            'print_task_config': {
+              'filament_exist': [true, true, true, true],
+              'filament_type': ['PLA', 'PLA', 'PLA', 'PLA'],
+            },
+            'filament_motion_sensor e0_filament': {'filament_detected': true},
+            'filament_motion_sensor e1_filament': {'filament_detected': false},
+            'filament_motion_sensor e2_filament': {'filament_detected': true},
+            'filament_motion_sensor e3_filament': {'filament_detected': true},
+            'filament_feed left': {
+              'extruder0': ch('load_finish'),
+              'extruder1': ch('preload_finish'),
+            },
+            'filament_feed right': {
+              'extruder2': ch('unload_finish'),
+              'extruder3': ch('load_finish'),
+            },
+          });
+        var tools = st.toStatus(apiBase: _api).tools;
+        // Sensor empty; unload finished (filament still in the head, not the
+        // hot end); loaded.
+        expect([for (final t in tools) t.loaded], [true, false, false, true]);
+        expect(tools[2].feedStage, FeedStage.unloaded);
+        expect(tools[2].filament?.type, 'PLA', reason: 'kept, as the U1 card');
+
+        // A delta changes only channel_state; the rest of the channel stays.
+        st.merge({
+          'filament_feed right': {
+            'extruder3': {'channel_state': 'unload_doing'},
+          },
+        });
+        tools = st.toStatus(apiBase: _api).tools;
+        expect(tools[3].feedState, 'unload_doing');
+        expect(tools[3].feedStage, FeedStage.unloading);
+        expect(
+          (st.obj('filament_feed right')['extruder3']
+              as Map)['filament_detected'],
+          true,
+        );
+      },
+    );
+
+    test('subscribes to the sensors and feeders', () {
+      final sub = subscriptionFor([
+        'filament_motion_sensor e0_filament',
+        'filament_feed left',
+        'filament_entangle_detect e0_filament',
+      ]);
+      expect(sub['filament_motion_sensor e0_filament'], ['filament_detected']);
+      expect(sub.containsKey('filament_feed left'), isTrue);
+      expect(sub['filament_feed left'], isNull);
+      expect(sub.containsKey('filament_entangle_detect e0_filament'), isFalse);
     });
   });
 }

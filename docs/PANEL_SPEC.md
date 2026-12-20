@@ -204,11 +204,37 @@ Moonraker client.
   (white channel; on when any channel is above 0, set with `SET_LED`).
   Part fans: `fan` cools toolhead 1, `fan_generic e1_fan..e3_fan` the
   others; the panel sets the mounted toolhead's fan by name, not through
-  `M106`'s mapping. Other settable fans: `cavity_fan`, `exhaust_fan`,
+  `M106`'s mapping (confirmed on toolhead 4, 2026-12-19). Other settable fans: `cavity_fan`, `exhaust_fan`,
   `circulation_fan` (the purifier has its own object). `heater_fan`s run
   themselves. Limits: nozzles 300°C, bed 100°C; travel X 0–271, Y 0–335,
   Z −6–275. No `T0`–`T3` macros (tool change is Snapmaker's own command)
   **(verify)** before offering it.
+- **U1 filament, as its screen sends it** (from `gui.log`, §6.1). Each
+  step goes out when Klipper has answered the one before:
+  - Load: `AUTO_FEEDING_BATCH ACTION=START`, then
+    `… ACTION=DOING EXTRUDER=n LOAD=1` (about 75 s: picks the toolhead,
+    heats, feeds from the feeder), then `… ACTION=STOP`.
+  - Unload: `START`, `… DOING STAGE=prepare EXTRUDER=n UNLOAD=1` (picks
+    and heats, about 30 s), `… DOING STAGE=doing EXTRUDER=n UNLOAD=1`
+    (about 35 s), `STOP`. Unloading several at once adds `NEXT_EXTRUDER=m`
+    to each prepare; the panel does one toolhead at a time.
+  - **Loaded or not** (2026-12-19, from `gui.log` and watching the screen):
+    the screen goes by the toolhead sensor `filament_motion_sensor
+    eN_filament` and the feeder's `filament_feed left|right` →
+    `extruderN.channel_state` (`load_homing|picking|feeding|heating|
+    extruding|flushing|finish`, `unload_homing|picking|heating|heat_finish|
+    doing|finish`, `preload_*`, `wait_insert`, `*_fail`). After
+    `unload_finish` the filament is out of the hot end but still in the
+    head, and Loading Mode calls it unloaded; the sensor clears only once
+    it is pulled out. `print_task_config.filament_exist` is the editor's
+    setting and stays true, so the panel doesn't use it on the U1.
+  - Pushing filament into a feeder starts `preload_*` by itself; it ends at
+    `preload_finish` (in the feeder, not the head).
+  - Edit: `SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=n VENDOR=Generic
+    FILAMENT_TYPE=PLA FILAMENT_SUBTYPE='Silk'`, then
+    `SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=n FILAMENT_COLOR_RGBA=F4C032FF`.
+    Brands are Generic and Snapmaker; the material list is in
+    `panel_filament_page.dart`.
 - **Creality K2**: CFS filament probably in `box` (SPEC.md §4.1.2), and
   load/unload possibly through Creality macros or a separate service
   **(verify)**. Old Moonraker (API 1.0.5): check that everything above exists.
@@ -295,9 +321,17 @@ were homed. Screenshots are kept locally, **not committed** (§1).
   §6.0 moves away from. Back is a `<` at the
   top left of every page, with the page title centred.
 - **Still to do**:
-  - **What each control sends.** This needs a session where the owner
-    agrees to press action buttons (on stock and paxx12), while Moonraker's
-    G-code store and `notify_gcode_response` are watched.
+  - **What each control sends.** Moonraker's G-code store does **not**
+    see the screen's commands, but the screen's own log does: Moonraker's
+    `logs` root serves `gui.log`, which records every button press and the
+    JSON-RPC message it sent (`Btn Click: …`, `send_socket_data … {…}`).
+    Press the button on the U1, then read the end of `gui.log`. Found so
+    far (2026-12-19): homing `G28`; X/Y jogs as absolute `G90` / `G1 X… F1800`;
+    the light as Snapmaker's own `printer.control.led {name: cavity_led,
+    white: 0|1}`; filament load, unload and edit (§5.1). Extrude/retract,
+    tool change and the top cover were never pressed, so not yet known.
+    The log also holds the printer's serial number and file names: read it
+    locally, never commit it.
   - The **Start** page (file list), the **Loading/Unloading Mode** pages,
     each calibration and maintenance page past its list, and every page
     **during a print**.
@@ -353,7 +387,22 @@ left.
 
 **Filament** (from the home filament card): four toolhead-shaped cards
 (colour circle with number, material, pencil) and two buttons: **Loading
-Mode** and **Unloading Mode**. The pencil opens **Filament Details**:
+Mode** and **Unloading Mode**.
+- *Unloading Mode*: the same four cards, an empty tick circle under each,
+  and **Unload** bottom right (blue once one is ticked; ticked cards get a
+  green outline and a green tick). Unload opens **Unloading** (✕ at top
+  left): a drawing of the toolhead and one line per stage, "Attaching
+  Toolhead 3…", "Nozzle 3 heating… 130°C/250°C", "Toolhead 3 - unloading
+  filament…", then "All toolheads unloaded. Manually collect the
+  filament." with **OK**, back to Unloading Mode.
+- *Loading Mode*: green **Loaded** under each loaded toolhead, a tick
+  circle under each unloaded one, **Load** bottom right and **Filament
+  Loading Guide** bottom left. Load opens **Loading**: "Attaching Toolhead
+  3…", "Toolhead 3 - Feeding filament…", "Toolhead 3 - Heating nozzle…
+  227°C/250°C", "Extruding from Toolhead 3…", "Toolhead 3 - Purging old
+  filament…", then straight back to Loading Mode.
+- The panel copies these pages, bigger, with STOP in place of ✕ (what ✕
+  sends is not captured) and one toolhead at a time. The pencil opens **Filament Details**:
 **Type** (`Generic PLA`) and **Color**, each opening a picker, and **Save**
 at the top right.
 
@@ -445,7 +494,7 @@ that:
 | M | Scope | Done when |
 |---|---|---|
 | P-M0 | **Capture the U1 screen** (§6.1): every page and dialog described in §6, what each control sends on stock and paxx12, screen size. | §6.2 replaced by the real pages; fixtures of the commands in the repo (no screenshots). **Idle pages done 2026-12-19**; still open: commands, Start, load/unload, pages during a print. |
-| P-M1 | `panel` flavor, `ControlCommand` and the new capabilities, Klipper mapping for the U1, the home page and controls page, emergency stop. | Home, jog and heat the U1 from a tablet mounted at it, laid out like the U1 screen. **Built 2026-12-19** (heaters, speed, fans, light, home, jog, motors off, stop and firmware restart; off until turned on in the panel's Settings); still to try on the U1 itself. Toolhead change, extrude and top cover are not in it yet. |
+| P-M1 | `panel` flavor, `ControlCommand` and the new capabilities, Klipper mapping for the U1, the home page and controls page, emergency stop. | Home, jog and heat the U1 from a tablet mounted at it, laid out like the U1 screen. **Built 2026-12-19** (heaters, speed, fans, light, home, jog, motors off, stop and firmware restart; off until turned on in the panel's Settings); tried on the U1 from a phone: readings, homing, jogging, a nozzle target, the light, toolhead 4's fan, motors off, and STOP with the firmware restart work. Toolhead change, extrude and top cover are not in it yet. |
 | P-M2 | The rest of the U1 pages: filament per toolhead, tune, print/files, calibration where possible. | Load filament into a U1 toolhead and tune a running print from the panel, the same way as on the U1. |
 | P-M3 | Polish, receive printers from the phone app, keep-screen-on and mounting, Play listing. | Used next to the U1 for a week. |
 | P-M4+ | Other printers on the same pages: other Klipper printers (K2 needs its own capture), then Bambu (§5.2), Prusa with job controls and files only (§5.3). | |

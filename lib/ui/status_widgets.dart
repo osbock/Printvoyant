@@ -145,7 +145,7 @@ class ToolStrip extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             Text(
-              tool.filament?.type ?? (tool.loaded == false ? 'empty' : '—'),
+              tool.loaded == false ? 'empty' : (tool.filament?.type ?? '—'),
               style: theme.textTheme.bodySmall,
             ),
             Text(() {

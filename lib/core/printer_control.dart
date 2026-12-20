@@ -71,3 +71,34 @@ class ControlRejected implements Exception {
   @override
   String toString() => message;
 }
+
+/// Load filament into toolhead [tool] (0-based) from its feeder.
+class LoadFilament extends ControlCommand {
+  const LoadFilament(this.tool);
+  final int tool;
+}
+
+/// Heat toolhead [tool] (0-based) and pull its filament out.
+class UnloadFilament extends ControlCommand {
+  const UnloadFilament(this.tool);
+  final int tool;
+}
+
+/// Say what filament is in toolhead [tool] (0-based), as the printer's own
+/// filament editor does.
+class SetFilament extends ControlCommand {
+  const SetFilament(
+    this.tool, {
+    required this.type,
+    this.subtype = '',
+    this.vendor = 'Generic',
+    required this.colorArgb,
+  });
+  final int tool;
+  final String type;
+  final String subtype;
+  final String vendor;
+
+  /// 0xAARRGGBB
+  final int colorArgb;
+}

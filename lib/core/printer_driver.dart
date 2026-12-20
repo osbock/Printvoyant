@@ -51,6 +51,12 @@ enum Capability {
 
   /// Firmware restart after an emergency stop or error.
   restart,
+
+  /// Load and unload filament per toolhead.
+  filamentLoadUnload,
+
+  /// Set a toolhead's filament type and colour.
+  filamentEdit,
 }
 
 /// Job controls (R7). Only offered when the printer has a job and the user

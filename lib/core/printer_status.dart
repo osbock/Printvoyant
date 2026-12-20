@@ -62,8 +62,11 @@ class FanReading {
 }
 
 class FilamentInfo {
-  const FilamentInfo({this.type, this.colorArgb, this.name});
+  const FilamentInfo({this.type, this.colorArgb, this.name, this.vendor});
   final String? type;
+
+  /// Brand, where the printer keeps one ("Generic", "Snapmaker").
+  final String? vendor;
 
   /// 0xAARRGGBB, or null if unknown.
   final int? colorArgb;
@@ -78,6 +81,7 @@ class ToolInfo {
     this.loaded,
     this.label,
     this.tempId,
+    this.feedState,
   });
 
   /// 0-based; shown to users as index + 1, like on the printers.
@@ -95,6 +99,34 @@ class ToolInfo {
 
   /// Whether filament is loaded, if the printer says.
   final bool? loaded;
+
+  /// What the printer's filament feeder is doing for this tool, in its own
+  /// words, where it says (Snapmaker U1 `channel_state`: `load_heating`,
+  /// `unload_doing`, `unload_finish`, `wait_insert` …). See [FeedStage].
+  final String? feedState;
+
+  FeedStage? get feedStage => FeedStage.of(feedState);
+}
+
+/// A feeder state, sorted into what the panel shows.
+enum FeedStage {
+  loading,
+  loaded,
+  loadFailed,
+  unloading,
+  unloaded,
+  waitingForFilament;
+
+  static FeedStage? of(String? s) {
+    if (s == null) return null;
+    if (s == 'load_finish') return loaded;
+    if (s == 'unload_finish') return unloaded;
+    if (s == 'wait_insert' || s == 'preload_finish') return waitingForFilament;
+    if (s.endsWith('_fail')) return loadFailed;
+    if (s.startsWith('unload_')) return unloading;
+    if (s.startsWith('load_') || s.startsWith('preload_')) return loading;
+    return null;
+  }
 }
 
 class JobInfo {
@@ -140,7 +172,8 @@ class PrinterStatus {
     this.axisMax,
   });
 
-  const PrinterStatus.connecting() : this(connection: PrinterConnection.connecting);
+  const PrinterStatus.connecting()
+    : this(connection: PrinterConnection.connecting);
 
   final PrinterConnection connection;
   final PrintState state;
@@ -173,10 +206,7 @@ class PrinterStatus {
       state == PrintState.printing ||
       state == PrintState.paused;
 
-  PrinterStatus copyWith({
-    PrinterConnection? connection,
-    String? message,
-  }) =>
+  PrinterStatus copyWith({PrinterConnection? connection, String? message}) =>
       PrinterStatus(
         connection: connection ?? this.connection,
         state: state,

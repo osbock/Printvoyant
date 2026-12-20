@@ -467,50 +467,6 @@ class _MovementTabState extends ConsumerState<_MovementTab> {
   }
 }
 
-/// Filament slots, bigger, with load and unload to come.
-class PanelFilamentPage extends ConsumerWidget {
-  const PanelFilamentPage({super.key, required this.printerId});
-  final String printerId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = _status(ref, printerId);
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Filament')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              for (final t in status.tools)
-                Column(
-                  children: [
-                    FilamentDot(tool: t, size: 72),
-                    const SizedBox(height: 8),
-                    Text(
-                      t.filament?.type ?? '—',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (t.filament?.name case final n?)
-                      Text(n, style: theme.textTheme.titleMedium),
-                  ],
-                ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          const NotYetNote(
-            'Loading, unloading and editing filament come later.',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// The panel's own settings. The U1's printer-setup pages (Wi-Fi, account,
 /// factory reset...) stay on the printer's screen (PANEL_SPEC §6.3).
 class PanelSettingsPage extends ConsumerWidget {

@@ -206,6 +206,10 @@ class MoonrakerSession implements PrinterSession {
     if (objects.contains('fan') || objects.any((o) => o.startsWith('fan_generic '))) {
       _caps.add(Capability.fans);
     }
+    // Snapmaker U1: the screen's filament load/unload macro and the
+    // filament settings it edits (PANEL_SPEC §5.1).
+    if (objects.contains('gcode_macro AUTO_FEEDING_BATCH')) _caps.add(Capability.filamentLoadUnload);
+    if (objects.contains('print_task_config')) _caps.add(Capability.filamentEdit);
     try {
       // Limits (max_temp), read once: they only change with the config.
       final cfg = await _call('printer.objects.query', {
@@ -326,6 +330,8 @@ class MoonrakerSession implements PrinterSession {
         return;
       default:
     }
+    final steps = _state.feedSteps(command);
+    if (steps != null) return _runSteps(steps);
     final script = _state.gcodeFor(command);
     if (script == null) return;
     try {
@@ -341,6 +347,27 @@ class MoonrakerSession implements PrinterSession {
       // minimum temp"), without the JSON-RPC wrapping.
       throw ControlRejected(e.message.replaceFirst(RegExp(r'^!!\s*'), ''));
     }
+  }
+
+  /// Runs [steps] one after the other; the last one (STOP) also after a
+  /// failure. A step that outlasts its wait is still running on the
+  /// printer, so nothing more is sent: STOP would cut it short.
+  Future<void> _runSteps(List<String> steps) async {
+    try {
+      for (final step in steps.take(steps.length - 1)) {
+        // Heating and feeding take a minute or two.
+        await _call('printer.gcode.script', {'script': step},
+            timeout: const Duration(minutes: 5));
+      }
+    } on TimeoutException {
+      throw const ControlRejected('Still going on the printer: check its screen');
+    } on StateError catch (e) {
+      try {
+        await _call('printer.gcode.script', {'script': steps.last});
+      } catch (_) {}
+      throw ControlRejected(e.message.replaceFirst(RegExp(r'^!!\s*'), ''));
+    }
+    await _call('printer.gcode.script', {'script': steps.last});
   }
 
   @override
