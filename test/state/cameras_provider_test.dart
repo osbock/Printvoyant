@@ -51,7 +51,7 @@ class _FakeSession implements PrinterSession {
   @override
   Future<PrintFile> fileDetails(PrintFile file) async => file;
   @override
-  Future<void> startPrint(PrintFile file) async {}
+  Future<void> startPrint(PrintFile file, {StartOptions? options}) async {}
   @override
   Future<void> deleteFile(PrintFile file) async {}
   @override

@@ -209,7 +209,9 @@ class MoonrakerSession implements PrinterSession {
     // Snapmaker U1: the screen's filament load/unload macro and the
     // filament settings it edits (PANEL_SPEC §5.1).
     if (objects.contains('gcode_macro AUTO_FEEDING_BATCH')) _caps.add(Capability.filamentLoadUnload);
-    if (objects.contains('print_task_config')) _caps.add(Capability.filamentEdit);
+    if (objects.contains('print_task_config')) {
+      _caps.addAll(const {Capability.filamentEdit, Capability.printOptions});
+    }
     try {
       // Limits (max_temp), read once: they only change with the config.
       final cfg = await _call('printer.objects.query', {
@@ -404,8 +406,15 @@ class MoonrakerSession implements PrinterSession {
   Future<PrintFile> fileDetails(PrintFile file) async => file;
 
   @override
-  Future<void> startPrint(PrintFile file) async {
+  Future<void> startPrint(PrintFile file, {StartOptions? options}) async {
     // Moonraker refuses with an error message if the printer is busy.
+    if (options != null && _caps.contains(Capability.printOptions)) {
+      // As the U1's screen starts one (PANEL_SPEC §6.2).
+      await _call('server.files.start_local_print',
+          startLocalPrintParams(file.path, options, tools: current.tools.length),
+          timeout: const Duration(seconds: 30));
+      return;
+    }
     await _call('printer.print.start', {'filename': file.path},
         timeout: const Duration(seconds: 30));
   }

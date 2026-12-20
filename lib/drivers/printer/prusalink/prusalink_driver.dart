@@ -235,7 +235,7 @@ class PrusaLinkSession implements PrinterSession {
   Future<PrintFile> fileDetails(PrintFile file) async => file;
 
   @override
-  Future<void> startPrint(PrintFile file) async {
+  Future<void> startPrint(PrintFile file, {StartOptions? options}) async {
     await _ensureBase();
     final storage = await _storagePath();
     // 409 (printer busy) becomes a clear message in _request.

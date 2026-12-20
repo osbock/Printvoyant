@@ -26,6 +26,10 @@ enum Capability {
   /// Deletes stored files.
   deleteFiles,
 
+  /// Starts a print with StartOptions: a toolhead per filament, bed
+  /// leveling, time-lapse (Snapmaker U1).
+  printOptions,
+
   // Panel controls (PANEL_SPEC §4.1), sent with PrinterSession.control.
 
   /// Home all axes, or X/Y/Z separately.
@@ -124,7 +128,8 @@ abstract class PrinterSession {
   Future<PrintFile> fileDetails(PrintFile file);
 
   /// Starts printing [file]. Completes once the printer accepted it.
-  Future<void> startPrint(PrintFile file);
+  /// [options] count only where the session has [Capability.printOptions].
+  Future<void> startPrint(PrintFile file, {StartOptions? options});
 
   /// Deletes [file] (not a folder) from the printer. Completes once it is
   /// gone; throws with a message for the user if the printer refused.

@@ -57,7 +57,9 @@ class _FilesPageState extends ConsumerState<FilesPage> {
 
   Future<void> _refresh() async {
     final f = _load();
-    setState(() => _files = f);
+    setState(() {
+      _files = f;
+    });
     await f.catchError((_) => const <PrintFile>[]);
   }
 

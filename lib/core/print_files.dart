@@ -95,6 +95,22 @@ class PrintFile {
       );
 }
 
+/// How to start a print, on printers that take more than the file
+/// ([Capability.printOptions], the Snapmaker U1's Print Preferences).
+class StartOptions {
+  const StartOptions({
+    this.toolMap = const {},
+    this.bedLeveling = true,
+    this.timelapse = false,
+  });
+
+  /// The file's tool (FileFilament.tool) → the printer's tool (ToolInfo.index)
+  /// that prints it. Tools not in it print with their own number.
+  final Map<int, int> toolMap;
+  final bool bedLeveling;
+  final bool timelapse;
+}
+
 /// Differences between what [filaments] expects and what the printer has
 /// loaded ([tools], from PrinterStatus), for the start dialog. Empty when
 /// everything matches or the printer doesn't say what is loaded.

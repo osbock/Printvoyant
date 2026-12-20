@@ -125,3 +125,29 @@ DateTime? _time(Object? v) {
 
 double? _num(Object? v) =>
     v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
+
+/// `server.files.start_local_print` parameters, as the Snapmaker U1's screen
+/// sends them: `map_table` pairs each of the 32 filament numbers with the
+/// toolhead that prints it, unused ones with the first.
+Map<String, Object?> startLocalPrintParams(
+  String path,
+  StartOptions options, {
+  int tools = 4,
+}) => {
+  'type': 'gcode',
+  'path': path,
+  'print_plate': 0,
+  'options': {
+    'map_table': [
+      for (var i = 0; i < 32; i++)
+        [i, options.toolMap[i] ?? (i < tools ? i : 0)],
+    ],
+    'bed_level': options.bedLeveling ? 1 : 0,
+    'time_lapse_camera': options.timelapse ? 1 : 0,
+    // Dynamic Flow Calibration: off; what the screen sends when it is on
+    // isn't known yet.
+    'flow_calibrate': 0,
+    'flow_calibrate_extruders': <int>[],
+    'end_unload_filament': [for (var i = 0; i < tools; i++) 0],
+  },
+};

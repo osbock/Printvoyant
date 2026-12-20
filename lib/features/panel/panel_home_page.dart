@@ -12,10 +12,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/printer_status.dart';
 import '../../state/providers.dart';
 import '../../ui/format.dart';
-import '../files/files_page.dart';
+import '../files/files_page.dart' show FileOutcome;
 import 'panel_filament_page.dart';
 import 'panel_pages.dart';
 import 'panel_print_page.dart';
+import 'panel_start_page.dart';
 import 'panel_widgets.dart';
 
 class PanelHomePage extends ConsumerStatefulWidget {
@@ -36,6 +37,22 @@ class _PanelHomePageState extends ConsumerState<PanelHomePage> {
       builder: (_) => PanelPrintPage(printerId: widget.printerId),
     ),
   );
+
+  Future<void> _start() async {
+    final outcome = await Navigator.of(context).push<FileOutcome>(
+      MaterialPageRoute(
+        builder: (_) => PanelStartPage(printerId: widget.printerId),
+      ),
+    );
+    if (outcome != FileOutcome.started || !mounted) return;
+    // The job may have shown up while Start was still open: open it now.
+    // Otherwise it opens by itself when it does.
+    final status = ref.read(statusProvider(widget.printerId)).value;
+    if (status != null && status.hasActiveJob) {
+      _shownJob = true;
+      _openPrint();
+    }
+  }
 
   void _onStatus(PrinterStatus status) {
     if (!status.isOnline) return;
@@ -89,7 +106,7 @@ class _PanelHomePageState extends ConsumerState<PanelHomePage> {
         Expanded(
           child: _JobCard(
             status: status,
-            onStart: () => open(FilesPage(printerId: printerId)),
+            onStart: _start,
             onOpen: _openPrint,
           ),
         ),

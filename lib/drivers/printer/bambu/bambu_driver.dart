@@ -272,7 +272,7 @@ class BambuSession implements PrinterSession {
   Future<void> deleteFile(PrintFile file) => _files.delete(file);
 
   @override
-  Future<void> startPrint(PrintFile file) async {
+  Future<void> startPrint(PrintFile file, {StartOptions? options}) async {
     final mqtt = _mqtt;
     final serial = _serial;
     if (mqtt == null || serial == null) {
