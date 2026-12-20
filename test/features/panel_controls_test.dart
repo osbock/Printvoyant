@@ -384,18 +384,26 @@ void main() {
       expect(session.sent, isEmpty);
     });
 
-    testWidgets('fits a phone on its side', (tester) async {
+    testWidgets('fits a phone on its side without scrolling', (tester) async {
+      // Galaxy S21+ on its side, less the status bar: 853 x 360 dp.
       final session = _Session();
       await _pump(tester, session: session, page: page);
-      tester.view.physicalSize = const Size(800, 380);
+      tester.view.physicalSize = const Size(853, 360);
       await tester.pumpAndSettle();
+      void fits(Finder button) {
+        expect(tester.getRect(button).bottom, lessThanOrEqualTo(360));
+        expect(tester.takeException(), isNull);
+      }
+
+      fits(find.text('Unloading Mode'));
       await tester.tap(find.text('Loading Mode'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.widgetWithText(FilledButton, 'Load'),
-        100,
-      );
-      expect(tester.takeException(), isNull);
+      fits(find.widgetWithText(FilledButton, 'Load'));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unloading Mode'));
+      await tester.pumpAndSettle();
+      fits(find.widgetWithText(FilledButton, 'Unload'));
     });
   });
 }

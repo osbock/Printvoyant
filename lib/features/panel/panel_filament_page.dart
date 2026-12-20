@@ -197,7 +197,7 @@ class _FeedModePageState extends ConsumerState<PanelFeedModePage> {
           const SizedBox(width: 16),
           SizedBox(
             width: 220,
-            height: 72,
+            height: 56,
             child: FilledButton(
               onPressed: feedOff == null && ticked.isNotEmpty
                   ? () async {
@@ -404,7 +404,7 @@ class _FilamentScaffold extends StatelessWidget {
         actions: [EmergencyStopButton(printerId: printerId)],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
         children: [
           if (note case final n?) NotYetNote(n),
           Row(
@@ -416,7 +416,7 @@ class _FilamentScaffold extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           bottom,
         ],
       ),
@@ -466,14 +466,14 @@ class _Head extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 16, 8, 4),
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
               child: Column(
                 children: [
-                  FilamentDot(tool: tool, size: 60),
-                  const SizedBox(height: 10),
+                  FilamentDot(tool: tool, size: 42),
+                  const SizedBox(height: 6),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: EdgeInsets.zero,
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(20),
@@ -481,13 +481,13 @@ class _Head extends StatelessWidget {
                     child: Text(
                       f?.type ?? '—',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall?.copyWith(
+                      style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
                   SizedBox(
-                    height: 24,
+                    height: 22,
                     child: Text(
                       kind,
                       maxLines: 1,
@@ -496,7 +496,8 @@ class _Head extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    iconSize: 30,
+                    iconSize: 28,
+                    visualDensity: VisualDensity.compact,
                     tooltip: 'Edit toolhead ${tool.index + 1} filament',
                     onPressed: editOff == null
                         ? () => unawaited(
@@ -515,11 +516,11 @@ class _Head extends StatelessWidget {
           ),
         ),
         if (footer case final w?) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           InkWell(
             onTap: onTap,
             customBorder: const CircleBorder(),
-            child: SizedBox(height: 56, child: Center(child: w)),
+            child: SizedBox(height: 44, child: Center(child: w)),
           ),
         ],
       ],
@@ -534,7 +535,7 @@ class _Tick extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Icon(
     on ? Icons.check_circle : Icons.radio_button_unchecked,
-    size: 48,
+    size: 40,
     color: on ? _Head.tickGreen : Theme.of(context).colorScheme.onSurface,
     semanticLabel: on ? 'Ticked' : 'Not ticked',
   );
@@ -558,7 +559,7 @@ class _ModeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 80,
+    height: 56,
     child: FilledButton.tonal(
       onPressed: onPressed,
       child: Text(text, style: const TextStyle(fontSize: 26)),
