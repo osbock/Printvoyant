@@ -50,6 +50,9 @@ enum Capability {
   /// Turn the steppers off.
   motorsOff,
 
+  /// Clear a finished job (ClearJob).
+  clearJob,
+
   /// Stop at once.
   emergencyStop,
 

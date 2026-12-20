@@ -62,6 +62,7 @@ Map<String, List<String>?> subscriptionFor(Iterable<String> available, {bool mot
               'filament_sub_type',
               'filament_color_rgba',
               'filament_vendor',
+              'extruder_map_table',
             ],
           _ when o.startsWith('extruder') => ['temperature', 'target'],
           _ => null,
@@ -287,6 +288,8 @@ class MoonrakerState {
         return 'SET_LED LED=$name RED=$v GREEN=$v BLUE=$v WHITE=$v';
       case MotorsOff():
         return 'M84';
+      case ClearJob():
+        return 'SDCARD_RESET_FILE';
       case SetFilament(:final tool, :final type, :final subtype, :final vendor, :final colorArgb):
         _checkTool(tool);
         String clean(String s) => s.replaceAll(RegExp(r"[^A-Za-z0-9 +._-]"), '');
@@ -397,6 +400,14 @@ class MoonrakerState {
 
     return JobInfo(
       fileName: name.split('/').last,
+      filePath: name,
+      toolMap: switch (obj('print_task_config')['extruder_map_table']) {
+        final List<Object?> t => {
+          for (final (i, v) in t.indexed)
+            if (v is num) i: v.toInt(),
+        },
+        _ => null,
+      },
       progress: state == PrintState.finished ? 1.0 : progress,
       elapsed: printSecs == null ? null : _secs(printSecs),
       remaining: remaining,

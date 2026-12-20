@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:printvoyant/core/models.dart';
+import 'package:printvoyant/core/print_files.dart';
+import 'package:printvoyant/core/printer_control.dart';
 import 'package:printvoyant/core/printer_driver.dart';
 import 'package:printvoyant/core/printer_status.dart';
 import 'package:printvoyant/features/panel/panel_app.dart';
@@ -15,6 +17,15 @@ class _Session extends Fake implements PrinterSession {
   _Session({this.refuse});
   final String? refuse;
   final sent = <JobCommand>[];
+  final controls = <ControlCommand>[];
+  final started = <(PrintFile, StartOptions?)>[];
+
+  @override
+  Future<void> control(ControlCommand command) async => controls.add(command);
+
+  @override
+  Future<void> startPrint(PrintFile file, {StartOptions? options}) async =>
+      started.add((file, options));
 
   @override
   Set<Capability> get capabilities => const {
@@ -22,6 +33,9 @@ class _Session extends Fake implements PrinterSession {
     Capability.resume,
     Capability.cancel,
     Capability.emergencyStop,
+    Capability.clearJob,
+    Capability.startPrint,
+    Capability.printOptions,
   };
 
   @override
@@ -36,6 +50,8 @@ PrinterStatus _status(PrintState state) => PrinterStatus(
   state: state,
   job: const JobInfo(
     fileName: 'star_x12.gcode',
+    filePath: 'gems/star_x12.gcode',
+    toolMap: {0: 0, 1: 3, 2: 2, 3: 1},
     progress: 0.149,
     remaining: Duration(minutes: 17),
     currentLayer: 2,
@@ -187,6 +203,60 @@ void main() {
     await tester.pumpAndSettle();
     statuses.add(_status(PrintState.printing));
     await tester.pumpAndSettle();
+    expect(find.byType(PanelPrintPage), findsOneWidget);
+  });
+
+  testWidgets('finished: Completed clears the job and goes home', (
+    tester,
+  ) async {
+    final session = _Session();
+    await pump(
+      tester,
+      session,
+      state: PrintState.finished,
+      page: const PanelHomePage(printerId: 'u1'),
+      size: const Size(1280, 800),
+    );
+    // Home doesn't open a finished print by itself; its card does.
+    expect(find.byType(PanelPrintPage), findsNothing);
+    await tester.tap(find.text('Finished'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tune'), findsNothing);
+    expect(find.text('Pause'), findsNothing);
+    await tester.tap(find.text('Completed'));
+    await tester.pumpAndSettle();
+    expect(session.controls.single, isA<ClearJob>());
+    expect(find.byType(PanelPrintPage), findsNothing);
+  });
+
+  testWidgets('finished: Reprint asks, then prints with the same toolheads', (
+    tester,
+  ) async {
+    final session = _Session();
+    await pump(tester, session, state: PrintState.finished);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Reprint'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('It uses the same toolheads and filament.'),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Reprint'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('The plate is clear'));
+    await tester.pump();
+    await tester.tap(find.text('Print'));
+    await tester.pumpAndSettle();
+    final (file, options) = session.started.single;
+    expect(file.path, 'gems/star_x12.gcode');
+    expect(options!.toolMap, {0: 0, 1: 3, 2: 2, 3: 1});
+    expect(options.bedLeveling, isTrue);
+    // Back on the print page, which shows the new print once it runs.
     expect(find.byType(PanelPrintPage), findsOneWidget);
   });
 }

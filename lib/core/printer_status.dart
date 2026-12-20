@@ -149,6 +149,8 @@ enum FeedStage {
 class JobInfo {
   const JobInfo({
     required this.fileName,
+    this.filePath,
+    this.toolMap,
     this.progress,
     this.elapsed,
     this.remaining,
@@ -158,6 +160,13 @@ class JobInfo {
   });
 
   final String fileName;
+
+  /// The printer's own path (PrintFile.path), where it says.
+  final String? filePath;
+
+  /// The file's tool → the printer's tool it printed with, where the printer
+  /// says (the U1), so Reprint can use the same toolheads.
+  final Map<int, int>? toolMap;
 
   /// 0..1
   final double? progress;

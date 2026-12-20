@@ -104,11 +104,7 @@ class _PanelHomePageState extends ConsumerState<PanelHomePage> {
         ),
         const SizedBox(height: 12),
         Expanded(
-          child: _JobCard(
-            status: status,
-            onStart: _start,
-            onOpen: _openPrint,
-          ),
+          child: _JobCard(status: status, onStart: _start, onOpen: _openPrint),
         ),
       ],
     );
@@ -195,6 +191,10 @@ class _JobCard extends StatelessWidget {
     final job = status.job;
     final state = describeState(status);
     final idle = status.isOnline && !status.hasActiveJob;
+    // A finished print still opens, for Completed and Reprint.
+    final openable =
+        status.hasActiveJob ||
+        (status.state == PrintState.finished && job != null);
     // Only when the printer can start a print: a greyed-out button is hard
     // to read (§6.0). While one runs the card opens the print page.
     final start = idle
@@ -237,8 +237,7 @@ class _JobCard extends StatelessWidget {
                     ),
                   ),
                   if (short && start != null) start,
-                  if (status.hasActiveJob)
-                    const Icon(Icons.chevron_right, size: 36),
+                  if (openable) const Icon(Icons.chevron_right, size: 36),
                 ],
               ),
               const SizedBox(height: 12),
@@ -288,7 +287,7 @@ class _JobCard extends StatelessWidget {
         },
       ),
     );
-    return status.hasActiveJob
+    return openable
         ? GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onOpen,

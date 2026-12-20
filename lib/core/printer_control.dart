@@ -50,6 +50,12 @@ class SetLight extends ControlCommand {
   final bool on;
 }
 
+/// Clears a finished job, so the printer shows idle again (the U1's
+/// Completed button).
+class ClearJob extends ControlCommand {
+  const ClearJob();
+}
+
 class MotorsOff extends ControlCommand {
   const MotorsOff();
 }

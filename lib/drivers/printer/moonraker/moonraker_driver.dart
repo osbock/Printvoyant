@@ -200,6 +200,7 @@ class MoonrakerSession implements PrinterSession {
       Capability.setTemps,
       Capability.speedFactor,
       Capability.motorsOff,
+      Capability.clearJob,
       Capability.emergencyStop,
       Capability.restart,
     });

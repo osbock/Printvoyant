@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Printvoyant contributors. GPL-3.0-or-later; see LICENSE.
 
 /// The running print, as the U1's print page (PANEL_SPEC §6.2): picture,
-/// progress, layer and time left, with Tune, Pause and Cancel under it.
+/// progress, layer and time left, with Tune, Pause and Cancel under it;
+/// Completed and Reprint once it has finished.
 library;
 
 import 'dart:async';
@@ -10,12 +11,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/print_files.dart';
+import '../../core/printer_control.dart';
 import '../../core/printer_driver.dart';
 import '../../core/printer_status.dart';
 import '../../state/providers.dart';
 import '../../ui/format.dart';
 import 'panel_controls.dart';
 import 'panel_pages.dart';
+import 'panel_start_page.dart';
 import 'panel_widgets.dart';
 
 class PanelPrintPage extends ConsumerStatefulWidget {
@@ -103,6 +107,55 @@ class _PanelPrintPageState extends ConsumerState<PanelPrintPage> {
     if (yes == true && mounted) await _send(JobCommand.cancel, from);
   }
 
+  /// Clears the finished job and goes home, as the U1's Completed.
+  Future<void> _completed() async {
+    final ok = await sendControl(
+      context,
+      ref,
+      widget.printerId,
+      const ClearJob(),
+    );
+    if (ok && mounted) Navigator.of(context).pop();
+  }
+
+  /// The same file with the same toolheads: Print Preferences, then Print.
+  Future<void> _reprint(JobInfo job) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Reprint?'),
+        content: const Text(
+          'It uses the same toolheads and filament.',
+          style: TextStyle(fontSize: 22),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel', style: TextStyle(fontSize: 22)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Reprint', style: TextStyle(fontSize: 22)),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    // Back here once it starts: this page then shows the new print.
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PanelPrintPrefsPage(
+          printerId: widget.printerId,
+          file: PrintFile(
+            path: job.filePath ?? job.fileName,
+            name: job.fileName,
+          ),
+          toolMap: job.toolMap ?? const {},
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final status =
@@ -122,6 +175,18 @@ class _PanelPrintPageState extends ConsumerState<PanelPrintPage> {
       paused ? Capability.resume : Capability.pause,
     );
     final cancelOff = controlBlocked(ref, widget.printerId, Capability.cancel);
+    final job = status.job;
+    final finished = status.state == PrintState.finished && job != null;
+    final completeOff = controlBlocked(
+      ref,
+      widget.printerId,
+      Capability.clearJob,
+    );
+    final reprintOff = controlBlocked(
+      ref,
+      widget.printerId,
+      Capability.startPrint,
+    );
     final busy = _sending != null;
     final scheme = Theme.of(context).colorScheme;
 
@@ -135,7 +200,12 @@ class _PanelPrintPageState extends ConsumerState<PanelPrintPage> {
         child: Column(
           children: [
             Expanded(child: _JobView(status: status)),
-            if (_error ?? (active ? pauseOff ?? cancelOff : null)
+            if (_error ??
+                    (active
+                        ? pauseOff ?? cancelOff
+                        : finished
+                        ? completeOff ?? reprintOff
+                        : null)
                 case final note?)
               Text(
                 note,
@@ -150,20 +220,41 @@ class _PanelPrintPageState extends ConsumerState<PanelPrintPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: _JobButton(
-                      icon: Icons.tune,
-                      label: 'Tune',
-                      onPressed: () => unawaited(
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                PanelControlsPage(printerId: widget.printerId),
+                  // As the U1: only these two once the print is done.
+                  if (finished) ...[
+                    Expanded(
+                      child: _JobButton(
+                        icon: Icons.check,
+                        label: 'Completed',
+                        onPressed: completeOff != null ? null : _completed,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _JobButton(
+                        icon: Icons.replay,
+                        label: 'Reprint',
+                        onPressed: reprintOff != null
+                            ? null
+                            : () => unawaited(_reprint(job)),
+                      ),
+                    ),
+                  ] else
+                    Expanded(
+                      child: _JobButton(
+                        icon: Icons.tune,
+                        label: 'Tune',
+                        onPressed: () => unawaited(
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PanelControlsPage(
+                                printerId: widget.printerId,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
                   if (active) ...[
                     const SizedBox(width: 12),
                     Expanded(

@@ -230,6 +230,25 @@ void main() {
       );
     });
 
+    test('Completed clears the job; the job keeps its path and toolheads', () {
+      final s = _u1()
+        ..merge({
+          'print_stats': {'state': 'complete', 'filename': 'xmas/star.gcode'},
+          'print_task_config': {
+            'extruder_map_table': [0, 3, 2, 1, 0],
+          },
+        });
+      expect(s.gcodeFor(const ClearJob()), 'SDCARD_RESET_FILE');
+      final job = s.toStatus(apiBase: _api).job!;
+      expect(job.fileName, 'star.gcode');
+      expect(job.filePath, 'xmas/star.gcode');
+      expect(job.toolMap, {0: 0, 1: 3, 2: 2, 3: 1, 4: 0});
+      expect(
+        subscriptionFor(['print_task_config'])['print_task_config'],
+        contains('extruder_map_table'),
+      );
+    });
+
     test('speed, light, motors', () {
       expect(_u1().gcodeFor(const SetSpeedFactor(1.5)), 'M220 S150');
       expect(
