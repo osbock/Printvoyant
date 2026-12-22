@@ -6,17 +6,14 @@
 /// screen but made to be read from standing height (§6.0).
 library;
 
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../core/models.dart';
 import '../../state/providers.dart';
 import '../printer_edit/printer_edit_page.dart';
 import 'panel_home_page.dart';
+import 'panel_orientation.dart';
 
 class PanelApp extends StatelessWidget {
   const PanelApp({super.key});
@@ -124,25 +121,18 @@ ThemeData panelDarkTheme() {
 /// Which printer this panel is for (one per device, spec P4). Kept in
 /// panel.json next to printers.json.
 class PanelPrinterNotifier extends AsyncNotifier<String?> {
-  Future<File> get _file async =>
-      File('${(await getApplicationSupportDirectory()).path}/panel.json');
-
   @override
   Future<String?> build() async {
     try {
-      final f = await _file;
-      if (!await f.exists()) return null;
-      final json = jsonDecode(await f.readAsString());
-      return json is Map ? json['printerId'] as String? : null;
+      final f = await ref.watch(panelFileProvider.future);
+      return readPanelFile(f)['printerId'] as String?;
     } catch (_) {
       return null;
     }
   }
 
   Future<void> choose(String? id) async {
-    final f = await _file;
-    await f.parent.create(recursive: true);
-    await f.writeAsString(jsonEncode({'printerId': id}));
+    writePanelFile(await ref.read(panelFileProvider.future), 'printerId', id);
     state = AsyncData(id);
   }
 }
@@ -168,7 +158,9 @@ class PanelRoot extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final printers = ref.watch(printersProvider);
     final chosen = ref.watch(panelPrinterProvider);
-    if (printers.isLoading || chosen.isLoading) {
+    // Turned the saved way before the first page shows.
+    final turned = ref.watch(panelOrientationProvider);
+    if (printers.isLoading || chosen.isLoading || turned.isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (printers.hasError) {

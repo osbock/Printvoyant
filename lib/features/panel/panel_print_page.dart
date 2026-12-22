@@ -19,6 +19,7 @@ import '../../state/providers.dart';
 import '../../ui/format.dart';
 import 'panel_controls.dart';
 import 'panel_pages.dart';
+import 'panel_orientation.dart';
 import 'panel_skip_page.dart';
 import 'panel_start_page.dart';
 import 'panel_widgets.dart';
@@ -193,6 +194,10 @@ class _PanelPrintPageState extends ConsumerState<PanelPrintPage> {
 
     return Scaffold(
       appBar: AppBar(
+        // The panel opens here during a print, so turning it is here too:
+        // at the far side from STOP.
+        leadingWidth: 104,
+        leading: const Row(children: [BackButton(), OrientationButton()]),
         title: Text(describeState(status).label),
         actions: [EmergencyStopButton(printerId: widget.printerId)],
       ),

@@ -96,6 +96,17 @@ screen stays on while it is open (MainActivity). On platforms without
 flavors, `--dart-define=PANEL=true` starts the panel instead of
 Printvoyant (for trying it on a Mac). Code: `lib/features/panel/`.
 
+**Orientation (2026-12-22)**: a phone in a tilted holder can't tell which
+way it is held and may start the wrong way up. A small button at the right
+of home's top bar, and beside the back arrow on the print page (which opens
+by itself during a print), turns the panel to the other of landscape and
+portrait and locks it there. Landscape allows either side up. Holding the
+button goes back to following the phone, the default. Its icon shows which
+of the three is on. Kept as `orientation` (`auto`, `landscape`, `portrait`)
+in `panel.json` and applied before the first page shows. Code:
+`panel_orientation.dart`. Android 16 may ignore the lock on tablets
+(600 dp and wider); not tried on one.
+
 **Skeleton (2026-12-19)**: the panel picks its printer (or adds one with
 Printvoyant's form) and remembers it in `panel.json`. Home has the U1
 arrangement: top bar (mounted toolhead with a dialog for all four, bed,

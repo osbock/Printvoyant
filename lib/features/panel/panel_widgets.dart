@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../core/printer_status.dart';
+import 'panel_orientation.dart';
 
 /// `23°C`, or `58 / 60°C` (actual / target) while heating. Plain ASCII
 /// and the degree sign only: an arrow is missing from some fonts.
@@ -24,7 +25,8 @@ ToolInfo? activeTool(PrinterStatus s) =>
     s.tools.where((t) => t.active).firstOrNull ?? s.tools.firstOrNull;
 
 /// The U1's top bar: the mounted toolhead's temperature (tap for all of
-/// them), bed, chamber, and whether the printer is connected.
+/// them), bed, chamber, and whether the printer is connected; then the
+/// panel's own button to turn the screen.
 class PanelTopBar extends StatelessWidget {
   const PanelTopBar({super.key, required this.status});
   final PrinterStatus status;
@@ -102,6 +104,7 @@ class PanelTopBar extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           ConnectionLabel(status: status),
+          const OrientationButton(),
         ],
       ),
     );

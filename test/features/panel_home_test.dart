@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:printvoyant/core/printer_status.dart';
 import 'package:printvoyant/features/panel/panel_app.dart';
 import 'package:printvoyant/features/panel/panel_home_page.dart';
+import 'package:printvoyant/features/panel/panel_orientation.dart';
 import 'package:printvoyant/features/panel/panel_pages.dart';
 import 'package:printvoyant/state/providers.dart';
 
@@ -78,6 +79,22 @@ void main() {
       expect(find.text('PLA'), findsNWidgets(4));
     });
   }
+
+  testWidgets('a phone upright: home fits, with the turn button', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const PanelHomePage(printerId: 'u1'),
+      _u1(),
+      const Size(384, 760),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(find.byType(OrientationButton)).right,
+      lessThanOrEqualTo(384),
+    );
+  });
 
   testWidgets('home shows the job while printing', (tester) async {
     final status = _u1(
