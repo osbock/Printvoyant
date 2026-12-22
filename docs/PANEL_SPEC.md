@@ -96,6 +96,17 @@ screen stays on while it is open (MainActivity). On platforms without
 flavors, `--dart-define=PANEL=true` starts the panel instead of
 Printvoyant (for trying it on a Mac). Code: `lib/features/panel/`.
 
+**Releases (decided 2026-12-22)**: from the first pre-release after 0.0.7,
+the panel's APKs go on the GitHub releases page with the phone and TV ones:
+`printvoyant-panel-<version>-arm64.apk` and `-arm32.apk`, built by
+`tool/android_release.sh`. For the release notes: "**Printvoyant Panel
+(new):** a control panel for an Android phone or tablet mounted at one
+printer, laid out like the Snapmaker U1's screen. It is a separate app and
+installs next to Printvoyant. Tried on a Snapmaker U1 only. Controls are
+off until you turn on Allow controls in its Settings." Before that release:
+run the three calibrations from the panel, or say in the notes that they
+are untested.
+
 **Orientation (2026-12-22)**: a phone in a tilted holder can't tell which
 way it is held and may start the wrong way up. A small button at the right
 of home's top bar, and beside the back arrow on the print page (which opens
